@@ -1,0 +1,46 @@
+{
+  "exchangeRate": 110,
+  "welcomeMessage": "Welcome to AI Tools Store! Choose an option below to get started.",
+  "supportMessage": "Need help? Choose your preferred contact method below:",
+  "termsAndConditions": "1. All sales are final. No refunds after purchase.\n2. Accounts are for personal use only.\n3. Do not share or resell purchased accounts.\n4. Warranty covers replacement only if account stops working within warranty period.\n5. We are not responsible for any misuse of purchased accounts.\n6. Prices may change without prior notice.\n7. By purchasing, you agree to these terms.",
+  "resellerPricePerAccount": 150,
+  "downloadCookiesPrice": 599,
+  "downloadCookiesWarrantyDays": 30,
+  "downloadCookiesThreshold": 50000,
+  "discountTiers": [
+    {
+      "id": "1",
+      "minPriceBDT": 26000,
+      "discountPercent": 37,
+      "enabled": true
+    },
+    {
+      "id": "2",
+      "minPriceBDT": 1000,
+      "discountPercent": 10,
+      "enabled": false
+    },
+    {
+      "id": "3",
+      "minPriceBDT": 26000,
+      "discountPercent": 78,
+      "enabled": false
+    }
+  ],
+  "supportPlatforms": {
+    "telegram": {
+      "enabled": true,
+      "username": "@OGM010"
+    },
+    "whatsapp": {
+      "enabled": false,
+      "number": ""
+    },
+    "facebook": {
+      "enabled": false,
+      "link": ""
+    }
+  },
+  "adminTelegramId": "1517013110",
+  "adminUsername": "OGM010"
+}

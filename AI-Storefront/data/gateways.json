@@ -1,0 +1,18 @@
+[
+  {
+    "name": "BKash Personal ",
+    "type": "BKash ",
+    "accountNumber": "01314824998",
+    "instructions": "BKash Personal ",
+    "isActive": true,
+    "id": "332a1d7f-f6ce-4ab8-a363-16597b5dae71"
+  },
+  {
+    "name": "TRX ",
+    "type": "Crypto Currency ",
+    "accountNumber": "THHbK5iXBidkEcCWutKmvYczxdFD51pwHp",
+    "instructions": "Send The Amount of Balance you want to deposit on the below Address After Done \nSend us the Transaction Id With in 2-3 minutes You're balance Will update. .. ",
+    "isActive": true,
+    "id": "c263487b-d08a-48f2-a14f-3323a4d53033"
+  }
+]

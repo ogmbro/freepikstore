@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1",
+    "planType": "Premium",
+    "pricePer100kBDT": 300,
+    "pricePer100kUSD": 2.73
+  },
+  {
+    "id": "2",
+    "planType": "Premium+",
+    "pricePer100kBDT": 350,
+    "pricePer100kUSD": 3.18
+  },
+  {
+    "id": "3",
+    "planType": "Pro Team",
+    "pricePer100kBDT": 350,
+    "pricePer100kUSD": 3.18
+  },
+  {
+    "id": "4",
+    "planType": "Essential",
+    "pricePer100kBDT": 300,
+    "pricePer100kUSD": 2.73
+  }
+]
