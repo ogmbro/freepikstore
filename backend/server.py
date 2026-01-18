@@ -1308,6 +1308,11 @@ Use 💰 Deposit to add funds.
     # Send cookie file
     file_content = base64.b64decode(stock_item['file_content'])
     
+    # Get terms for AI Credit from settings
+    settings = await get_settings()
+    terms = settings.get('terms_messages', {}).get('ai_credit', 
+        "All accounts have 24 hours replacement warranty.\nIf your account gets invalid within 24 hours after purchase, we will refund your balance.")
+    
     success_msg = f"""
 ✅ *Purchase Successful!*
 
@@ -1318,13 +1323,11 @@ Use 💰 Deposit to add funds.
 💰 Price: *{price:.2f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
-📋 *Terms for Download Cookies:*
-All accounts have 30 days replacement warranty.
-If your account gets damaged within 30 days after purchase, we will refund it.
+📋 *Terms & Conditions:*
+{terms}
 
-Your cookie file is being sent...
-
-Thank you! For support: @OGM010 🙏
+Thank you! 🙏
+Support: @OGM010
 """
     
     await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
