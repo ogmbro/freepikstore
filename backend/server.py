@@ -1372,6 +1372,273 @@ Wholesale accounts have AI Credits (Min 18k - Max 20000k).
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+
+async def start_reseller_application(query, telegram_id, context):
+    """Start the reseller application process"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await query.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    # Check if already a reseller
+    if user.get('is_reseller', False):
+        await query.message.reply_text("✅ You're already an approved reseller!", reply_markup=get_main_keyboard())
+        return
+    
+    # Check if already has pending application
+    existing = await db.reseller_applications.find_one({
+        "user_telegram_id": telegram_id,
+        "status": "pending"
+    })
+    if existing:
+        await query.message.reply_text(
+            """
+⏳ *Application Pending*
+
+━━━━━━━━━━━━━━━━━━━━
+Your reseller application is already under review.
+
+We will notify you once it's approved!
+━━━━━━━━━━━━━━━━━━━━
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Set state to await platform link
+    context.user_data['reseller_application'] = True
+    
+    await query.message.reply_text(
+        """
+📝 *Reseller Application*
+
+━━━━━━━━━━━━━━━━━━━━
+Great! Let's get started with your application.
+
+📌 *Please send your platform link:*
+_(Facebook Page, Telegram Channel, Website, etc.)_
+
+Example:
+• https://facebook.com/yourpage
+• https://t.me/yourchannel
+• https://yourwebsite.com
+
+━━━━━━━━━━━━━━━━━━━━
+📩 Send your link now...
+""",
+        parse_mode='Markdown'
+    )
+
+
+async def process_reseller_application(update, telegram_id, platform_link, context):
+    """Process the submitted reseller application"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    # Create application record
+    application = {
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "username": user.get('username', 'N/A'),
+        "platform_link": platform_link,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.reseller_applications.insert_one(application)
+    
+    # Clear the state
+    context.user_data.pop('reseller_application', None)
+    
+    # Send confirmation to user
+    await update.message.reply_text(
+        """
+✅ *Application Submitted!*
+
+━━━━━━━━━━━━━━━━━━━━
+Thank you for applying to become a reseller! 🎉
+
+Your application has been submitted for review.
+We will notify you once it's approved or if we need more information.
+
+📋 *What happens next?*
+• Admin will review your platform
+• You'll receive a notification with the result
+• If approved, you'll get instant access to reseller pricing!
+
+━━━━━━━━━━━━━━━━━━━━
+⏳ Please wait for admin approval.
+""",
+        reply_markup=get_main_keyboard(),
+        parse_mode='Markdown'
+    )
+    
+    # Send notification to admin
+    admin_keyboard = [
+        [
+            InlineKeyboardButton("✅ Approve", callback_data=f"reseller_approve_{telegram_id}"),
+            InlineKeyboardButton("❌ Reject", callback_data=f"reseller_reject_{telegram_id}")
+        ]
+    ]
+    
+    admin_message = f"""
+🆕 *New Reseller Application!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *Applicant:* @{user.get('username', 'N/A')}
+🆔 *Telegram ID:* `{telegram_id}`
+💰 *Current Balance:* {user.get('balance', 0):.2f} {user.get('currency', 'BDT')}
+🛒 *Total Purchases:* {user.get('total_purchases', 0)}
+
+━━━━━━━━━━━━━━━━━━━━
+🔗 *Platform Link:*
+{platform_link}
+
+━━━━━━━━━━━━━━━━━━━━
+📅 *Applied:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
+
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    try:
+        await bot.send_message(
+            chat_id=int(ADMIN_TELEGRAM_ID),
+            text=admin_message,
+            reply_markup=InlineKeyboardMarkup(admin_keyboard),
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to send reseller application to admin: {e}")
+
+
+async def handle_reseller_approval(query, data, approved: bool):
+    """Handle admin approval/rejection of reseller application"""
+    # Extract user telegram ID from callback data
+    parts = data.split("_")
+    applicant_telegram_id = parts[2]
+    
+    # Get the application
+    application = await db.reseller_applications.find_one({
+        "user_telegram_id": applicant_telegram_id,
+        "status": "pending"
+    })
+    
+    if not application:
+        await query.message.edit_text(
+            "❌ Application not found or already processed.",
+            reply_markup=None
+        )
+        return
+    
+    if approved:
+        # Update application status
+        await db.reseller_applications.update_one(
+            {"user_telegram_id": applicant_telegram_id, "status": "pending"},
+            {"$set": {"status": "approved", "approved_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        # Update user to reseller
+        await db.users.update_one(
+            {"telegram_id": applicant_telegram_id},
+            {"$set": {"is_reseller": True}}
+        )
+        
+        # Notify admin
+        await query.message.edit_text(
+            f"""
+✅ *Reseller Approved!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *User:* @{application.get('username', 'N/A')}
+🆔 *ID:* `{applicant_telegram_id}`
+
+🔗 *Platform:* {application.get('platform_link', 'N/A')}
+
+✅ Status: APPROVED
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown',
+            reply_markup=None
+        )
+        
+        # Notify applicant
+        try:
+            await bot.send_message(
+                chat_id=int(applicant_telegram_id),
+                text="""
+🎉 *Congratulations!*
+
+━━━━━━━━━━━━━━━━━━━━
+✅ Your reseller application has been *APPROVED*!
+
+You now have access to:
+💰 Wholesale pricing
+📦 Bulk purchases
+🎯 Priority support
+
+━━━━━━━━━━━━━━━━━━━━
+🏪 Click "Reseller Panel" to start buying!
+
+Welcome to the team! 🚀
+""",
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to notify approved reseller: {e}")
+    else:
+        # Update application status to rejected
+        await db.reseller_applications.update_one(
+            {"user_telegram_id": applicant_telegram_id, "status": "pending"},
+            {"$set": {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        # Notify admin
+        await query.message.edit_text(
+            f"""
+❌ *Reseller Rejected*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *User:* @{application.get('username', 'N/A')}
+🆔 *ID:* `{applicant_telegram_id}`
+
+🔗 *Platform:* {application.get('platform_link', 'N/A')}
+
+❌ Status: REJECTED
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown',
+            reply_markup=None
+        )
+        
+        # Notify applicant
+        try:
+            await bot.send_message(
+                chat_id=int(applicant_telegram_id),
+                text="""
+📋 *Application Update*
+
+━━━━━━━━━━━━━━━━━━━━
+Unfortunately, your reseller application was not approved at this time.
+
+This could be due to:
+• Platform doesn't meet requirements
+• Insufficient activity/history
+• Other criteria not met
+
+━━━━━━━━━━━━━━━━━━━━
+💡 You can apply again in the future with an updated platform or more activity.
+
+Thank you for your interest! 🙏
+""",
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to notify rejected reseller: {e}")
+
+
 async def show_reseller_confirmation(query, telegram_id, data, context):
     """Show confirmation with T&C before reseller bulk purchase"""
     quantity = int(data.split("_")[2])
