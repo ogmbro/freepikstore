@@ -899,10 +899,12 @@ Use 💰 Deposit to add funds.
         "price": price,
         "currency": user['currency'],
         "purchase_type": "download_cookies",
+        "download_number": new_download_count,
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
     file_content = base64.b64decode(stock_item['file_content'])
+    remaining_downloads = 100 - new_download_count
     
     success_msg = f"""
 ✅ *Purchase Successful!*
@@ -910,7 +912,7 @@ Use 💰 Deposit to add funds.
 ━━━━━━━━━━━━━━━━━━━━
 📧 Account: `{stock_item['email']}`
 📋 Plan: *{stock_item['plan']}*
-📥 Download Limit: *100*
+📥 Downloads: *{new_download_count}/100* ({remaining_downloads} remaining)
 💰 Price: *{price:.0f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
@@ -929,7 +931,7 @@ Support: @OGM010
     await context.bot.send_document(
         chat_id=query.message.chat_id,
         document=file_buffer,
-        caption=f"🍪 {stock_item['plan']} Cookie\n📥 100 Downloads"
+        caption=f"🍪 {stock_item['plan']} Cookie\n📥 Download #{new_download_count} of 100"
     )
 
 async def process_download_buy(query, telegram_id, data, context):
