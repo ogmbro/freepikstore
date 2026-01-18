@@ -5110,6 +5110,36 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.admin_password:
         update_dict["admin_password_hash"] = hash_password(settings_update.admin_password)
     
+    # Handle bot token update - store in settings and update .env
+    bot_restart_needed = False
+    if settings_update.bot_token and settings_update.bot_token.strip():
+        update_dict["bot_token"] = settings_update.bot_token.strip()
+        # Update .env file
+        env_path = ROOT_DIR / '.env'
+        env_content = env_path.read_text()
+        if 'TELEGRAM_BOT_TOKEN=' in env_content:
+            import re
+            env_content = re.sub(r'TELEGRAM_BOT_TOKEN=.*', f'TELEGRAM_BOT_TOKEN="{settings_update.bot_token.strip()}"', env_content)
+        else:
+            env_content += f'\nTELEGRAM_BOT_TOKEN="{settings_update.bot_token.strip()}"'
+        env_path.write_text(env_content)
+        bot_restart_needed = True
+        logger.info("Bot token updated in .env")
+    
+    # Handle CryptoPay token update
+    if settings_update.cryptopay_token and settings_update.cryptopay_token.strip():
+        update_dict["cryptopay_token"] = settings_update.cryptopay_token.strip()
+        # Update .env file
+        env_path = ROOT_DIR / '.env'
+        env_content = env_path.read_text()
+        if 'CRYPTOPAY_API_TOKEN=' in env_content:
+            import re
+            env_content = re.sub(r'CRYPTOPAY_API_TOKEN=.*', f'CRYPTOPAY_API_TOKEN={settings_update.cryptopay_token.strip()}', env_content)
+        else:
+            env_content += f'\nCRYPTOPAY_API_TOKEN={settings_update.cryptopay_token.strip()}'
+        env_path.write_text(env_content)
+        logger.info("CryptoPay token updated in .env")
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
@@ -5117,7 +5147,7 @@ async def update_settings(settings_update: SettingsUpdate):
             upsert=True
         )
     
-    return {"success": True}
+    return {"success": True, "bot_restart_needed": bot_restart_needed}
 
 # Purchases
 @api_router.get("/admin/purchases")
