@@ -469,6 +469,9 @@ Please select your preferred contact method:
     elif data.startswith("download_buy_"):
         await process_download_buy(query, telegram_id, data, context)
     
+    elif data.startswith("download_item_"):
+        await process_download_item_buy(query, telegram_id, data, context)
+    
     elif data.startswith("aicredit_page_"):
         page = int(data.split("_")[2])
         await show_custom_credit_page(query, telegram_id, page, context)
@@ -476,6 +479,9 @@ Please select your preferred contact method:
     elif data.startswith("download_page_"):
         page = int(data.split("_")[2])
         await show_download_cookies_page(query, telegram_id, page, context)
+    
+    elif data == "ignore":
+        pass  # Do nothing for page indicator button
 
 async def show_buy_menu(update, telegram_id):
     """Show available products to buy"""
