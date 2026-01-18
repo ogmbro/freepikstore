@@ -203,6 +203,12 @@ def calculate_price(credits: int, plan: str, pricing: dict) -> float:
     
     return round((credits / 100000) * rate, 2)
 
+def get_item_price(stock_item: dict, pricing: dict) -> float:
+    """Get price for a stock item - uses custom price if set, otherwise calculates"""
+    if stock_item.get('custom_price_bdt'):
+        return stock_item['custom_price_bdt']
+    return calculate_price(stock_item['credits'], stock_item['plan'], pricing)
+
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
