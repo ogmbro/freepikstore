@@ -848,67 +848,51 @@ Use 💰 Deposit to add funds.
         )
         return
     
-    # Check if cookie is still available (download_count < 100)
-    stock_item = await db.stock.find_one({
-        "id": item_id, 
-        "sold": False,
-        "$or": [
-            {"download_count": {"$lt": 100}},
-            {"download_count": {"$exists": False}}
-        ]
-    }, {"_id": 0})
+    # Check if cookie is still available
+    stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
     if not stock_item:
         await query.message.reply_text(
-            "❌ This cookie is no longer available (reached 100 downloads or sold)!",
+            "❌ This cookie is no longer available!",
             reply_markup=get_main_keyboard()
         )
         return
     
-    # Get current download count
-    current_downloads = stock_item.get('download_count', 0)
-    new_download_count = current_downloads + 1
-    
-    # Process purchase
+    # Process purchase - deduct balance
     await db.users.update_one(
         {"telegram_id": telegram_id},
         {"$inc": {"balance": -price, "total_purchases": 1}}
     )
     
-    # Increment download count, mark as sold if reaches 100
-    update_data = {
-        "$inc": {"download_count": 1},
-        "$push": {
-            "download_history": {
-                "user_telegram_id": telegram_id,
-                "downloaded_at": datetime.now(timezone.utc).isoformat()
+    # Mark as sold - each cookie sold to only 1 person
+    await db.stock.update_one(
+        {"id": stock_item['id']},
+        {
+            "$set": {
+                "sold": True,
+                "sold_to": telegram_id,
+                "sold_at": datetime.now(timezone.utc).isoformat()
             }
         }
-    }
-    
-    # Mark as sold if this is the 100th download
-    if new_download_count >= 100:
-        update_data["$set"] = {
-            "sold": True,
-            "sold_at": datetime.now(timezone.utc).isoformat()
-        }
-    
-    await db.stock.update_one({"id": stock_item['id']}, update_data)
+    )
     
     await db.purchases.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
-        "product_name": "Freepik Download",
+        "product_name": "Freepik Download Cookie",
         "plan": stock_item['plan'],
         "credits": stock_item.get('credits', 0),
         "price": price,
         "currency": user['currency'],
         "purchase_type": "download_cookies",
-        "download_number": new_download_count,
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
     file_content = base64.b64decode(stock_item['file_content'])
-    remaining_downloads = 100 - new_download_count
+    
+    # Get terms for download cookies from settings
+    settings = await get_settings()
+    terms = settings.get('terms_messages', {}).get('download', 
+        "All accounts have 30 days replacement warranty.\nIf your account gets damaged within 30 days after purchase, we will refund your balance.\nDaily download limit: 100 downloads per day.")
     
     success_msg = f"""
 ✅ *Purchase Successful!*
@@ -916,12 +900,12 @@ Use 💰 Deposit to add funds.
 ━━━━━━━━━━━━━━━━━━━━
 📧 Account: `{stock_item['email']}`
 📋 Plan: *{stock_item['plan']}*
-📥 Downloads: *{new_download_count}/100* ({remaining_downloads} remaining)
+📥 Daily Limit: *100 downloads/day*
 💰 Price: *{price:.0f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
-🛡️ *30 Days Warranty*
-If damaged within 30 days, we refund!
+📋 *Terms & Conditions:*
+{terms}
 
 Thank you! 🙏
 Support: @OGM010
@@ -935,7 +919,7 @@ Support: @OGM010
     await context.bot.send_document(
         chat_id=query.message.chat_id,
         document=file_buffer,
-        caption=f"🍪 {stock_item['plan']} Cookie\n📥 Download #{new_download_count} of 100"
+        caption=f"🍪 {stock_item['plan']} Cookie\n📥 Daily Limit: 100 downloads"
     )
 
 async def process_download_buy(query, telegram_id, data, context):
