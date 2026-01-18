@@ -2450,21 +2450,25 @@ async def check_cryptopay_payment(query, telegram_id, context):
     invoice_id = context.user_data.get('cryptopay_invoice_id')
     
     if not invoice_id:
-        # Try to find pending invoice from DB
+        # Try to find pending invoice from DB (only those with valid invoice_id)
         pending_invoice = await db.crypto_invoices.find_one({
             "user_telegram_id": telegram_id,
-            "status": "pending"
+            "status": "pending",
+            "invoice_id": {"$ne": None}
         }, sort=[("created_at", -1)])
         
-        if pending_invoice:
+        if pending_invoice and pending_invoice.get('invoice_id'):
             invoice_id = pending_invoice.get('invoice_id')
         else:
-            await query.message.reply_text("❌ No pending invoice found.", reply_markup=get_main_keyboard())
+            await query.answer("❌ No pending invoice found. Please create a new deposit.", show_alert=True)
             return
     
     try:
+        logger.info(f"Checking CryptoPay invoice: {invoice_id}")
+        
         # Get invoices from CryptoPay
         invoices_response = crypto_pay.getInvoices(params={"invoice_ids": str(invoice_id)})
+        logger.info(f"CryptoPay response: {invoices_response}")
         
         # Extract items from nested result
         if invoices_response.get('ok') and invoices_response.get('result'):
@@ -2473,7 +2477,7 @@ async def check_cryptopay_payment(query, telegram_id, context):
             invoices = invoices_response.get('items', [])
         
         if not invoices:
-            await query.answer("⏳ Payment not found. Please complete the payment first.", show_alert=True)
+            await query.answer("⏳ Invoice not found on CryptoPay. Please try again.", show_alert=True)
             return
         
         invoice = invoices[0]
