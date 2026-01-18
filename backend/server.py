@@ -3051,12 +3051,13 @@ async def show_admin_balance_menu(query, context):
 
 async def show_admin_membership_menu(query, context):
     keyboard = [
-        [InlineKeyboardButton("🎁 Give FREE Membership", callback_data="admin_give_membership")],
+        [InlineKeyboardButton("🎁 Give Membership (Duo)", callback_data="admin_give_membership")],
+        [InlineKeyboardButton("⏸️ Hold/Unhold", callback_data="admin_hold_membership")],
         [InlineKeyboardButton("❌ Remove Membership", callback_data="admin_remove_membership")],
         [InlineKeyboardButton("📋 List Members", callback_data="admin_list_members")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
     ]
-    await query.message.edit_text("🎫 *Membership Management*", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await query.message.edit_text("🎫 *Membership Management*\n\n_Duo = Pay Later Plan_", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def show_admin_stock_menu(query, context):
     keyboard = [
