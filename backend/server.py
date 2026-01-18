@@ -3776,6 +3776,39 @@ async def handle_admin_text_input(update, context, text, telegram_id):
     context.user_data.pop('admin_action', None)
     
     try:
+        # Handle reseller rejection with reason
+        if action == 'reject_reseller':
+            applicant_id = context.user_data.pop('reject_reseller_id', None)
+            if applicant_id:
+                result = await handle_reseller_approval(
+                    query=None, 
+                    data=f"reseller_reject_{applicant_id}", 
+                    approved=False, 
+                    context=context, 
+                    rejection_reason=text
+                )
+                if result:
+                    await update.message.reply_text(
+                        f"""
+❌ *Reseller Rejected*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *User:* @{result['username']}
+🆔 *ID:* `{result['applicant_id']}`
+
+🔗 *Platform:* {result['platform']}
+
+📝 *Reason:* _{result['reason']}_
+
+❌ Status: REJECTED
+━━━━━━━━━━━━━━━━━━━━
+""",
+                        parse_mode='Markdown'
+                    )
+                else:
+                    await update.message.reply_text("❌ Application not found or already processed.")
+            return True
+        
         if action == 'search_user':
             search = text.replace('@', '')
             user = await db.users.find_one({"$or": [{"telegram_id": search}, {"username": {"$regex": search, "$options": "i"}}]}, {"_id": 0})
