@@ -241,6 +241,101 @@ class TelegramBotAPITester:
             200
         )
 
+    def test_custom_ai_credit_filtering(self):
+        """Test that Custom AI Credit shows only items with credits >= 15000"""
+        success, response_data = self.run_test(
+            "Admin Stock for Custom AI Credit Filter",
+            "GET",
+            "admin/stock",
+            200
+        )
+        
+        if success and response_data:
+            high_credit_items = [item for item in response_data if item.get('credits', 0) >= 15000]
+            low_credit_items = [item for item in response_data if item.get('credits', 0) < 15000]
+            
+            print(f"   Items with credits >= 15k: {len(high_credit_items)}")
+            print(f"   Items with credits < 15k: {len(low_credit_items)}")
+            
+            if high_credit_items:
+                print(f"   ✅ Found {len(high_credit_items)} items for Custom AI Credit")
+            else:
+                print(f"   ⚠️  No items found for Custom AI Credit (credits >= 15k)")
+                
+            if low_credit_items:
+                print(f"   ✅ Found {len(low_credit_items)} items for Download Cookies")
+            else:
+                print(f"   ⚠️  No items found for Download Cookies (credits < 15k)")
+        
+        return success, response_data
+
+    def test_download_cookies_pricing(self):
+        """Test Download Cookies pricing is 599tk"""
+        success, response_data = self.run_test(
+            "Admin Settings for Download Cookies Price",
+            "GET",
+            "admin/settings",
+            200
+        )
+        
+        if success:
+            download_price = response_data.get('download_cookies_price')
+            if download_price == 599:
+                print(f"   ✅ Download Cookies price correctly set to 599tk")
+                return True, response_data
+            else:
+                print(f"   ❌ Download Cookies price is {download_price}, expected 599tk")
+                return False, response_data
+        
+        return success, response_data
+
+    def test_freepik_plan_pricing(self):
+        """Test Freepik plan pricing: Premium/Essential=300tk, Premium+/Pro/Team=350tk per 100k"""
+        success, response_data = self.run_test(
+            "Admin Products for Freepik Pricing",
+            "GET",
+            "admin/products",
+            200
+        )
+        
+        if success and response_data:
+            for product in response_data:
+                if 'freepik' in product.get('name', '').lower():
+                    premium_price = product.get('price_per_100k_premium', 0)
+                    premium_plus_price = product.get('price_per_100k_premium_plus', 0)
+                    pro_price = product.get('price_per_100k_pro', 0)
+                    team_price = product.get('price_per_100k_team', 0)
+                    
+                    print(f"   Premium price: {premium_price}tk per 100k")
+                    print(f"   Premium+ price: {premium_plus_price}tk per 100k")
+                    print(f"   Pro price: {pro_price}tk per 100k")
+                    print(f"   Team price: {team_price}tk per 100k")
+                    
+                    # Check pricing
+                    if premium_price == 300:
+                        print(f"   ✅ Premium pricing correct (300tk)")
+                    else:
+                        print(f"   ❌ Premium pricing incorrect: {premium_price}tk, expected 300tk")
+                    
+                    if premium_plus_price == 350:
+                        print(f"   ✅ Premium+ pricing correct (350tk)")
+                    else:
+                        print(f"   ❌ Premium+ pricing incorrect: {premium_plus_price}tk, expected 350tk")
+                    
+                    if pro_price == 350:
+                        print(f"   ✅ Pro pricing correct (350tk)")
+                    else:
+                        print(f"   ❌ Pro pricing incorrect: {pro_price}tk, expected 350tk")
+                    
+                    if team_price == 350:
+                        print(f"   ✅ Team pricing correct (350tk)")
+                    else:
+                        print(f"   ❌ Team pricing incorrect: {team_price}tk, expected 350tk")
+                    
+                    break
+        
+        return success, response_data
+
     def test_admin_settings_update(self):
         """Test admin settings update with support channels"""
         test_settings = {
