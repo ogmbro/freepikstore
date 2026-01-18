@@ -85,6 +85,22 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - [x] Stock sorted by price (high to low)
 - [x] Stock upload: Single .txt AND bulk .zip file support
 
+## Deposit Flow
+1. User clicks "💰 Deposit" button
+2. Bot asks for deposit amount
+3. User enters amount → Bot shows payment methods
+4. User selects method → Bot shows professional invoice with:
+   - Payment address/number
+   - Instructions to send exact amount
+   - Request for Transaction ID or Screenshot
+5. User sends TxID or Screenshot
+6. Bot shows confirmation with all details
+7. User confirms → Request sent to:
+   - Admin Telegram (@OGM010, ID: 1517013110)
+   - Web Admin Panel
+8. Admin approves/rejects from Telegram or Web Panel
+9. User gets notification of approval/rejection
+
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
