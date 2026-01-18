@@ -458,6 +458,9 @@ Please select your preferred contact method:
     
     elif data.startswith("reseller_buy_"):
         await process_reseller_buy(query, telegram_id, data, context)
+    
+    elif data.startswith("download_buy_"):
+        await process_download_buy(query, telegram_id, data, context)
 
 async def show_buy_menu(update, telegram_id):
     """Show available products to buy"""
