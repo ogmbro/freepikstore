@@ -404,8 +404,8 @@ async def handle_text_message(update: Update, context):
             await start_deposit_flow(update, telegram_id, context)
         elif text == "👤 Profile":
             await show_profile(update, telegram_id)
-        elif text == "📦 Stock Status":
-            await show_stock_status(update)
+        elif text == "🎫 Membership":
+            await show_membership_menu(update, telegram_id, context)
         elif text == "🆘 Support":
             await show_support_menu(update)
         return
