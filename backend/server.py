@@ -595,6 +595,13 @@ Please select your preferred contact method:
     elif data == "membership_collect":
         await collect_membership_accounts(query, telegram_id, context)
     
+    # Admin panel callbacks
+    elif data.startswith("admin_"):
+        if telegram_id != ADMIN_TELEGRAM_ID:
+            await query.answer("❌ Access denied!", show_alert=True)
+            return
+        await handle_admin_callback(query, telegram_id, data, context)
+    
     elif data == "cancel_purchase":
         await query.message.reply_text(
             "❌ Purchase cancelled.\n\nUse the menu below to continue shopping.",
