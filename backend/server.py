@@ -1306,6 +1306,89 @@ Support: @OGM010
             caption=f"🍪 Account File\n📧 {item['email']}"
         )
 
+async def show_buy_confirmation(query, telegram_id, data, context):
+    """Show confirmation with T&C before Custom AI Credit purchase"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    
+    if "product_" in data:
+        # Random account purchase
+        stock_item = await db.stock.find_one({"sold": False}, {"_id": 0})
+        if not stock_item:
+            await query.message.reply_text("❌ No stock available!", reply_markup=get_main_keyboard())
+            return
+    elif "credit_" in data:
+        # Specific credit purchase
+        item_id = data.split("credit_")[1]
+        stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
+        if not stock_item:
+            await query.message.reply_text("❌ This account is no longer available!", reply_markup=get_main_keyboard())
+            return
+    else:
+        return
+    
+    product = await db.products.find_one({"id": stock_item.get('product_id')}, {"_id": 0})
+    if not product:
+        product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
+    
+    price = calculate_price(stock_item['credits'], stock_item['plan'], product)
+    
+    if user['currency'] == 'USD':
+        price = price / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
+    else:
+        currency_symbol = "Tk"
+    
+    # Check balance
+    if user['balance'] < price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+💰 Price: *{currency_symbol} {price:.2f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Get terms from settings
+    terms = settings.get('terms_messages', {}).get('ai_credit', 
+        "All accounts have 24 hours replacement warranty.\nIf your account gets invalid within 24 hours after purchase, we will refund your balance.")
+    
+    confirmation_text = f"""
+🛒 *Confirm Purchase*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item['email']}`
+💎 Credits: *{stock_item['credits']:,}*
+📋 Plan: *{stock_item['plan']}*
+💰 Price: *{currency_symbol} {price:.2f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+📋 *Terms & Conditions:*
+{terms}
+
+━━━━━━━━━━━━━━━━━━━━
+⚠️ By confirming, you agree to the terms above.
+"""
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Confirm Purchase", callback_data=f"confirm_{data}"),
+            InlineKeyboardButton("❌ Cancel", callback_data="cancel_purchase")
+        ]
+    ]
+    
+    await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def process_buy(query, telegram_id, data, context):
     """Process purchase"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
