@@ -106,12 +106,37 @@ class TelegramBotAPITester:
 
     def test_admin_settings(self):
         """Test admin settings endpoint"""
-        return self.run_test(
+        success, response_data = self.run_test(
             "Admin Settings",
             "GET",
             "admin/settings",
             200
         )
+        
+        if success:
+            # Verify support_channels structure exists
+            support_channels = response_data.get('support_channels', {})
+            print(f"   Support Channels: {support_channels}")
+            
+            # Check if all required channels exist
+            required_channels = ['telegram', 'whatsapp', 'facebook']
+            for channel in required_channels:
+                if channel in support_channels:
+                    print(f"   ✅ {channel.title()} channel configured")
+                else:
+                    print(f"   ❌ {channel.title()} channel missing")
+            
+            # Check if welcome_message and terms exist
+            if 'welcome_message' in response_data:
+                print(f"   ✅ Welcome message configured")
+            if 'terms_reseller' in response_data:
+                print(f"   ✅ Reseller terms configured")
+            if 'terms_ai_credit' in response_data:
+                print(f"   ✅ AI Credit terms configured")
+            if 'terms_download' in response_data:
+                print(f"   ✅ Download terms configured")
+        
+        return success, response_data
 
     def test_admin_stock(self):
         """Test admin stock endpoint with default sorting"""
