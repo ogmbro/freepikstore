@@ -467,13 +467,19 @@ Please select your preferred contact method:
         await set_new_currency(query, telegram_id, data)
     
     elif data.startswith("reseller_buy_"):
-        await process_reseller_buy(query, telegram_id, data, context)
+        await show_reseller_confirmation(query, telegram_id, data, context)
+    
+    elif data.startswith("confirm_reseller_"):
+        await process_reseller_buy(query, telegram_id, data.replace("confirm_", ""), context)
     
     elif data.startswith("download_buy_"):
         await process_download_buy(query, telegram_id, data, context)
     
     elif data.startswith("download_item_"):
-        await process_download_item_buy(query, telegram_id, data, context)
+        await show_download_confirmation(query, telegram_id, data, context)
+    
+    elif data.startswith("confirm_download_"):
+        await process_download_item_buy(query, telegram_id, data.replace("confirm_", ""), context)
     
     elif data.startswith("aicredit_page_"):
         page = int(data.split("_")[2])
