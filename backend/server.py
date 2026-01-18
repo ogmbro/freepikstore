@@ -3599,19 +3599,22 @@ async def show_admin_support_menu(query, context):
     tg = channels.get('telegram', {})
     wa = channels.get('whatsapp', {})
     fb = channels.get('facebook', {})
+    deposit_agent = settings.get('deposit_agent_username', 'Not set')
     
     keyboard = [
         [InlineKeyboardButton("📱 Set Telegram", callback_data="admin_set_telegram")],
         [InlineKeyboardButton("📞 Set WhatsApp", callback_data="admin_set_whatsapp")],
         [InlineKeyboardButton("📘 Set Facebook", callback_data="admin_set_facebook")],
+        [InlineKeyboardButton("💰 Set Deposit Agent", callback_data="admin_set_deposit_agent")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
     ]
     
     # Escape underscores in telegram username for Markdown
     tg_username_safe = (tg.get('username') or 'Not set').replace('_', '\\_')
+    deposit_agent_safe = (deposit_agent or 'Not set').replace('_', '\\_')
     
     text = f"""
-🆘 *Support Information*
+🆘 *Support & Agent Information*
 
 ━━━━━━━━━━━━━━━━━━━━
 📱 *Telegram:* @{tg_username_safe}
@@ -3622,6 +3625,10 @@ async def show_admin_support_menu(query, context):
 
 📘 *Facebook:* {fb.get('link', 'Not set')[:30]}
 {'✅ Enabled' if fb.get('enabled') else '❌ Disabled'}
+
+━━━━━━━━━━━━━━━━━━━━
+💰 *Deposit Agent:* @{deposit_agent_safe}
+_(Users will be redirected here for deposits)_
 ━━━━━━━━━━━━━━━━━━━━
 """
     
