@@ -626,6 +626,16 @@ Please select your preferred contact method:
     
     elif data == "ignore":
         pass  # Do nothing for page indicator button
+    
+    # Reseller application callbacks
+    elif data == "reseller_apply":
+        await start_reseller_application(query, telegram_id, context)
+    
+    elif data.startswith("reseller_approve_"):
+        await handle_reseller_approval(query, data, approved=True)
+    
+    elif data.startswith("reseller_reject_"):
+        await handle_reseller_approval(query, data, approved=False)
 
 async def show_buy_menu(update, telegram_id):
     """Show available products to buy"""
