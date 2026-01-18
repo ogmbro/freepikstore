@@ -2549,12 +2549,15 @@ async def show_profile(update, telegram_id):
     
     reseller_status = "✅ Approved" if user.get('is_reseller', False) else "❌ Not a Reseller"
     
+    # Escape underscores in username for Markdown
+    username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+    
     text = f"""
 👤 *Your Profile*
 
 ━━━━━━━━━━━━━━━━━━━━
 🆔 Telegram ID: `{telegram_id}`
-👤 Username: @{user.get('username', 'N/A')}
+👤 Username: @{username_safe}
 💰 Balance: *{user['balance']:.2f} {user['currency']}*
 💵 Currency: *{user['currency']}*
 🛒 Total Purchases: *{len(purchases)}*
