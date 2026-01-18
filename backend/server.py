@@ -474,6 +474,15 @@ Please select your preferred contact method:
     
     elif data == "deposit_via_agent":
         await handle_deposit_via_agent(query, telegram_id, context)
+    
+    elif data == "back_to_deposit_methods":
+        # Restart deposit flow
+        await query.message.reply_text(
+            "💰 *Deposit Funds*\n\n📝 Enter the amount you want to deposit:",
+            parse_mode='Markdown'
+        )
+        context.user_data['deposit_step'] = 'amount'
+        context.user_data['deposit_data'] = {}
         
     elif data == "confirm_deposit":
         await confirm_deposit(query, telegram_id, context)
