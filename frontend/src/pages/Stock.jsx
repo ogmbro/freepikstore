@@ -25,7 +25,11 @@ import {
   RefreshCw,
   AlertCircle,
   ArrowUpDown,
-  DollarSign
+  DollarSign,
+  Pencil,
+  Check,
+  X,
+  RotateCcw
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -48,6 +52,8 @@ export default function Stock() {
   const [uploading, setUploading] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [sortBy, setSortBy] = useState("price_high");
+  const [editingId, setEditingId] = useState(null);
+  const [editPrice, setEditPrice] = useState("");
   const fileInputRef = useRef(null);
 
   const fetchStock = async () => {
@@ -113,6 +119,42 @@ export default function Stock() {
       toast.error("Failed to delete stock item");
     } finally {
       setDeleteId(null);
+    }
+  };
+
+  const startEditPrice = (item) => {
+    setEditingId(item.id);
+    setEditPrice(item.price_bdt?.toString() || "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditPrice("");
+  };
+
+  const savePrice = async (itemId) => {
+    try {
+      await axios.put(`${API}/admin/stock/${itemId}/price`, {
+        custom_price_bdt: parseFloat(editPrice) || 0
+      });
+      toast.success("✅ Price updated successfully");
+      setEditingId(null);
+      setEditPrice("");
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to update price");
+    }
+  };
+
+  const resetPrice = async (itemId) => {
+    try {
+      await axios.put(`${API}/admin/stock/${itemId}/price`, {
+        custom_price_bdt: null
+      });
+      toast.success("✅ Price reset to calculated value");
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to reset price");
     }
   };
 
@@ -249,7 +291,7 @@ export default function Stock() {
                 <strong>Bulk upload:</strong> Upload a .zip file containing multiple cookie .txt files. The system will extract and process all files automatically.
               </p>
               <p className="text-sm text-zinc-500 mt-2">
-                ℹ️ The system will automatically parse email, credits, plan type and calculate pricing.
+                ℹ️ Click the <Pencil className="w-3 h-3 inline" /> icon to edit individual prices. Custom prices override calculated prices.
               </p>
             </div>
           </div>
@@ -296,8 +338,65 @@ export default function Stock() {
                       <TableCell className="font-mono text-sm text-zinc-300">
                         {item.credits?.toLocaleString() || 0}
                       </TableCell>
-                      <TableCell className="font-mono text-sm text-emerald-400 font-bold">
-                        ৳{item.price_bdt?.toLocaleString() || 0}
+                      <TableCell>
+                        {editingId === item.id ? (
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value)}
+                              className="w-24 h-8 text-sm bg-zinc-800 border-zinc-700"
+                              autoFocus
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => savePrice(item.id)}
+                              className="h-8 w-8 p-0 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                            >
+                              <Check className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={cancelEdit}
+                              className="h-8 w-8 p-0 text-zinc-400 hover:text-zinc-300"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className={`font-mono text-sm font-bold ${item.has_custom_price ? 'text-amber-400' : 'text-emerald-400'}`}>
+                              ৳{item.price_bdt?.toLocaleString() || 0}
+                            </span>
+                            {item.has_custom_price && (
+                              <span className="text-xs text-zinc-500">(custom)</span>
+                            )}
+                            {!item.sold && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => startEditPrice(item)}
+                                className="h-6 w-6 p-0 text-zinc-500 hover:text-indigo-400"
+                                data-testid={`edit-price-${item.id}`}
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                            )}
+                            {item.has_custom_price && !item.sold && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => resetPrice(item.id)}
+                                className="h-6 w-6 p-0 text-zinc-500 hover:text-cyan-400"
+                                title="Reset to calculated price"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="font-mono text-sm text-indigo-400 font-bold">
                         ${item.price_usd?.toLocaleString() || 0}
