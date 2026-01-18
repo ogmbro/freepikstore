@@ -44,9 +44,13 @@ export default function Dashboard() {
   const fetchBotStatus = async () => {
     try {
       const response = await axios.get(`${API}/bot/status`);
-      setBotStatus(response.data);
+      setBotStatus({
+        running: response.data.running === true,
+        username: response.data.username || ""
+      });
     } catch (error) {
       console.error("Failed to fetch bot status:", error);
+      setBotStatus({ running: false, username: "" });
     }
   };
 
