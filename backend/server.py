@@ -2933,6 +2933,40 @@ async def handle_admin_callback(query, telegram_id, data, context):
     elif data == "admin_list_members":
         await list_members(query)
     
+    elif data == "admin_hold_membership":
+        context.user_data['admin_action'] = 'hold_membership'
+        await query.message.reply_text("⏸️ *Hold/Unhold Membership*\n\nEnter user's Telegram ID:", parse_mode='Markdown')
+    
+    # Support & Payment management
+    elif data == "admin_support":
+        await show_admin_support_menu(query, context)
+    
+    elif data == "admin_payment":
+        await show_admin_payment_menu(query, context)
+    
+    elif data == "admin_set_telegram":
+        context.user_data['admin_action'] = 'set_telegram_support'
+        await query.message.reply_text("📱 *Set Telegram Support*\n\nEnter username (without @):", parse_mode='Markdown')
+    
+    elif data == "admin_set_whatsapp":
+        context.user_data['admin_action'] = 'set_whatsapp_support'
+        await query.message.reply_text("📞 *Set WhatsApp*\n\nEnter phone number:", parse_mode='Markdown')
+    
+    elif data == "admin_set_facebook":
+        context.user_data['admin_action'] = 'set_facebook_support'
+        await query.message.reply_text("📘 *Set Facebook*\n\nEnter Facebook page/profile link:", parse_mode='Markdown')
+    
+    elif data == "admin_add_payment":
+        context.user_data['admin_action'] = 'add_payment_method'
+        await query.message.reply_text("💳 *Add Payment Method*\n\nFormat: `name|number`\n\nExample: `bKash Personal|01712345678`", parse_mode='Markdown')
+    
+    elif data == "admin_list_payments":
+        await list_payment_methods(query)
+    
+    elif data.startswith("admin_remove_payment_"):
+        index = int(data.split("_")[3])
+        await remove_payment_method(query, index)
+    
     # Stock actions
     elif data == "admin_check_stock":
         await check_stock_status(query)
