@@ -37,6 +37,10 @@ TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '8106008102:AAHVo8N6Qc
 ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '@OGM010')
 ADMIN_PASSWORD_HASH = None
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
 # CryptoPay Configuration
 CRYPTOPAY_API_TOKEN = os.environ.get('CRYPTOPAY_API_TOKEN')
 crypto_pay = None
@@ -47,10 +51,6 @@ if CRYPTOPAY_API_TOKEN:
 # Initialize Telegram Bot
 bot = Bot(token=TELEGRAM_BOT_TOKEN)
 telegram_app = None
-
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)
 
 # ============== PYDANTIC MODELS ==============
 
