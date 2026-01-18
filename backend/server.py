@@ -146,6 +146,7 @@ class SettingsUpdate(BaseModel):
     terms_reseller: Optional[str] = None
     terms_ai_credit: Optional[str] = None
     terms_download: Optional[str] = None
+    deposit_agent_username: Optional[str] = None
 
 class AdminLogin(BaseModel):
     password: str
