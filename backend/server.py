@@ -2742,6 +2742,28 @@ async def collect_membership_accounts(query, telegram_id, context):
         )
         return
     
+    # Check if membership is on hold
+    if membership.get('on_hold', False):
+        duo_amount = membership.get('duo_amount', 0)
+        await query.message.reply_text(
+            f"""
+⏸️ *Membership On Hold*
+
+━━━━━━━━━━━━━━━━━━━━
+Your membership is currently on hold due to pending payment.
+
+💰 Amount Due: *৳{duo_amount:.0f}*
+
+━━━━━━━━━━━━━━━━━━━━
+Please complete your payment to continue collecting accounts.
+
+Click "💰 Deposit" to make payment.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
     # Check if already collected today
     last_claim = await db.membership_claims.find_one({
         "user_telegram_id": telegram_id
