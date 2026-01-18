@@ -462,6 +462,9 @@ Please select your preferred contact method:
         
     elif data == "confirm_deposit":
         await confirm_deposit(query, telegram_id, context)
+    
+    elif data == "cancel_deposit":
+        await cancel_deposit(query, telegram_id, context)
         
     elif data.startswith("admin_deposit_"):
         await handle_admin_deposit_action(query, data)
