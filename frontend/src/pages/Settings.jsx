@@ -73,6 +73,7 @@ export default function Settings() {
         payment_methods: settings.payment_methods,
         reseller_price_per_account: settings.reseller_price_per_account,
         download_cookies_price: settings.download_cookies_price,
+        deposit_agent_username: settings.deposit_agent_username,
         support_channels: settings.support_channels,
         welcome_message: settings.welcome_message,
         terms_reseller: settings.terms_reseller,
