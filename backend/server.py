@@ -1179,6 +1179,10 @@ Please deposit more funds to continue.
             "created_at": datetime.now(timezone.utc).isoformat()
         })
     
+    # Get terms for reseller from settings
+    terms = settings.get('terms_messages', {}).get('reseller', 
+        "Wholesale accounts have AI Credits (Min 18k - Max 20000k).\nIf account is invalid or damaged within 18 hours, we will refund your balance.")
+    
     # Send summary message
     summary_text = f"""
 ✅ *Purchase Successful!*
@@ -1192,18 +1196,17 @@ Please deposit more funds to continue.
 💵 New Balance: *{user['balance'] - total_price:.2f} {user['currency']}*
 
 ━━━━━━━━━━━━━━━━━━━━
-📋 *Warranty Information*
+📋 *Terms & Conditions:*
 ━━━━━━━━━━━━━━━━━━━━
 
-Wholesale accounts have AI Credits (Min 18k - Max 20000k).
-If account is invalid or damaged within 18 hours, we will refund your balance.
+{terms}
 
 ━━━━━━━━━━━━━━━━━━━━
 
 Your cookie files are being sent...
 
-Thank you for your purchase! 🙏
-For any issues, contact @OGM010
+Thank you! 🙏
+Support: @OGM010
 """
     
     await query.message.reply_text(summary_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
