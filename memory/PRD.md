@@ -84,6 +84,9 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - [x] Deposit management with approval/rejection
 - [x] Stock sorted by price (high to low)
 - [x] Stock upload: Single .txt AND bulk .zip file support
+- [x] Membership system with base distribution
+- [x] In-Bot Admin Panel (/admin command)
+- [x] **Reseller Application System** - Self-service application flow with admin approval (Jan 2026)
 
 ## Deposit Flow
 1. User clicks "💰 Deposit" button
