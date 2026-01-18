@@ -2670,16 +2670,30 @@ async def process_membership_buy(query, telegram_id, data, context):
     
     # Check balance
     if user['balance'] < price:
+        # Store membership info for agent purchase
+        agent_username = settings.get('deposit_agent_username', 'OGM010')
+        import urllib.parse
+        agent_message = f"Hello, I want to buy {days} Days Membership for {currency_symbol}{price:.0f} on Freepik Store Bot"
+        encoded_message = urllib.parse.quote(agent_message)
+        agent_link = f"https://t.me/{agent_username}?text={encoded_message}"
+        
+        keyboard = [
+            [InlineKeyboardButton("💰 Deposit Balance", callback_data="deposit_from_membership")],
+            [InlineKeyboardButton("👤 Buy From Agent", url=agent_link)]
+        ]
+        
         await query.message.reply_text(
             f"""
 ❌ *Insufficient Balance*
 
+━━━━━━━━━━━━━━━━━━━━
 💰 Required: *{currency_symbol} {price:.0f}*
 💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
 
-Use 💰 Deposit to add funds.
+Choose an option below:
 """,
-            reply_markup=get_main_keyboard(),
+            reply_markup=InlineKeyboardMarkup(keyboard),
             parse_mode='Markdown'
         )
         return
