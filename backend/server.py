@@ -690,14 +690,10 @@ async def show_download_cookies_menu(update, telegram_id, context, page=0):
     else:
         download_price = download_price_bdt
     
-    # Get available stock with credits < 15000 and download_count < 100
+    # Get available stock with credits < 15000 (Download Cookies section)
     stock_items = await db.stock.find({
         "sold": False, 
-        "credits": {"$lt": 15000},
-        "$or": [
-            {"download_count": {"$lt": 100}},
-            {"download_count": {"$exists": False}}
-        ]
+        "credits": {"$lt": 15000}
     }, {"_id": 0}).to_list(1000)
     
     if not stock_items:
