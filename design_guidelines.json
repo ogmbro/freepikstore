@@ -1,0 +1,123 @@
+{
+  "identity": {
+    "name": "E1",
+    "role": "The Anti-AI Designer",
+    "mission": "Create a 'Command Center' aesthetic that feels like a specialized tool for power users, not a generic SaaS dashboard.",
+    "principles": [
+      "Density over Whitespace: Admin panels need data density.",
+      "Function is Beauty: The UI should feel like a cockpit.",
+      "Dark Mode Default: No light mode. We live in the terminal.",
+      "Monospace Data: All IDs, prices, and dates must use Monospace fonts."
+    ]
+  },
+  "theme": {
+    "mode": "dark",
+    "style": "The Obsidian Command",
+    "visual_enhancers": [
+      "Subtle 1px borders with 10% opacity",
+      "Glow effects on active inputs",
+      "Glassmorphism for sticky navigation"
+    ]
+  },
+  "typography": {
+    "font_family": {
+      "headings": "JetBrains Mono, monospace",
+      "body": "Inter, sans-serif",
+      "data": "JetBrains Mono, monospace"
+    },
+    "imports": [
+      "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap"
+    ],
+    "rules": [
+      "Use 'JetBrains Mono' for all Headings (h1-h6), IDs, Prices, Dates, and Stock Counts.",
+      "Use 'Inter' for navigation labels, body text, and descriptions.",
+      "Headings should be 'tracking-tight'.",
+      "Data cells in tables must be 'text-xs' or 'text-sm' to maximize density."
+    ]
+  },
+  "colors": {
+    "palette": {
+      "background": "#09090b",
+      "surface": "#18181b",
+      "surface_highlight": "#27272a",
+      "border": "#27272a",
+      "primary": "#6366f1",
+      "primary_foreground": "#ffffff",
+      "secondary": "#10b981",
+      "destructive": "#f43f5e",
+      "text_primary": "#fafafa",
+      "text_secondary": "#a1a1aa",
+      "text_muted": "#52525b"
+    },
+    "usage": {
+      "primary_action": "bg-indigo-500 hover:bg-indigo-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]",
+      "success_badge": "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
+      "error_badge": "bg-rose-500/10 text-rose-500 border border-rose-500/20",
+      "warning_badge": "bg-amber-500/10 text-amber-500 border border-amber-500/20",
+      "card_surface": "bg-zinc-950 border border-zinc-800"
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid",
+    "spacing": {
+      "container_padding": "p-6 md:p-8",
+      "gap": "gap-4 md:gap-6"
+    },
+    "structure": {
+      "sidebar": "Fixed left, w-64, border-r border-zinc-800, bg-zinc-950/50 backdrop-blur-xl",
+      "main_content": "ml-64 min-h-screen bg-zinc-950",
+      "dashboard_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+    }
+  },
+  "components": {
+    "cards": {
+      "style": "rounded-lg border border-zinc-800 bg-zinc-900/50 p-6",
+      "hover": "hover:border-zinc-700 transition-colors duration-200"
+    },
+    "buttons": {
+      "primary": "rounded-md bg-indigo-600 text-white hover:bg-indigo-700 font-medium shadow-lg shadow-indigo-500/20",
+      "secondary": "rounded-md bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white",
+      "ghost": "rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-white"
+    },
+    "inputs": {
+      "style": "bg-zinc-950 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-md text-sm"
+    },
+    "tables": {
+      "style": "w-full text-sm text-left",
+      "header": "text-zinc-500 font-medium border-b border-zinc-800 pb-3",
+      "row": "border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors",
+      "cell": "py-3 font-mono text-zinc-300"
+    }
+  },
+  "assets": {
+    "images": {
+      "login_background": {
+        "url": "https://images.unsplash.com/photo-1762279388956-1c098163a2a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjB0ZWNobm9sb2d5JTIwZGF0YSUyMGZsb3clMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc2ODcxNjEzOXww&ixlib=rb-4.1.0&q=85",
+        "alt": "Abstract Neon Data Flow",
+        "usage": "Full screen background for Login Page with overlay 'bg-black/60'"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "style": "Stroke width 1.5px for a refined look"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. IMPORT FONTS: Add the Google Fonts import link to 'public/index.html' or 'src/index.css' immediately.",
+    "2. TAILWIND CONFIG: Update 'tailwind.config.js' to extend the font family with 'JetBrains Mono' and 'Inter'.",
+    "3. SHADCN OVERRIDES: When using Shadcn components (Card, Button, Input), override the default 'radius' to 'md' or 'sm' for a sharper look.",
+    "4. DATA DENSITY: In tables, avoid excessive padding. Use 'py-2' or 'py-3'. Admins need to see many rows at once.",
+    "5. STATUS COLORS: Use the defined 'success_badge', 'error_badge', 'warning_badge' classes for all status indicators (Stock status, Deposit status).",
+    "6. LOGIN PAGE: Use the provided 'login_background' image. Center the login form in a glassmorphism card.",
+    "7. DASHBOARD: Implement the 'Bento Grid' layout. Use 'Recharts' for any sparklines or charts, styled with the theme colors (#6366f1, #10b981).",
+    "8. SIDEBAR: Ensure the sidebar is fixed and the main content has the correct left margin ('ml-64'). On mobile, use a Sheet/Drawer.",
+    "9. DO NOT use gradients for backgrounds. Use solid dark colors (#09090b) to maintain the 'Command Center' aesthetic."
+  ],
+  "universal_guidelines": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) for overlays.",
+    "Every interaction needs micro-animations - hover states, transitions.",
+    "Use 'sonner' for toasts."
+  ]
+}
