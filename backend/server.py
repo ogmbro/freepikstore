@@ -771,8 +771,106 @@ async def render_download_page(message, user, stock_items, download_price, page,
     else:
         await message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def process_download_item_buy(query, telegram_id, data, context):
+    """Process specific download item purchase"""
+    item_id = data.replace("download_item_", "")
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    if user['currency'] == 'USD':
+        price = download_price_bdt / settings.get('exchange_rate', 120)
+    else:
+        price = download_price_bdt
+    
+    if user['balance'] < price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+💰 Price: *{price:.0f} {user['currency']}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
+    if not stock_item:
+        await query.message.reply_text(
+            "❌ This cookie is no longer available!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Process purchase
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$inc": {"balance": -price, "total_purchases": 1}}
+    )
+    
+    await db.stock.update_one(
+        {"id": stock_item['id']},
+        {
+            "$set": {
+                "sold": True,
+                "sold_to": telegram_id,
+                "sold_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    await db.purchases.insert_one({
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "product_name": "Freepik Download",
+        "plan": stock_item['plan'],
+        "credits": stock_item.get('credits', 0),
+        "price": price,
+        "currency": user['currency'],
+        "purchase_type": "download_cookies",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    file_content = base64.b64decode(stock_item['file_content'])
+    
+    success_msg = f"""
+✅ *Purchase Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item['email']}`
+📋 Plan: *{stock_item['plan']}*
+📥 Download Limit: *100*
+💰 Price: *{price:.0f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+🛡️ *30 Days Warranty*
+If damaged within 30 days, we refund!
+
+Thank you! 🙏
+Support: @OGM010
+"""
+    
+    await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    import io
+    file_buffer = io.BytesIO(file_content)
+    file_buffer.name = stock_item['filename']
+    await context.bot.send_document(
+        chat_id=query.message.chat_id,
+        document=file_buffer,
+        caption=f"🍪 {stock_item['plan']} Cookie\n📥 100 Downloads"
+    )
+
 async def process_download_buy(query, telegram_id, data, context):
-    """Process download cookies purchase"""
+    """Process download cookies purchase - legacy function"""
     plan_key = data.replace("download_buy_", "").replace("_", " ").replace("plus", "+")
     
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
