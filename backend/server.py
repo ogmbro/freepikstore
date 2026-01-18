@@ -218,6 +218,56 @@ async def get_settings():
                 {"name": "BEP20", "address": "0x...", "active": True},
                 {"name": "Binance ID", "id": "123456789", "active": True}
             ],
+            "support_channels": {
+                "telegram": {"enabled": True, "username": "@OGM010"},
+                "whatsapp": {"enabled": True, "number": "+880XXXXXXXXXX"},
+                "facebook": {"enabled": False, "link": "https://facebook.com/"}
+            },
+            "welcome_message": """🎉 *Welcome to Premium AI Store!*
+
+We're delighted to have you here! 
+
+🌟 *What We Offer:*
+━━━━━━━━━━━━━━━━━━━━
+• Freepik Premium Cookies
+• ChatGPT Premium Access
+• Capcut Pro Accounts
+• Elevenlabs Premium
+• And much more coming soon!
+━━━━━━━━━━━━━━━━━━━━
+
+💎 *Why Choose Us?*
+✓ Instant delivery
+✓ 24/7 Support
+✓ Secure transactions
+✓ Best prices guaranteed
+✓ Warranty on all products
+
+🛡️ Your satisfaction is our priority!
+
+Please select your preferred currency to get started:""",
+            "terms_reseller": """📋 *Terms for Resellers Account:*
+━━━━━━━━━━━━━━━━━━━━
+• Wholesale accounts have AI Credits (Minimum 18k - Maximum 20000k)
+• If you find the account invalid or get account damaged within 18 hours, we will refund your balance
+• Reseller accounts are for bulk purchases only
+• Please check account validity immediately after purchase
+━━━━━━━━━━━━━━━━━━━━""",
+            "terms_ai_credit": """📋 *Terms for AI Credit Purchase:*
+━━━━━━━━━━━━━━━━━━━━
+• All accounts have a maximum warranty of 24 hours
+• Usually our accounts last up to 30 days
+• If the account gets damaged within 24 hours, we will replace it
+• Please verify credits immediately after purchase
+• No refund after 24 hours warranty period
+━━━━━━━━━━━━━━━━━━━━""",
+            "terms_download": """📋 *Terms for Download Cookies:*
+━━━━━━━━━━━━━━━━━━━━
+• All accounts have 30 days replacement warranty
+• If your account gets damaged within 30 days after purchase, we will refund it
+• Keep your cookie file secure and don't share
+• Contact support immediately if you face any issues
+━━━━━━━━━━━━━━━━━━━━""",
             "admin_password_hash": hash_password("admin123")
         }
         await db.settings.insert_one(default_settings)
