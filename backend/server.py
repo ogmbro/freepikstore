@@ -3062,6 +3062,71 @@ async def show_admin_stats(query):
     keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_back")]]
     await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def show_stock_list_for_pricing(query, context, page=0):
+    """Show stock items as buttons for pricing"""
+    per_page = 8
+    
+    # Get all available stock sorted by credits
+    all_stock = await db.stock.find({"sold": False}, {"_id": 0, "file_content": 0}).sort("credits", -1).to_list(1000)
+    
+    total_items = len(all_stock)
+    total_pages = (total_items + per_page - 1) // per_page
+    
+    if total_items == 0:
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_stock")]]
+        await query.message.edit_text("📦 No stock available.", reply_markup=InlineKeyboardMarkup(keyboard))
+        return
+    
+    # Get items for current page
+    start = page * per_page
+    end = start + per_page
+    page_items = all_stock[start:end]
+    
+    # Get product pricing for calculating auto prices
+    product = await db.products.find_one({"active": True}, {"_id": 0})
+    if not product:
+        product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
+    
+    keyboard = []
+    for item in page_items:
+        credits_k = item['credits'] // 1000
+        
+        # Check if custom price set
+        if item.get('custom_price_bdt'):
+            price_display = f"৳{item['custom_price_bdt']:.0f} ✏️"
+        else:
+            auto_price = get_item_price(item, product)
+            price_display = f"৳{auto_price:.0f}"
+        
+        # Button text: Plan | Credits | Price
+        btn_text = f"{item['plan'][:10]} | {credits_k}k | {price_display}"
+        keyboard.append([InlineKeyboardButton(btn_text, callback_data=f"admin_price_{item['id']}")])
+    
+    # Pagination
+    nav_buttons = []
+    if page > 0:
+        nav_buttons.append(InlineKeyboardButton("⬅️ Prev", callback_data=f"admin_stock_page_{page-1}"))
+    nav_buttons.append(InlineKeyboardButton(f"{page+1}/{total_pages}", callback_data="ignore"))
+    if page < total_pages - 1:
+        nav_buttons.append(InlineKeyboardButton("Next ➡️", callback_data=f"admin_stock_page_{page+1}"))
+    
+    if nav_buttons:
+        keyboard.append(nav_buttons)
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="admin_stock")])
+    
+    text = f"""
+💲 *Set Stock Price*
+
+📦 Total: *{total_items}* accounts
+📄 Page: *{page+1}/{total_pages}*
+
+Tap an account to set custom price:
+_(✏️ = custom price set)_
+"""
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def show_admin_settings_menu(query, context):
     settings = await get_settings()
     keyboard = [
