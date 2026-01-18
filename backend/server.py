@@ -489,6 +489,12 @@ Please select your preferred contact method:
         page = int(data.split("_")[2])
         await show_download_cookies_page(query, telegram_id, page, context)
     
+    elif data == "cancel_purchase":
+        await query.message.reply_text(
+            "❌ Purchase cancelled.\n\nUse the menu below to continue shopping.",
+            reply_markup=get_main_keyboard()
+        )
+    
     elif data == "ignore":
         pass  # Do nothing for page indicator button
 
