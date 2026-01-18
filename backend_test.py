@@ -1,0 +1,218 @@
+import requests
+import sys
+import json
+from datetime import datetime
+
+class TelegramBotAPITester:
+    def __init__(self, base_url="https://aicookies-bot.preview.emergentagent.com/api"):
+        self.base_url = base_url
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.failed_tests = []
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
+        """Run a single API test"""
+        url = f"{self.base_url}/{endpoint}"
+        if headers is None:
+            headers = {'Content-Type': 'application/json'}
+
+        self.tests_run += 1
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+
+            success = response.status_code == expected_status
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                try:
+                    response_data = response.json()
+                    print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+                except:
+                    print(f"   Response: {response.text[:100]}...")
+            else:
+                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
+                print(f"   Response: {response.text[:200]}")
+                self.failed_tests.append({
+                    "test": name,
+                    "expected": expected_status,
+                    "actual": response.status_code,
+                    "response": response.text[:200]
+                })
+
+            return success, response.json() if success and response.text else {}
+
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            self.failed_tests.append({
+                "test": name,
+                "error": str(e)
+            })
+            return False, {}
+
+    def test_admin_login_valid(self):
+        """Test admin login with valid password"""
+        return self.run_test(
+            "Admin Login (Valid)",
+            "POST",
+            "admin/login",
+            200,
+            data={"password": "admin123"}
+        )
+
+    def test_admin_login_invalid(self):
+        """Test admin login with invalid password"""
+        return self.run_test(
+            "Admin Login (Invalid)",
+            "POST", 
+            "admin/login",
+            401,
+            data={"password": "wrongpassword"}
+        )
+
+    def test_admin_stats(self):
+        """Test admin stats endpoint"""
+        return self.run_test(
+            "Admin Stats",
+            "GET",
+            "admin/stats",
+            200
+        )
+
+    def test_bot_status(self):
+        """Test bot status endpoint"""
+        return self.run_test(
+            "Bot Status",
+            "GET",
+            "bot/status",
+            200
+        )
+
+    def test_admin_products(self):
+        """Test admin products endpoint"""
+        return self.run_test(
+            "Admin Products",
+            "GET",
+            "admin/products",
+            200
+        )
+
+    def test_admin_settings(self):
+        """Test admin settings endpoint"""
+        return self.run_test(
+            "Admin Settings",
+            "GET",
+            "admin/settings",
+            200
+        )
+
+    def test_admin_stock(self):
+        """Test admin stock endpoint"""
+        return self.run_test(
+            "Admin Stock",
+            "GET",
+            "admin/stock",
+            200
+        )
+
+    def test_admin_users(self):
+        """Test admin users endpoint"""
+        return self.run_test(
+            "Admin Users",
+            "GET",
+            "admin/users",
+            200
+        )
+
+    def test_admin_deposits(self):
+        """Test admin deposits endpoint"""
+        return self.run_test(
+            "Admin Deposits",
+            "GET",
+            "admin/deposits",
+            200
+        )
+
+    def test_admin_tickets(self):
+        """Test admin support tickets endpoint"""
+        return self.run_test(
+            "Admin Support Tickets",
+            "GET",
+            "admin/tickets",
+            200
+        )
+
+    def test_admin_purchases(self):
+        """Test admin purchases endpoint"""
+        return self.run_test(
+            "Admin Purchases",
+            "GET",
+            "admin/purchases",
+            200
+        )
+
+    def test_root_endpoint(self):
+        """Test root API endpoint"""
+        return self.run_test(
+            "Root API",
+            "GET",
+            "",
+            200
+        )
+
+def main():
+    print("🚀 Starting Telegram Bot API Tests")
+    print("=" * 50)
+    
+    # Setup
+    tester = TelegramBotAPITester()
+
+    # Run all tests
+    test_methods = [
+        tester.test_root_endpoint,
+        tester.test_admin_login_valid,
+        tester.test_admin_login_invalid,
+        tester.test_admin_stats,
+        tester.test_bot_status,
+        tester.test_admin_products,
+        tester.test_admin_settings,
+        tester.test_admin_stock,
+        tester.test_admin_users,
+        tester.test_admin_deposits,
+        tester.test_admin_tickets,
+        tester.test_admin_purchases
+    ]
+
+    for test_method in test_methods:
+        try:
+            test_method()
+        except Exception as e:
+            print(f"❌ Test {test_method.__name__} crashed: {str(e)}")
+            tester.failed_tests.append({
+                "test": test_method.__name__,
+                "error": f"Test crashed: {str(e)}"
+            })
+
+    # Print results
+    print("\n" + "=" * 50)
+    print(f"📊 Test Results: {tester.tests_passed}/{tester.tests_run} passed")
+    
+    if tester.failed_tests:
+        print("\n❌ Failed Tests:")
+        for failure in tester.failed_tests:
+            print(f"   - {failure['test']}: {failure.get('error', f\"Expected {failure.get('expected')}, got {failure.get('actual')}\"")}")
+    
+    success_rate = (tester.tests_passed / tester.tests_run * 100) if tester.tests_run > 0 else 0
+    print(f"\n🎯 Success Rate: {success_rate:.1f}%")
+    
+    return 0 if tester.tests_passed == tester.tests_run else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
