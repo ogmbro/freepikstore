@@ -523,8 +523,8 @@ If account is invalid or damaged within 18 hours, we will refund your balance.
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
-async def show_custom_credit_menu(update, telegram_id):
-    """Show custom AI credit options from stock - credits >= 15000"""
+async def show_custom_credit_menu(update, telegram_id, context, page=0):
+    """Show custom AI credit options from stock - credits >= 15000 with pagination"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
         await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
@@ -541,11 +541,11 @@ async def show_custom_credit_menu(update, telegram_id):
             "price_per_100k_essential": 300
         }
     
-    # Get available stock with credits >= 15000, sorted by credits (high to low)
+    # Get available stock with credits >= 15000
     stock_items = await db.stock.find({
         "sold": False, 
         "credits": {"$gte": 15000}
-    }, {"_id": 0}).sort("credits", -1).to_list(100)
+    }, {"_id": 0}).to_list(1000)
     
     if not stock_items:
         await update.message.reply_text(
@@ -554,50 +554,103 @@ async def show_custom_credit_menu(update, telegram_id):
         )
         return
     
+    # Shuffle randomly
+    random.shuffle(stock_items)
+    
+    # Store in context for pagination
+    context.user_data['ai_credit_stock'] = stock_items
+    
+    await render_ai_credit_page(update.message, user, product, stock_items, page, context)
+
+async def show_custom_credit_page(query, telegram_id, page, context):
+    """Show paginated AI credit page"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    product = await db.products.find_one({"active": True}, {"_id": 0})
+    if not product:
+        product = {
+            "price_per_100k_premium": 300,
+            "price_per_100k_premium_plus": 350,
+            "price_per_100k_pro": 350,
+            "price_per_100k_team": 350,
+            "price_per_100k_essential": 300
+        }
+    
+    stock_items = context.user_data.get('ai_credit_stock', [])
+    if not stock_items:
+        # Reload if not in context
+        stock_items = await db.stock.find({
+            "sold": False, 
+            "credits": {"$gte": 15000}
+        }, {"_id": 0}).to_list(1000)
+        random.shuffle(stock_items)
+        context.user_data['ai_credit_stock'] = stock_items
+    
+    await render_ai_credit_page(query.message, user, product, stock_items, page, context, edit=True)
+
+async def render_ai_credit_page(message, user, product, stock_items, page, context, edit=False):
+    """Render AI credit page with pagination"""
+    settings = await get_settings()
+    items_per_page = 5
+    total_items = len(stock_items)
+    total_pages = (total_items + items_per_page - 1) // items_per_page
+    
+    start_idx = page * items_per_page
+    end_idx = min(start_idx + items_per_page, total_items)
+    page_items = stock_items[start_idx:end_idx]
+    
     text = f"""
-💎 *Custom AI Credit*
+💎 *Buy AI Credit*
 
-Your Balance: *{user['balance']:.2f} {user['currency']}*
-
-*Available Accounts (High to Low):*
-
-📋 *Plans & Pricing (per 100k credits):*
-• Premium: 300 tk | Essential: 300 tk
-• Premium+: 350 tk | Pro: 350 tk | Team: 350 tk
+💰 Balance: *{user['balance']:.2f} {user['currency']}*
+📦 Total Available: *{total_items}* accounts
 
 ━━━━━━━━━━━━━━━━━━━━
-*Stock Available:*
-
 """
-    keyboard = []
-    settings = await get_settings()
     
-    for item in stock_items[:10]:  # Show max 10 items
+    keyboard = []
+    
+    for item in page_items:
         credits_k = item['credits'] // 1000
         price_bdt = calculate_price(item['credits'], item['plan'], product)
         
-        # Convert price if user uses USD
         if user['currency'] == 'USD':
             price = price_bdt / settings.get('exchange_rate', 120)
         else:
             price = price_bdt
         
-        text += f"• {item['plan']} {credits_k}k = *{price:.2f} {user['currency']}*\n"
+        # Stylish button text with emoji based on plan
+        plan_emoji = "💜" if "premium+" in item['plan'].lower() else "💙" if "premium" in item['plan'].lower() else "💚" if "pro" in item['plan'].lower() else "🧡" if "team" in item['plan'].lower() else "💛"
+        
         keyboard.append([InlineKeyboardButton(
-            f"{item['plan']} {credits_k}k - {price:.2f} {user['currency']}",
+            f"{plan_emoji} {item['plan']} • {credits_k}k Credits • {price:.0f} {user['currency']}",
             callback_data=f"buy_credit_{item['id']}"
         )])
     
-    text += """
+    # Pagination buttons
+    nav_buttons = []
+    if page > 0:
+        nav_buttons.append(InlineKeyboardButton("◀️ Previous", callback_data=f"aicredit_page_{page-1}"))
+    
+    nav_buttons.append(InlineKeyboardButton(f"📄 {page+1}/{total_pages}", callback_data="ignore"))
+    
+    if page < total_pages - 1:
+        nav_buttons.append(InlineKeyboardButton("Next ▶️", callback_data=f"aicredit_page_{page+1}"))
+    
+    keyboard.append(nav_buttons)
+    
+    text += f"""
 ━━━━━━━━━━━━━━━━━━━━
-📋 *Terms for AI Credit:*
-All accounts have maximum warranty of 24 hours.
-Usually our accounts last up to 30 days.
-If account gets damaged within 24 hours, we will replace it.
-━━━━━━━━━━━━━━━━━━━━
+🛡️ *24 Hours Warranty*
+If damaged within 24h, we replace it!
 """
     
-    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    if edit:
+        await message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    else:
+        await message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def show_download_cookies_menu(update, telegram_id):
     """Show download cookies - credits < 15000, 100 download limit"""
