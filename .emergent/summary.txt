@@ -3,86 +3,89 @@ The user wants to create a Telegram e-commerce bot for selling premium AI tool a
 
 **PRODUCT REQUIREMENTS:**
 
--   **Admin Panel (Web UI):**
-    -   Full control over the bot and user data.
-    -   Ability to grant admin access to others.
-    -   Single and mass upload of cookie files, which are added to the bot's Stock.
-    -   Dynamic pricing management for all products.
-    -   Management of manual deposit payment gateways (e.g., BKash, Nagod, Crypto).
-    -   Approval/rejection of user deposit requests.
-    -   Configurable support system with different channels (Telegram, WhatsApp, Facebook).
-
+-   **Admin Panel (Web UI):** Full control over the bot, including user management, mass cookie upload, dynamic pricing for all products (including individual items), manual deposit gateway management, and a support system.
 -   **Telegram Bot (User-facing):**
-    -   **Product Types:**
-        1.  **Custom AI Credit:** Users buy accounts based on AI credits. The bot parses filenames () to determine stock details and calculates prices dynamically based on admin settings (e.g., price per 100k credits).
-        2.  **Download Cookies:** A special category for accounts with less than 15k credits, sold at a fixed price with a 30-day warranty and a 100-download limit.
-        3.  **Reseller Panel:** A restricted section for approved resellers to buy accounts in bulk at a special, admin-configurable price.
-    -   **Core Features:**
-        -   **Multi-currency Support:** BDT and USD, with an admin-set exchange rate. Users can select and change their preferred currency.
-        -   **Manual Deposit System:** A guided flow for users to deposit funds, submit proof (transaction ID/screenshot), and await admin approval.
-        -   **User Profile:** To view balance, purchase history, and other user-specific information.
-        -   **Support System:** Users can contact support through configurable channels. The bot handles cases where a channel is disabled.
-        -   **Terms & Conditions:** Display specific T&C messages upon purchase confirmation for each product category.
-    -   **UI/UX:** A beautiful and professional interface with keyboard buttons for the main menu, stylish inline buttons for product listings, pagination, and random product sorting.
+    -   **Product Sales:** Sell Custom AI Credit accounts and Download Cookies (fixed-price items). Each cookie file is sold to only one person.
+    -   **Reseller System:** A restricted panel for approved resellers to buy accounts. Includes a reseller application system.
+    -   **Membership System:** A subscription feature (7/30 days) where members can claim a set number of accounts daily. Includes a base system to group members and a separate Cloud Upload stock for membership accounts. Admins can grant custom duo plans (pay-later).
+    -   **Core Features:** Multi-currency support (BDT/USD), a professional manual deposit flow with agent redirection, user profile, and configurable T&Cs shown before every purchase.
+    -   **In-Bot Admin Panel:** A comprehensive  command accessible only to a specific admin ID, allowing management of users, memberships, stock prices, broadcasts, and settings directly from Telegram.
+-   **UI/UX:** A beautiful and professional interface with keyboard buttons, styled inline buttons, pagination, and consistent use of emojis.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a FastAPI backend and a React admin panel is in place. The backend runs a  instance and uses MongoDB for data persistence.
+A full-stack application with a FastAPI backend and a React admin panel. The backend runs a  instance and uses MongoDB for data.
 
-The admin panel provides a UI to manage users (including reseller status) and various bot settings like pricing, currency exchange rates, payment methods, support channels, and customizable messages.
-
-The Telegram bot is functional and includes most of the requested features: a main menu with keyboard buttons, Buy AI Credit and Download Cookies sections with pagination and styled buttons, a reseller-only panel, a manual deposit flow, and a configurable support system.
+-   **Admin Panel (Web):** Fully functional pages for Dashboard, Users (reseller status), Stock (with individual price editing and bulk ZIP upload), Settings (pricing, currency, payment methods, support channels, deposit agent), and a new Cloud Upload page for managing membership stock.
+-   **Telegram Bot:** The bot is highly functional with a main menu, product browsing (Buy AI Credit, Download Cookies), a Reseller Panel, a sophisticated Deposit flow (manual, screenshot proof, agent redirect), and a complete Membership system. A powerful, private  command provides in-bot control over most features. A purchase confirmation step with T&Cs is implemented for all buying actions.
 
 **Last working item**:
--   Last item agent was working: The agent was attempting to restyle the inline buttons in the Reseller Panel to match the user's requested format (e.g., ). This action introduced an error in the  function within , breaking the feature.
+-   Last item agent was working: Implementing a Reseller Application system. The agent was modifying the  function in  to present an application flow to users who are not yet approved resellers.
 -   Status: IN PROGRESS
 -   Agent Testing Done: N
 -   Which testing method agent to use? backend testing agent
 -   User Testing Done: N
 
 **All Pending/In progress Issue list**:
--   Issue 1: Reseller Panel buttons are broken (P0)
+-   Issue 1: The Reseller Application feature is incomplete. (P0)
 
 Issues Detail:
--   **Issue 1: Reseller Panel buttons are broken**
-    -   **Attempted fixes:** An incorrect  command was used on , which resulted in invalid  text. The agent recognized the error but did not complete the fix.
+-   **Issue 1: Reseller Application feature is incomplete**
+    -   **Attempted fixes:** The agent started modifying the  function in  to handle non-resellers but has not finished the implementation.
     -   **Next debug checklist:**
-        -   Examine the  function in  (around line 1021).
-        -   Correct the  definitions to use emojis and descriptive text (e.g., ).
-        -   Ensure the list of buttons is correctly formatted and passed to .
-    -   **Why fix this issue and what will be achieved with the fix?** This is a core feature for a specific user group (resellers) and is currently unusable. Fixing it will restore the bulk purchasing functionality.
+        1.  Review the changes in  in  (around line 1246).
+        2.  Create the new functions required for the application flow:
+            -   A function to display the application message and ask for the user's platform link.
+            -   A handler for the user's text reply (the link).
+            -   A function to send the application request (with Approve/Reject buttons) to the admin's Telegram ID ().
+            -   Callback query handlers for the admin's Approve/Reject actions.
+        3.  Ensure the  function correctly routes non-reseller text input when they are in the application process.
+    -   **Why fix this issue and what will be achieved with the fix?** This will complete a core user request, allowing for a streamlined process for users to apply to become resellers.
     -   **Status:** IN PROGRESS
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** backend
     -   **Blocked on other issue:** None
 
 **In progress Task List**:
-There are no other tasks in progress. The current focus is on fixing the above issue.
+-   **Task 1: Complete Reseller Application System (P0)**
+    -   **Where to resume:** Continue editing . The agent has just modified . The next steps are to create the handler functions for the application process, admin notification, and approval/rejection logic.
+    -   **What will be achieved with this?** A complete, self-service application flow for new resellers.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** backend
+    -   **Blocked on something:** None
 
 **Upcoming and Future Tasks**
--   **Upcoming Tasks:**
-    -   **Task 1 (P1): Implement 100 Download Limit Tracking:** Add a  field to the stock items in MongoDB. This counter should be incremented each time a Download Cookie is purchased. Cookies that reach the 100-download limit should be excluded from the available stock list. This requires modifying the  model and the  function in .
 -   **Future Tasks:**
-    -   **Task 2 (P2): Implement Admin Panel Stock Upload UI:** The frontend page  needs a file upload component (for single and mass uploads) to allow the admin to add new cookie files to the stock. The corresponding backend API endpoint also needs to be implemented.
-    -   **Task 3 (P2): Enhance UI with Emojis:** The user requested matching emoji everywhere. This should be applied consistently across all bot messages (welcome, profile, support, etc.) in  to improve the UI/UX.
+    -   **Task 1 (P2): Refactor :** The backend monolith  is now over 4500 lines. It urgently needs to be broken down into smaller, manageable modules (e.g., , , ) to improve maintainability and reduce the risk of errors.
+    -   **Task 2 (P2): Enhance UI with Emojis:** Continue adding matching emojis across all bot messages for a more polished and professional user experience.
+    -   **Task 3 (P2): Membership Expiry Notifications:** Implement a scheduled task or logic to notify users before their membership expires.
+    -   **Task 4 (P2): Price History Tracking:** Add a feature to the admin panel to view the price change history for stock items.
 
 **Completed work in this session**
--   **Backend & Telegram Bot:**
-    -   Set up the FastAPI server and integrated the .
-    -   Created MongoDB schemas for users, stock, settings, deposits, and tickets.
-    -   Implemented the  command with a welcome message and currency selection.
-    -   Built the Buy AI Credit, Download Cookies, and Reseller Panel flows with dynamic pricing, pagination, and random sorting.
-    -   Implemented the manual deposit and configurable support systems.
-    -   Integrated dynamic Terms & Conditions into the purchase process.
--   **Frontend Admin Panel:**
-    -   Developed pages for Dashboard, Users, Stock, Settings, and more using React and Shadcn/UI.
-    -   The **Settings** page is fully functional, allowing admins to manage pricing, exchange rates, payment methods, support channels, and custom bot messages.
-    -   The **Users** page includes a toggle to grant/revoke reseller status.
-    -   The **Stock** page displays available stock with sorting capabilities.
--   **UI/UX Enhancements:**
-    -   Converted the bot's main menu to use  buttons.
-    -   Styled inline buttons for product lists and added pagination as requested.
+-   **Bug Fixes & Refinements:**
+    -   Fixed broken buttons in the Reseller Panel.
+    -   Corrected a misunderstanding of the 100 download limit feature, reverting to a sell once model and updating UI text.
+    -   Fixed a bug where the deposit flow would block other menu buttons.
+    -   Updated various bot messages and text formats based on user feedback (e.g., 5-15 accounts daily).
+-   **Feature Implementation:**
+    -   **Purchase Confirmation:** Added a mandatory confirmation step with dynamic Terms & Conditions before every purchase (AI Credits, Download Cookies, Reseller).
+    -   **Stock Management:**
+        -   Implemented individual stock price editing via the web admin panel.
+        -   The bot now uses these custom prices if set.
+        -   Added single and bulk (ZIP) file upload to the admin panel.
+    -   **Deposit Flow:**
+        -   Completely redesigned the user deposit flow to be more professional.
+        -   Added support for submitting a screenshot as proof.
+        -   Implemented Deposit via Agent option, redirecting users to a configurable agent username.
+    -   **Membership System:**
+        -   Implemented a full-featured membership system with 7/30 day plans.
+        -   Created a Cloud Upload section in the admin panel for managing membership account stock.
+        -   Implemented a base system to group members and distribute accounts automatically.
+        -   Updated the purchase flow to handle insufficient balance with options to deposit.
+    -   **In-Bot Admin Panel ():**
+        -   Created a comprehensive admin panel accessible only via the  command by the admin user ().
+        -   Features include: User management (set/remove balance), Membership management (give custom/duo plans, list members), Stock management (set price via inline buttons), broadcasting, and settings management for support/payment methods.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -97,11 +100,14 @@ None.
 -   **Backend:** FastAPI, , Motor (async MongoDB driver).
 -   **Frontend:** React, TailwindCSS, Shadcn/UI, .
 -   **Database:** MongoDB.
--   **Architecture:** The application is structured as a full-stack project within a single repository. The backend is a single-file monolith () containing both the admin panel API and the Telegram bot logic.
+-   **Architecture:** Monolithic backend () with a separate React frontend. State is managed in the bot via  and persisted in MongoDB.
 
 **key DB schema**
 -   **users:** 
--   **stock:** 
+-   **stock:**  (removed )
+-   **cloud_stock:** 
+-   **memberships:** 
+-   **bases:** 
 -   **settings:** 
 -   **deposits:** 
 
@@ -109,61 +115,63 @@ None.
 None.
 
 **All files of reference**
--   : The central file containing all backend logic, including the FastAPI application, API endpoints for the admin panel, and all Telegram bot command and message handlers.
--   : The primary frontend component for configuring the bot's dynamic behavior, pricing, and messages.
--   : Frontend page for managing users and their reseller status.
--   : Defines the client-side routing for the admin panel.
+-   : **CRITICAL FILE.** Contains the entire backend and bot logic. It has become extremely large and complex.
+-   : Admin page for viewing and managing product stock, including custom price editing.
+-   : Admin page for managing all bot settings, including prices, messages, and the new deposit agent.
+-   : New admin page for managing the membership account stock.
+-   : Defines client-side routing.
+-   : Defines the admin panel sidebar navigation.
 
 **Areas that need refactoring**:
-The  file has grown to over 2000 lines and contains all backend logic. For better maintainability, it should be refactored into smaller, feature-specific modules (e.g., a  directory for bot handlers, an  directory for API routes, and a  file for database schemas).
+-    is critically overdue for refactoring. Its size (4500+ lines) makes it extremely difficult to maintain and debug. It should be broken down into a proper project structure with separate directories for API routes, bot handlers, database models, and helper functions.
 
 **key api endpoints**
+-   : **New endpoint** to update the custom price of a stock item.
+-   : **New endpoint** to get membership stock stats.
+-   : **New endpoint** to upload membership cookies.
 -   : Admin authentication.
--   : Fetch dashboard statistics.
 -   : Manage all global settings.
--   : Manage individual users and reseller status.
--   : Fetch stock information for the admin panel.
--   : Check the Telegram bot's connection status.
+-   : Manage users.
+-   : Fetch stock information.
 
 **Critical Info for New Agent**
--   The entire backend, including the Telegram bot and admin API, is contained within . Edits to this file must be made carefully.
--   The user has a strong focus on UI/UX, requiring specific button styles, emojis, and message phrasing. Adhere closely to user-provided examples.
--   Product metadata (credits, plan) is extracted by parsing cookie filenames. This logic is handled in the  function.
--   Pricing logic is distributed across several functions (, etc.) and handles multiple product types and currency conversions.
+-   The entire backend is in . Be extremely careful when editing this file. A small mistake can break the entire application.
+-   The  command in the bot is the new primary way to manage day-to-day operations. It is restricted to the user ID .
+-   The membership system is complex, involving , , and  collections. Account distribution is handled in .
+-   The Duo membership plan is a pay-later system where a user is granted access but must pay by a  or their membership will be put .
+-   User state (like which admin action is pending) is stored in . This is used for multi-step operations in the bot.
 
 **documents and test reports created in this job**
--   
--   
--   
--   
--   
+-    (updated multiple times)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** design inline button like this and use matching emoji everywhere (with image). **Status:** In Progress. The button styling is the current active task.
-2.  **User:** Requested pagination, random sorting, removal of price text, and a keyboard button rename. **Status:** Completed.
-3.  **User:** Requested adding more Freepik plans, creating a Download Cookies section, and a 100-download limit. **Status:** Mostly Completed (download limit tracking is pending).
-4.  **User:** Requested adding Terms & Conditions, a welcome message, and an improved support system. **Status:** Completed.
-5.  **User:** Requested a stock list sorted by price, a Reseller Panel, and conversion of inline buttons to a keyboard menu for the main navigation. **Status:** Completed.
-6.  **User:** Asked how to keep the bot running 24/7. **Status:** Answered.
-7.  **User (from initial setup):** Confirmed initial project requirements. **Status:** Completed.
+1.  **User:** Requested a Reseller Application system. **Status:** In Progress.
+2.  **User:** Requested text changes for daily account descriptions. **Status:** Completed.
+3.  **User:** Clarified the purchase flow for members with insufficient balance. **Status:** Completed.
+4.  **User:** Corrected the agent's text for Daily Accounts: 5 to 5-15. **Status:** Completed.
+5.  **User:** Requested management of support/payment info from the in-bot admin panel and a duo (pay-later) membership feature. **Status:** Completed.
+6.  **User:** Requested an update to the in-bot stock management to use inline buttons for setting prices. **Status:** Completed.
+7.  **User:** Requested a comprehensive  command in the bot for management. **Status:** Completed.
+8.  **User:** Requested a membership system. **Status:** Completed.
+9.  **User:** Requested a Deposit via Agent option. **Status:** Completed.
+10. **User:** Reported a bug where the deposit flow interfered with menu buttons. **Status:** Completed.
 
 **Project Health Check:**
--   **Broken:** The Reseller Panel feature in the Telegram bot is non-functional due to an incomplete code change in .
--   **Mocked:** None.
+-   **Broken:** None.
+-   **In Progress:** The Reseller Application feature is partially implemented.
 
 **3rd Party Integrations**
--   **Telegram Bot API:** Utilized via the  library. Bot token is managed as an environment variable.
+-   **Telegram Bot API:** via  library.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES
+-   **Testing agent used after significant changes:** NO
 -   **Troubleshoot agent used after agent stuck in loop:** NO
 -   **Test files created:** None
--   **Known regressions:** The Reseller Panel functionality was broken by the last agent action.
+-   **Known regressions:** None.
 
 **Credentials to test flow:**
--   **Admin Panel Login:** The password is  (defined in ).
--   **Telegram Bot Token:** Located in .
+-   **Admin Panel Login:** The username is , and the password is  (defined in ).
+-   **Telegram Bot Admin:** The  command is restricted to the user with Telegram ID .
 
 **What agent forgot to execute**
--   **100 Download Limit:** The user requirement to track and enforce a 100-download limit for each cookie file has not been implemented.
--   **Admin Panel Stock Upload:** The UI and backend logic for the admin to upload new cookie files via the frontend was not explicitly implemented.</analysis>
+-   The agent has been highly responsive and has implemented all recent user requests. The main pending work is the completion of the Reseller Application feature, which is currently in progress. The original long-term task of refactoring  remains outstanding.</analysis>
