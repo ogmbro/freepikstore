@@ -641,10 +641,21 @@ Please select your preferred contact method:
         await start_reseller_application(query, telegram_id, context)
     
     elif data.startswith("reseller_approve_"):
-        await handle_reseller_approval(query, data, approved=True)
+        await handle_reseller_approval(query, data, approved=True, context=context)
     
     elif data.startswith("reseller_reject_"):
-        await handle_reseller_approval(query, data, approved=False)
+        # Ask for rejection reason
+        applicant_id = data.split("_")[2]
+        context.user_data['admin_action'] = 'reject_reseller'
+        context.user_data['reject_reseller_id'] = applicant_id
+        await query.message.reply_text(
+            "📝 *Rejection Reason*\n\nPlease enter the reason for rejecting this application:\n\n_(This will be sent to the applicant)_",
+            parse_mode='Markdown'
+        )
+    
+    elif data.startswith("reseller_reject_noreason_"):
+        # Reject without reason (fallback)
+        await handle_reseller_approval(query, data.replace("_noreason", ""), approved=False, context=context)
 
 async def show_buy_menu(update, telegram_id):
     """Show available products to buy"""
