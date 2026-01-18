@@ -1083,7 +1083,10 @@ How many accounts do you want?
     
     text += f"""
 ━━━━━━━━━━━━━━━━━━━━
-🛡️ *18 Hours Warranty*
+📋 *Reseller Terms:*
+Wholesale accounts have AI Credits (Min 18k - Max 20000k).
+🛡️ *18 Hours Warranty* - If account is invalid or damaged, we will refund your balance.
+━━━━━━━━━━━━━━━━━━━━
 """
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
