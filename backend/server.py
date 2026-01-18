@@ -421,7 +421,10 @@ async def handle_callback(update: Update, context):
         )
         
     elif data.startswith("buy_"):
-        await process_buy(query, telegram_id, data, context)
+        await show_buy_confirmation(query, telegram_id, data, context)
+    
+    elif data.startswith("confirm_buy_"):
+        await process_buy(query, telegram_id, data.replace("confirm_", ""), context)
         
     elif data.startswith("support_channel_"):
         await handle_support_channel(query, data)
