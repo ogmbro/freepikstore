@@ -1495,7 +1495,7 @@ async def process_buy(query, telegram_id, data, context):
         if not product:
             product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
         
-        price = calculate_price(stock_item['credits'], stock_item['plan'], product)
+        price = get_item_price(stock_item, product)
         
     elif "credit_" in data:
         # Specific credit purchase
@@ -1509,7 +1509,7 @@ async def process_buy(query, telegram_id, data, context):
         if not product:
             product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
         
-        price = calculate_price(stock_item['credits'], stock_item['plan'], product)
+        price = get_item_price(stock_item, product)
     else:
         return
     
