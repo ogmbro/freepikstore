@@ -235,7 +235,11 @@ def main():
         tester.test_admin_products,
         tester.test_admin_settings,
         tester.test_admin_stock,
+        tester.test_admin_stock_price_high_sort,
+        tester.test_admin_stock_price_low_sort,
+        tester.test_admin_stock_credits_sort,
         tester.test_admin_users,
+        tester.test_admin_user_reseller_status,
         tester.test_admin_deposits,
         tester.test_admin_tickets,
         tester.test_admin_purchases
