@@ -2382,6 +2382,412 @@ async def handle_photo(update: Update, context):
             reply_markup=get_main_keyboard()
         )
 
+# ============== MEMBERSHIP FUNCTIONS ==============
+
+async def get_user_membership(telegram_id: str):
+    """Get active membership for a user"""
+    membership = await db.memberships.find_one({
+        "user_telegram_id": telegram_id,
+        "is_active": True,
+        "end_date": {"$gt": datetime.now(timezone.utc).isoformat()}
+    }, {"_id": 0})
+    return membership
+
+async def assign_user_to_base(telegram_id: str):
+    """Assign user to a base with available slots"""
+    settings = await get_settings()
+    max_per_base = settings.get('max_members_per_base', 5)
+    
+    # Find base with available slots
+    bases = await db.bases.find({}).to_list(100)
+    
+    for base in bases:
+        if base.get('member_count', 0) < max_per_base:
+            # Add user to this base
+            await db.bases.update_one(
+                {"base_id": base['base_id']},
+                {"$inc": {"member_count": 1}}
+            )
+            return base['base_id']
+    
+    # Create new base
+    new_base_id = len(bases) + 1
+    await db.bases.insert_one({
+        "base_id": new_base_id,
+        "member_count": 1,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    return new_base_id
+
+async def show_membership_menu(update, telegram_id, context):
+    """Show membership menu"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    membership = await get_user_membership(telegram_id)
+    settings = await get_settings()
+    
+    prices = settings.get('membership_prices', {"7_days": 25, "30_days": 55})
+    daily_limit = settings.get('daily_accounts_limit', 5)
+    
+    # Convert prices based on user currency
+    if user['currency'] == 'BDT':
+        rate = settings.get('exchange_rate', 120)
+        price_7d = prices['7_days'] * rate
+        price_30d = prices['30_days'] * rate
+        currency_symbol = "৳"
+    else:
+        price_7d = prices['7_days']
+        price_30d = prices['30_days']
+        currency_symbol = "$"
+    
+    if membership:
+        # User has active membership
+        end_date = datetime.fromisoformat(membership['end_date'].replace('Z', '+00:00'))
+        days_left = (end_date - datetime.now(timezone.utc)).days
+        
+        # Check if can collect today
+        last_claim = await db.membership_claims.find_one({
+            "user_telegram_id": telegram_id
+        }, sort=[("claimed_at", -1)])
+        
+        can_collect = True
+        next_collect_time = None
+        if last_claim:
+            last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
+            time_since_claim = datetime.now(timezone.utc) - last_claim_time
+            if time_since_claim.total_seconds() < 24 * 3600:
+                can_collect = False
+                next_collect_time = last_claim_time + timedelta(hours=24)
+        
+        # Get cloud stock count
+        cloud_stock = await db.cloud_stock.count_documents({"distributed": False})
+        
+        text = f"""
+🎫 *MEMBERSHIP PANEL*
+
+━━━━━━━━━━━━━━━━━━━━
+✅ *Active Member*
+━━━━━━━━━━━━━━━━━━━━
+
+📋 Plan: *{membership.get('plan', '7 Days')}*
+🏷️ Base: *#{membership.get('base_id', 1)}*
+⏳ Days Left: *{days_left} days*
+📦 Daily Accounts: *{daily_limit}*
+☁️ Cloud Stock: *{cloud_stock}* available
+
+━━━━━━━━━━━━━━━━━━━━
+"""
+        
+        keyboard = []
+        if can_collect:
+            keyboard.append([InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")])
+        else:
+            hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
+            mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
+            text += f"""
+⏰ *Next Collection In:* {hours_left}h {mins_left}m
+"""
+        
+        keyboard.append([InlineKeyboardButton("🔄 Renew Membership", callback_data="membership_buy_menu")])
+        
+    else:
+        # User doesn't have membership
+        text = f"""
+🎫 *PREMIUM MEMBERSHIP*
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Exclusive Benefits*
+━━━━━━━━━━━━━━━━━━━━
+
+📦 Get *{daily_limit}+ accounts* daily
+⏰ Collect once every *24 hours*
+🔄 Fresh accounts every day
+🎯 Guaranteed high-quality accounts
+👥 Join exclusive member base
+💰 Save more than regular purchases!
+
+━━━━━━━━━━━━━━━━━━━━
+💎 *Membership Plans*
+━━━━━━━━━━━━━━━━━━━━
+
+🗓️ *7 Days* → {currency_symbol} {price_7d:.0f}
+🗓️ *30 Days* → {currency_symbol} {price_30d:.0f}
+
+━━━━━━━━━━━━━━━━━━━━
+📌 *How It Works:*
+1️⃣ Purchase a membership plan
+2️⃣ Get assigned to a member base
+3️⃣ Collect your daily accounts
+4️⃣ Enjoy unlimited access!
+━━━━━━━━━━━━━━━━━━━━
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton(f"🗓️ 7 Days - {currency_symbol} {price_7d:.0f}", callback_data="membership_buy_7")],
+            [InlineKeyboardButton(f"🗓️ 30 Days - {currency_symbol} {price_30d:.0f}", callback_data="membership_buy_30")]
+        ]
+    
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def process_membership_buy(query, telegram_id, data, context):
+    """Process membership purchase"""
+    if data == "membership_buy_menu":
+        # Show buy menu again
+        user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        settings = await get_settings()
+        prices = settings.get('membership_prices', {"7_days": 25, "30_days": 55})
+        
+        if user['currency'] == 'BDT':
+            rate = settings.get('exchange_rate', 120)
+            price_7d = prices['7_days'] * rate
+            price_30d = prices['30_days'] * rate
+            currency_symbol = "৳"
+        else:
+            price_7d = prices['7_days']
+            price_30d = prices['30_days']
+            currency_symbol = "$"
+        
+        keyboard = [
+            [InlineKeyboardButton(f"🗓️ 7 Days - {currency_symbol} {price_7d:.0f}", callback_data="membership_buy_7")],
+            [InlineKeyboardButton(f"🗓️ 30 Days - {currency_symbol} {price_30d:.0f}", callback_data="membership_buy_30")]
+        ]
+        
+        await query.message.reply_text(
+            "💎 *Select Membership Plan:*",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode='Markdown'
+        )
+        return
+    
+    plan_type = data.replace("membership_buy_", "")
+    days = 7 if plan_type == "7" else 30
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    settings = await get_settings()
+    prices = settings.get('membership_prices', {"7_days": 25, "30_days": 55})
+    
+    price_usd = prices[f"{days}_days"]
+    
+    if user['currency'] == 'BDT':
+        rate = settings.get('exchange_rate', 120)
+        price = price_usd * rate
+        currency_symbol = "৳"
+    else:
+        price = price_usd
+        currency_symbol = "$"
+    
+    # Check balance
+    if user['balance'] < price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+💰 Required: *{currency_symbol} {price:.0f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Process purchase
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$inc": {"balance": -price}}
+    )
+    
+    # Check for existing membership and extend or create new
+    existing = await get_user_membership(telegram_id)
+    
+    if existing:
+        # Extend existing membership
+        current_end = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00'))
+        new_end = current_end + timedelta(days=days)
+        await db.memberships.update_one(
+            {"user_telegram_id": telegram_id, "is_active": True},
+            {"$set": {"end_date": new_end.isoformat(), "plan": f"{days} Days"}}
+        )
+        base_id = existing['base_id']
+    else:
+        # Assign to base and create new membership
+        base_id = await assign_user_to_base(telegram_id)
+        end_date = datetime.now(timezone.utc) + timedelta(days=days)
+        
+        await db.memberships.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "username": user.get('username'),
+            "base_id": base_id,
+            "plan": f"{days} Days",
+            "start_date": datetime.now(timezone.utc).isoformat(),
+            "end_date": end_date.isoformat(),
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Record purchase
+    await db.purchases.insert_one({
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "product_name": f"Membership {days} Days",
+        "plan": f"{days} Days",
+        "credits": 0,
+        "price": price,
+        "currency": user['currency'],
+        "purchase_type": "membership",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    success_text = f"""
+✅ *Membership Activated!*
+
+━━━━━━━━━━━━━━━━━━━━
+📋 Plan: *{days} Days*
+🏷️ Base: *#{base_id}*
+💰 Paid: *{currency_symbol} {price:.0f}*
+━━━━━━━━━━━━━━━━━━━━
+
+🎉 Welcome to the Premium Club!
+
+You can now collect your daily accounts.
+Click "🎫 Membership" to start!
+
+Thank you! 🙏
+"""
+    
+    await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+
+async def collect_membership_accounts(query, telegram_id, context):
+    """Collect daily membership accounts"""
+    membership = await get_user_membership(telegram_id)
+    
+    if not membership:
+        await query.message.reply_text(
+            "❌ You don't have an active membership!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Check if already collected today
+    last_claim = await db.membership_claims.find_one({
+        "user_telegram_id": telegram_id
+    }, sort=[("claimed_at", -1)])
+    
+    if last_claim:
+        last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
+        time_since_claim = datetime.now(timezone.utc) - last_claim_time
+        if time_since_claim.total_seconds() < 24 * 3600:
+            hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
+            mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
+            await query.message.reply_text(
+                f"""
+⏰ *Already Collected Today!*
+
+Next collection in: *{hours_left}h {mins_left}m*
+
+Come back later! 🕐
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+    
+    settings = await get_settings()
+    daily_limit = settings.get('daily_accounts_limit', 5)
+    base_id = membership['base_id']
+    
+    # Get today's date for distribution
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    
+    # Get accounts for this base today
+    accounts = await db.cloud_stock.find({
+        "base_id": base_id,
+        "distribution_date": today
+    }, {"_id": 0}).to_list(daily_limit)
+    
+    if not accounts:
+        # Try to distribute from undistributed stock
+        undistributed = await db.cloud_stock.find({
+            "distributed": False
+        }, {"_id": 0}).to_list(daily_limit)
+        
+        if not undistributed:
+            await query.message.reply_text(
+                """
+📦 *No Accounts Available*
+
+Cloud stock is empty. Please wait for admin to upload new accounts.
+
+Contact support if this persists.
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Distribute accounts to this base
+        for acc in undistributed:
+            await db.cloud_stock.update_one(
+                {"id": acc['id']},
+                {"$set": {
+                    "base_id": base_id,
+                    "distributed": True,
+                    "distribution_date": today
+                }}
+            )
+        
+        accounts = undistributed[:daily_limit]
+    
+    if not accounts:
+        await query.message.reply_text(
+            "❌ No accounts available for collection today.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Record claim
+    await db.membership_claims.insert_one({
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "base_id": base_id,
+        "accounts_count": len(accounts),
+        "claimed_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Send success message
+    success_text = f"""
+✅ *Accounts Collected!*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Accounts: *{len(accounts)}*
+🏷️ Base: *#{base_id}*
+📅 Date: *{today}*
+━━━━━━━━━━━━━━━━━━━━
+
+Your cookie files are being sent...
+
+⏰ Next collection in *24 hours*
+"""
+    
+    await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    # Send each account as a file
+    import io
+    for acc in accounts:
+        try:
+            file_content = base64.b64decode(acc['file_content'])
+            file_buffer = io.BytesIO(file_content)
+            file_buffer.name = acc.get('filename', 'account.txt')
+            
+            await context.bot.send_document(
+                chat_id=query.message.chat_id,
+                document=file_buffer,
+                caption=f"🍪 {acc.get('plan', 'Cookie')} | {acc.get('credits', 0):,} credits"
+            )
+        except Exception as e:
+            logger.error(f"Failed to send membership account: {e}")
+
 # ============== API ROUTES ==============
 
 app = FastAPI()
