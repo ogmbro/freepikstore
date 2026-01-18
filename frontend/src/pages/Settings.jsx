@@ -27,6 +27,7 @@ export default function Settings() {
   const [settings, setSettings] = useState({
     exchange_rate: 120,
     reseller_price_per_account: 150,
+    download_cookies_price: 599,
     payment_methods: [],
     support_channels: {
       telegram: { enabled: true, username: "@OGM010" },
