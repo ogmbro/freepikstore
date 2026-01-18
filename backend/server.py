@@ -4036,6 +4036,16 @@ Click "🎫 Membership" to collect daily accounts!
             )
             await update.message.reply_text(f"✅ Facebook set to *{link}*", parse_mode='Markdown')
         
+        elif action == 'set_deposit_agent':
+            username = text.strip().replace('@', '')
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"deposit_agent_username": username}},
+                upsert=True
+            )
+            username_safe = username.replace('_', '\\_')
+            await update.message.reply_text(f"✅ Deposit Agent set to *@{username_safe}*\n\n_Users will now be redirected to this agent for deposits._", parse_mode='Markdown')
+        
         elif action == 'add_payment_method':
             if '|' not in text:
                 await update.message.reply_text("❌ Invalid format. Use: `name|number`", parse_mode='Markdown')
