@@ -4,8 +4,8 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Switch } from "../components/ui/switch";
+import { Textarea } from "../components/ui/textarea";
 import { 
-  Settings as SettingsIcon, 
   RefreshCw,
   Plus,
   Trash2,
@@ -13,7 +13,10 @@ import {
   Lock,
   DollarSign,
   CreditCard,
-  Store
+  Store,
+  MessageSquare,
+  Send,
+  FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -24,17 +27,31 @@ export default function Settings() {
   const [settings, setSettings] = useState({
     exchange_rate: 120,
     reseller_price_per_account: 150,
-    payment_methods: []
+    payment_methods: [],
+    support_channels: {
+      telegram: { enabled: true, username: "@OGM010" },
+      whatsapp: { enabled: true, number: "+880XXXXXXXXXX" },
+      facebook: { enabled: false, link: "https://facebook.com/" }
+    },
+    welcome_message: "",
+    terms_reseller: "",
+    terms_ai_credit: "",
+    terms_download: ""
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [activeTab, setActiveTab] = useState("general");
 
   const fetchSettings = async () => {
     try {
       const response = await axios.get(`${API}/admin/settings`);
-      setSettings(response.data);
+      setSettings(prev => ({
+        ...prev,
+        ...response.data,
+        support_channels: response.data.support_channels || prev.support_channels
+      }));
     } catch (error) {
       toast.error("Failed to fetch settings");
     } finally {
@@ -52,7 +69,12 @@ export default function Settings() {
       await axios.put(`${API}/admin/settings`, {
         exchange_rate: settings.exchange_rate,
         payment_methods: settings.payment_methods,
-        reseller_price_per_account: settings.reseller_price_per_account
+        reseller_price_per_account: settings.reseller_price_per_account,
+        support_channels: settings.support_channels,
+        welcome_message: settings.welcome_message,
+        terms_reseller: settings.terms_reseller,
+        terms_ai_credit: settings.terms_ai_credit,
+        terms_download: settings.terms_download
       });
       toast.success("Settings saved");
     } catch (error) {
@@ -113,6 +135,19 @@ export default function Settings() {
     }));
   };
 
+  const updateSupportChannel = (channel, field, value) => {
+    setSettings(prev => ({
+      ...prev,
+      support_channels: {
+        ...prev.support_channels,
+        [channel]: {
+          ...prev.support_channels[channel],
+          [field]: value
+        }
+      }
+    }));
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px] text-zinc-500">
@@ -120,6 +155,13 @@ export default function Settings() {
       </div>
     );
   }
+
+  const tabs = [
+    { id: "general", label: "General", icon: DollarSign },
+    { id: "support", label: "Support", icon: MessageSquare },
+    { id: "messages", label: "Messages", icon: FileText },
+    { id: "payment", label: "Payment", icon: CreditCard },
+  ];
 
   return (
     <div className="space-y-8" data-testid="settings-page">
@@ -141,193 +183,383 @@ export default function Settings() {
           ) : (
             <Save className="w-4 h-4 mr-2" />
           )}
-          Save Settings
+          Save All Settings
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Exchange Rate */}
-        <Card className="bg-zinc-900/50 border-zinc-800">
-          <CardHeader>
-            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-indigo-400" />
-              Currency Exchange
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-zinc-400">USD to BDT Exchange Rate</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-zinc-500">1 USD =</span>
-                <Input
-                  type="number"
-                  value={settings.exchange_rate}
-                  onChange={(e) => setSettings(prev => ({
-                    ...prev,
-                    exchange_rate: parseFloat(e.target.value) || 0
-                  }))}
-                  className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
-                  data-testid="exchange-rate-input"
-                />
-                <span className="text-zinc-500">BDT</span>
-              </div>
-              <p className="text-xs text-zinc-500">
-                This rate is used to convert prices for users who selected USD.
-                Updating price in one currency will auto-sync to the other.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Reseller Settings */}
-        <Card className="bg-zinc-900/50 border-zinc-800">
-          <CardHeader>
-            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
-              <Store className="w-5 h-5 text-emerald-400" />
-              Reseller Pricing
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-zinc-400">Price per Account (BDT)</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-zinc-500">৳</span>
-                <Input
-                  type="number"
-                  value={settings.reseller_price_per_account || 150}
-                  onChange={(e) => setSettings(prev => ({
-                    ...prev,
-                    reseller_price_per_account: parseFloat(e.target.value) || 0
-                  }))}
-                  className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
-                  data-testid="reseller-price-input"
-                />
-                <span className="text-zinc-500">per account</span>
-              </div>
-              <p className="text-xs text-zinc-500">
-                This is the wholesale price for approved resellers.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Change Password */}
-        <Card className="bg-zinc-900/50 border-zinc-800">
-          <CardHeader>
-            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
-              <Lock className="w-5 h-5 text-amber-400" />
-              Admin Password
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-zinc-400">New Password</Label>
-              <Input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password"
-                className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                data-testid="new-password-input"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-zinc-400">Confirm Password</Label>
-              <Input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm new password"
-                className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                data-testid="confirm-password-input"
-              />
-            </div>
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-zinc-800 pb-2 overflow-x-auto">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          return (
             <Button
-              onClick={handlePasswordChange}
-              disabled={!newPassword || !confirmPassword || saving}
-              variant="outline"
-              className="w-full border-zinc-700 text-zinc-300 hover:bg-zinc-800"
-              data-testid="change-password-button"
+              key={tab.id}
+              variant={activeTab === tab.id ? "default" : "ghost"}
+              onClick={() => setActiveTab(tab.id)}
+              className={activeTab === tab.id ? "bg-indigo-600" : "text-zinc-400"}
             >
-              Change Password
+              <Icon className="w-4 h-4 mr-2" />
+              {tab.label}
             </Button>
-          </CardContent>
-        </Card>
+          );
+        })}
       </div>
 
-      {/* Payment Methods */}
-      <Card className="bg-zinc-900/50 border-zinc-800">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-emerald-400" />
-            Payment Methods
-          </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={addPaymentMethod}
-            className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
-            data-testid="add-payment-method-button"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Method
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {settings.payment_methods.length === 0 ? (
-            <div className="text-center py-8 text-zinc-500">
-              No payment methods configured. Add one to get started.
+      {/* General Tab */}
+      {activeTab === "general" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Exchange Rate */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-indigo-400" />
+                Currency Exchange
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">USD to BDT Exchange Rate</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">1 USD =</span>
+                  <Input
+                    type="number"
+                    value={settings.exchange_rate}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      exchange_rate: parseFloat(e.target.value) || 0
+                    }))}
+                    className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="exchange-rate-input"
+                  />
+                  <span className="text-zinc-500">BDT</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Reseller Settings */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Store className="w-5 h-5 text-emerald-400" />
+                Reseller Pricing
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Price per Account (BDT)</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">৳</span>
+                  <Input
+                    type="number"
+                    value={settings.reseller_price_per_account || 150}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      reseller_price_per_account: parseFloat(e.target.value) || 0
+                    }))}
+                    className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="reseller-price-input"
+                  />
+                  <span className="text-zinc-500">per account</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Change Password */}
+          <Card className="bg-zinc-900/50 border-zinc-800 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Lock className="w-5 h-5 text-amber-400" />
+                Admin Password
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">New Password</Label>
+                  <Input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter new password"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Confirm Password</Label>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button
+                    onClick={handlePasswordChange}
+                    disabled={!newPassword || !confirmPassword || saving}
+                    variant="outline"
+                    className="w-full border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                  >
+                    Change Password
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Support Tab */}
+      {activeTab === "support" && (
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardHeader>
+            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-cyan-400" />
+              Support Channels
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <p className="text-zinc-500 text-sm">
+              Configure which support channels are available for users. Disabled channels will show a message directing users to enabled channels.
+            </p>
+
+            {/* Telegram */}
+            <div className="p-4 bg-zinc-800/50 rounded-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Send className="w-5 h-5 text-blue-400" />
+                  <span className="font-medium text-zinc-100">Telegram</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500 text-sm">
+                    {settings.support_channels?.telegram?.enabled ? "Enabled" : "Disabled"}
+                  </span>
+                  <Switch
+                    checked={settings.support_channels?.telegram?.enabled || false}
+                    onCheckedChange={(checked) => updateSupportChannel("telegram", "enabled", checked)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-500 text-xs">Telegram Username</Label>
+                <Input
+                  value={settings.support_channels?.telegram?.username || ""}
+                  onChange={(e) => updateSupportChannel("telegram", "username", e.target.value)}
+                  placeholder="@username"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  data-testid="telegram-username-input"
+                />
+              </div>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {settings.payment_methods.map((method, index) => (
-                <div 
-                  key={index} 
-                  className="flex flex-col md:flex-row items-start md:items-center gap-4 p-4 bg-zinc-800/50 rounded-lg"
-                >
-                  <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-                    <div className="space-y-1">
-                      <Label className="text-zinc-500 text-xs">Name</Label>
-                      <Input
-                        value={method.name}
-                        onChange={(e) => updatePaymentMethod(index, "name", e.target.value)}
-                        placeholder="BKash, Nagad, LTC..."
-                        className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-zinc-500 text-xs">Number/Address</Label>
-                      <Input
-                        value={method.number || method.address || method.id || ""}
-                        onChange={(e) => updatePaymentMethod(index, "number", e.target.value)}
-                        placeholder="01XXXXXXXXX or wallet address"
-                        className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                      />
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={method.active}
-                          onCheckedChange={(checked) => updatePaymentMethod(index, "active", checked)}
+
+            {/* WhatsApp */}
+            <div className="p-4 bg-zinc-800/50 rounded-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <MessageSquare className="w-5 h-5 text-green-400" />
+                  <span className="font-medium text-zinc-100">WhatsApp</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500 text-sm">
+                    {settings.support_channels?.whatsapp?.enabled ? "Enabled" : "Disabled"}
+                  </span>
+                  <Switch
+                    checked={settings.support_channels?.whatsapp?.enabled || false}
+                    onCheckedChange={(checked) => updateSupportChannel("whatsapp", "enabled", checked)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-500 text-xs">WhatsApp Number (with country code)</Label>
+                <Input
+                  value={settings.support_channels?.whatsapp?.number || ""}
+                  onChange={(e) => updateSupportChannel("whatsapp", "number", e.target.value)}
+                  placeholder="+880XXXXXXXXXX"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  data-testid="whatsapp-number-input"
+                />
+              </div>
+            </div>
+
+            {/* Facebook */}
+            <div className="p-4 bg-zinc-800/50 rounded-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <svg className="w-5 h-5 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                  </svg>
+                  <span className="font-medium text-zinc-100">Facebook</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500 text-sm">
+                    {settings.support_channels?.facebook?.enabled ? "Enabled" : "Disabled"}
+                  </span>
+                  <Switch
+                    checked={settings.support_channels?.facebook?.enabled || false}
+                    onCheckedChange={(checked) => updateSupportChannel("facebook", "enabled", checked)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-500 text-xs">Facebook Page/Profile Link</Label>
+                <Input
+                  value={settings.support_channels?.facebook?.link || ""}
+                  onChange={(e) => updateSupportChannel("facebook", "link", e.target.value)}
+                  placeholder="https://facebook.com/yourpage"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  data-testid="facebook-link-input"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Messages Tab */}
+      {activeTab === "messages" && (
+        <div className="space-y-6">
+          {/* Welcome Message */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100">Welcome Message</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                value={settings.welcome_message || ""}
+                onChange={(e) => setSettings(prev => ({ ...prev, welcome_message: e.target.value }))}
+                placeholder="Welcome message shown to new users..."
+                className="bg-zinc-950 border-zinc-800 text-zinc-100 min-h-[200px] font-mono text-sm"
+                data-testid="welcome-message-input"
+              />
+              <p className="text-zinc-500 text-xs mt-2">Use *text* for bold, _text_ for italic. Use {"{name}"} to insert user's name.</p>
+            </CardContent>
+          </Card>
+
+          {/* Terms */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardHeader>
+                <CardTitle className="text-sm font-mono text-zinc-100">Reseller Terms</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={settings.terms_reseller || ""}
+                  onChange={(e) => setSettings(prev => ({ ...prev, terms_reseller: e.target.value }))}
+                  placeholder="Terms for reseller purchases..."
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100 min-h-[150px] font-mono text-xs"
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardHeader>
+                <CardTitle className="text-sm font-mono text-zinc-100">AI Credit Terms</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={settings.terms_ai_credit || ""}
+                  onChange={(e) => setSettings(prev => ({ ...prev, terms_ai_credit: e.target.value }))}
+                  placeholder="Terms for AI credit purchases..."
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100 min-h-[150px] font-mono text-xs"
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-zinc-900/50 border-zinc-800">
+              <CardHeader>
+                <CardTitle className="text-sm font-mono text-zinc-100">Download Terms</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={settings.terms_download || ""}
+                  onChange={(e) => setSettings(prev => ({ ...prev, terms_download: e.target.value }))}
+                  placeholder="Terms for cookie downloads..."
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100 min-h-[150px] font-mono text-xs"
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Tab */}
+      {activeTab === "payment" && (
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-emerald-400" />
+              Payment Methods
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={addPaymentMethod}
+              className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
+              data-testid="add-payment-method-button"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Method
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {settings.payment_methods.length === 0 ? (
+              <div className="text-center py-8 text-zinc-500">
+                No payment methods configured. Add one to get started.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {settings.payment_methods.map((method, index) => (
+                  <div 
+                    key={index} 
+                    className="flex flex-col md:flex-row items-start md:items-center gap-4 p-4 bg-zinc-800/50 rounded-lg"
+                  >
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                      <div className="space-y-1">
+                        <Label className="text-zinc-500 text-xs">Name</Label>
+                        <Input
+                          value={method.name}
+                          onChange={(e) => updatePaymentMethod(index, "name", e.target.value)}
+                          placeholder="BKash, Nagad, LTC..."
+                          className="bg-zinc-950 border-zinc-800 text-zinc-100"
                         />
-                        <span className="text-zinc-400 text-sm">Active</span>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removePaymentMethod(index)}
-                        className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      <div className="space-y-1">
+                        <Label className="text-zinc-500 text-xs">Number/Address</Label>
+                        <Input
+                          value={method.number || method.address || method.id || ""}
+                          onChange={(e) => updatePaymentMethod(index, "number", e.target.value)}
+                          placeholder="01XXXXXXXXX or wallet address"
+                          className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                        />
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={method.active}
+                            onCheckedChange={(checked) => updatePaymentMethod(index, "active", checked)}
+                          />
+                          <span className="text-zinc-400 text-sm">Active</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removePaymentMethod(index)}
+                          className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
