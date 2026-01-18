@@ -2600,7 +2600,7 @@ async def show_membership_menu(update, telegram_id, context):
 ✨ *Exclusive Benefits*
 ━━━━━━━━━━━━━━━━━━━━
 
-📦 Get *5-15 accounts* daily
+📦 Upto 5 to 15 accounts daily from membership
 ⏰ Collect once every *24 hours*
 🔄 Fresh accounts every day
 🎯 Guaranteed high-quality accounts
