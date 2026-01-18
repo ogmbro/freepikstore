@@ -2854,6 +2854,382 @@ Your cookie files are being sent...
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
 
+# ============== ADMIN BOT PANEL HANDLERS ==============
+
+async def handle_admin_callback(query, telegram_id, data, context):
+    """Handle admin panel callbacks"""
+    
+    if data == "admin_close":
+        await query.message.edit_text("👋 Admin panel closed.")
+        return
+    
+    elif data == "admin_users":
+        await show_admin_users_menu(query, context)
+    
+    elif data == "admin_balance":
+        await show_admin_balance_menu(query, context)
+    
+    elif data == "admin_membership":
+        await show_admin_membership_menu(query, context)
+    
+    elif data == "admin_stock":
+        await show_admin_stock_menu(query, context)
+    
+    elif data == "admin_broadcast":
+        await start_broadcast(query, context)
+    
+    elif data == "admin_stats":
+        await show_admin_stats(query)
+    
+    elif data == "admin_settings":
+        await show_admin_settings_menu(query, context)
+    
+    elif data == "admin_back":
+        await show_admin_main_menu(query)
+    
+    # User management actions
+    elif data == "admin_search_user":
+        context.user_data['admin_action'] = 'search_user'
+        await query.message.reply_text("🔍 *Search User*\n\nEnter Telegram ID or @username:", parse_mode='Markdown')
+    
+    elif data == "admin_list_users":
+        await list_all_users(query)
+    
+    elif data == "admin_list_resellers":
+        await list_resellers(query)
+    
+    elif data == "admin_toggle_reseller":
+        context.user_data['admin_action'] = 'toggle_reseller'
+        await query.message.reply_text("🏪 *Toggle Reseller*\n\nEnter user's Telegram ID:", parse_mode='Markdown')
+    
+    # Balance actions
+    elif data == "admin_add_balance":
+        context.user_data['admin_action'] = 'add_balance'
+        await query.message.reply_text("➕ *Add Balance*\n\nFormat: `user_id amount`\nExample: `1234567890 500`", parse_mode='Markdown')
+    
+    elif data == "admin_remove_balance":
+        context.user_data['admin_action'] = 'remove_balance'
+        await query.message.reply_text("➖ *Remove Balance*\n\nFormat: `user_id amount`\nExample: `1234567890 200`", parse_mode='Markdown')
+    
+    elif data == "admin_set_balance":
+        context.user_data['admin_action'] = 'set_balance'
+        await query.message.reply_text("💵 *Set Balance*\n\nFormat: `user_id amount`\nExample: `1234567890 1000`", parse_mode='Markdown')
+    
+    # Membership actions
+    elif data == "admin_give_membership":
+        context.user_data['admin_action'] = 'give_membership'
+        await query.message.reply_text("🎁 *Give FREE Membership*\n\nFormat: `user_id days`\nExample: `1234567890 7`", parse_mode='Markdown')
+    
+    elif data == "admin_remove_membership":
+        context.user_data['admin_action'] = 'remove_membership'
+        await query.message.reply_text("❌ *Remove Membership*\n\nEnter user's Telegram ID:", parse_mode='Markdown')
+    
+    elif data == "admin_list_members":
+        await list_members(query)
+    
+    # Stock actions
+    elif data == "admin_check_stock":
+        await check_stock_status(query)
+    
+    elif data == "admin_set_price":
+        context.user_data['admin_action'] = 'set_stock_price'
+        await query.message.reply_text("💲 *Set Stock Price*\n\nFormat: `stock_id price_bdt`\nOr send `list` to see stocks", parse_mode='Markdown')
+    
+    elif data == "admin_cloud_stock":
+        await check_cloud_stock(query)
+    
+    # Broadcast actions
+    elif data == "admin_broadcast_all":
+        context.user_data['admin_action'] = 'broadcast_all'
+        await query.message.reply_text("📢 *Broadcast to ALL Users*\n\nType your message:", parse_mode='Markdown')
+    
+    elif data == "admin_broadcast_members":
+        context.user_data['admin_action'] = 'broadcast_members'
+        await query.message.reply_text("📢 *Broadcast to Members*\n\nType your message:", parse_mode='Markdown')
+    
+    # Settings actions
+    elif data == "admin_set_daily_limit":
+        context.user_data['admin_action'] = 'set_daily_limit'
+        await query.message.reply_text("📦 *Set Daily Limit*\n\nEnter number (e.g., `5`):", parse_mode='Markdown')
+    
+    elif data == "admin_set_exchange":
+        context.user_data['admin_action'] = 'set_exchange'
+        await query.message.reply_text("💱 *Set Exchange Rate*\n\nEnter rate (e.g., `120`):", parse_mode='Markdown')
+
+async def show_admin_main_menu(query):
+    """Show main admin menu"""
+    total_users = await db.users.count_documents({})
+    total_stock = await db.stock.count_documents({"sold": False})
+    pending_deposits = await db.deposits.count_documents({"status": "pending"})
+    active_members = await db.memberships.count_documents({"is_active": True})
+    
+    text = f"""
+🔐 *ADMIN CONTROL PANEL*
+
+📊 *Quick Stats:*
+👥 Users: *{total_users}* | 📦 Stock: *{total_stock}*
+💰 Pending: *{pending_deposits}* | 🎫 Members: *{active_members}*
+
+Select an option:
+"""
+    await query.message.edit_text(text, reply_markup=get_admin_keyboard(), parse_mode='Markdown')
+
+async def show_admin_users_menu(query, context):
+    keyboard = [
+        [InlineKeyboardButton("🔍 Search User", callback_data="admin_search_user")],
+        [InlineKeyboardButton("📋 List Users", callback_data="admin_list_users")],
+        [InlineKeyboardButton("🏪 List Resellers", callback_data="admin_list_resellers")],
+        [InlineKeyboardButton("🔄 Toggle Reseller", callback_data="admin_toggle_reseller")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    await query.message.edit_text("👥 *User Management*", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_balance_menu(query, context):
+    keyboard = [
+        [InlineKeyboardButton("➕ Add Balance", callback_data="admin_add_balance")],
+        [InlineKeyboardButton("➖ Remove Balance", callback_data="admin_remove_balance")],
+        [InlineKeyboardButton("💵 Set Balance", callback_data="admin_set_balance")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    await query.message.edit_text("💰 *Balance Management*", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_membership_menu(query, context):
+    keyboard = [
+        [InlineKeyboardButton("🎁 Give FREE Membership", callback_data="admin_give_membership")],
+        [InlineKeyboardButton("❌ Remove Membership", callback_data="admin_remove_membership")],
+        [InlineKeyboardButton("📋 List Members", callback_data="admin_list_members")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    await query.message.edit_text("🎫 *Membership Management*", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_stock_menu(query, context):
+    keyboard = [
+        [InlineKeyboardButton("📊 Check Stock", callback_data="admin_check_stock")],
+        [InlineKeyboardButton("💲 Set Custom Price", callback_data="admin_set_price")],
+        [InlineKeyboardButton("☁️ Cloud Stock", callback_data="admin_cloud_stock")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    await query.message.edit_text("📦 *Stock Management*", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def start_broadcast(query, context):
+    keyboard = [
+        [InlineKeyboardButton("📢 All Users", callback_data="admin_broadcast_all")],
+        [InlineKeyboardButton("🎫 Members Only", callback_data="admin_broadcast_members")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    await query.message.edit_text("📢 *Broadcast Message*\n\nSelect audience:", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_stats(query):
+    total_users = await db.users.count_documents({})
+    resellers = await db.users.count_documents({"is_reseller": True})
+    available = await db.stock.count_documents({"sold": False})
+    sold = await db.stock.count_documents({"sold": True})
+    cloud = await db.cloud_stock.count_documents({})
+    members = await db.memberships.count_documents({"is_active": True})
+    bases = await db.bases.count_documents({})
+    pending = await db.deposits.count_documents({"status": "pending"})
+    
+    text = f"""
+📊 *STATISTICS*
+
+👥 *Users:* {total_users} (Resellers: {resellers})
+🎫 *Members:* {members} (Bases: {bases})
+📦 *Stock:* {available} available, {sold} sold
+☁️ *Cloud:* {cloud}
+💰 *Pending Deposits:* {pending}
+"""
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_back")]]
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_settings_menu(query, context):
+    settings = await get_settings()
+    keyboard = [
+        [InlineKeyboardButton("📦 Daily Limit", callback_data="admin_set_daily_limit")],
+        [InlineKeyboardButton("💱 Exchange Rate", callback_data="admin_set_exchange")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    text = f"""
+⚙️ *Settings*
+
+📦 Daily Limit: *{settings.get('daily_accounts_limit', 5)}*
+💱 Exchange: *{settings.get('exchange_rate', 120)}* BDT/USD
+🏪 Reseller: *৳{settings.get('reseller_price_per_account', 150)}*
+"""
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def list_all_users(query):
+    users = await db.users.find({}, {"_id": 0}).to_list(30)
+    text = "👥 *Users (Last 30)*\n\n"
+    for u in users:
+        text += f"• `{u['telegram_id']}` @{u.get('username', 'N/A')} - {u['balance']:.0f} {u['currency']}\n"
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_users")]]
+    await query.message.edit_text(text or "No users", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def list_resellers(query):
+    resellers = await db.users.find({"is_reseller": True}, {"_id": 0}).to_list(50)
+    text = "🏪 *Resellers*\n\n"
+    for r in resellers:
+        text += f"• `{r['telegram_id']}` @{r.get('username', 'N/A')}\n"
+    if not resellers:
+        text = "No resellers found."
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_users")]]
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def list_members(query):
+    members = await db.memberships.find({"is_active": True}, {"_id": 0}).to_list(50)
+    text = "🎫 *Active Members*\n\n"
+    for m in members:
+        text += f"• `{m['user_telegram_id']}` Base #{m.get('base_id', 1)} - {m.get('end_date', '')[:10]}\n"
+    if not members:
+        text = "No active members."
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]]
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def check_stock_status(query):
+    available = await db.stock.count_documents({"sold": False})
+    sold = await db.stock.count_documents({"sold": True})
+    plans = await db.stock.aggregate([{"$match": {"sold": False}}, {"$group": {"_id": "$plan", "count": {"$sum": 1}}}]).to_list(20)
+    text = f"📦 *Stock*\n\nAvailable: *{available}* | Sold: *{sold}*\n\n"
+    for p in plans:
+        text += f"• {p['_id']}: *{p['count']}*\n"
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_stock")]]
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def check_cloud_stock(query):
+    total = await db.cloud_stock.count_documents({})
+    distributed = await db.cloud_stock.count_documents({"distributed": True})
+    text = f"☁️ *Cloud Stock*\n\nTotal: *{total}*\nDistributed: *{distributed}*\nPending: *{total - distributed}*"
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_stock")]]
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def handle_admin_text_input(update, context, text, telegram_id):
+    """Handle admin text inputs"""
+    action = context.user_data.get('admin_action')
+    if not action:
+        return False
+    
+    context.user_data.pop('admin_action', None)
+    
+    try:
+        if action == 'search_user':
+            search = text.replace('@', '')
+            user = await db.users.find_one({"$or": [{"telegram_id": search}, {"username": {"$regex": search, "$options": "i"}}]}, {"_id": 0})
+            if user:
+                membership = await get_user_membership(user['telegram_id'])
+                text = f"👤 *User Found*\n\n🆔 `{user['telegram_id']}`\n👤 @{user.get('username', 'N/A')}\n💰 {user['balance']:.2f} {user['currency']}\n🏪 Reseller: {'✅' if user.get('is_reseller') else '❌'}\n🎫 Member: {'✅' if membership else '❌'}"
+            else:
+                text = "❌ User not found."
+            await update.message.reply_text(text, parse_mode='Markdown')
+        
+        elif action == 'add_balance':
+            parts = text.split()
+            user_id, amount = parts[0], float(parts[1])
+            await db.users.update_one({"telegram_id": user_id}, {"$inc": {"balance": amount}})
+            await update.message.reply_text(f"✅ Added *{amount}* to `{user_id}`", parse_mode='Markdown')
+            try:
+                await bot.send_message(int(user_id), f"💰 +{amount} added to your balance!")
+            except: pass
+        
+        elif action == 'remove_balance':
+            parts = text.split()
+            user_id, amount = parts[0], float(parts[1])
+            await db.users.update_one({"telegram_id": user_id}, {"$inc": {"balance": -amount}})
+            await update.message.reply_text(f"✅ Removed *{amount}* from `{user_id}`", parse_mode='Markdown')
+        
+        elif action == 'set_balance':
+            parts = text.split()
+            user_id, amount = parts[0], float(parts[1])
+            await db.users.update_one({"telegram_id": user_id}, {"$set": {"balance": amount}})
+            await update.message.reply_text(f"✅ Set balance to *{amount}* for `{user_id}`", parse_mode='Markdown')
+        
+        elif action == 'give_membership':
+            parts = text.split()
+            user_id, days = parts[0], int(parts[1])
+            user = await db.users.find_one({"telegram_id": user_id}, {"_id": 0})
+            if not user:
+                await update.message.reply_text("❌ User not found.")
+                return True
+            
+            existing = await get_user_membership(user_id)
+            if existing:
+                new_end = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00')) + timedelta(days=days)
+                await db.memberships.update_one({"user_telegram_id": user_id, "is_active": True}, {"$set": {"end_date": new_end.isoformat()}})
+                base_id = existing['base_id']
+            else:
+                base_id = await assign_user_to_base(user_id)
+                await db.memberships.insert_one({
+                    "id": generate_id(), "user_telegram_id": user_id, "username": user.get('username'),
+                    "base_id": base_id, "plan": f"{days} Days (Gift)",
+                    "start_date": datetime.now(timezone.utc).isoformat(),
+                    "end_date": (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(),
+                    "is_active": True, "created_at": datetime.now(timezone.utc).isoformat()
+                })
+            
+            await update.message.reply_text(f"✅ Gave *{days} days* to `{user_id}` (Base #{base_id})", parse_mode='Markdown')
+            try:
+                await bot.send_message(int(user_id), f"🎁 You received *{days} days* FREE membership!", parse_mode='Markdown')
+            except: pass
+        
+        elif action == 'remove_membership':
+            user_id = text.strip()
+            result = await db.memberships.update_one({"user_telegram_id": user_id, "is_active": True}, {"$set": {"is_active": False}})
+            await update.message.reply_text(f"✅ Removed membership from `{user_id}`" if result.modified_count else "❌ No membership found", parse_mode='Markdown')
+        
+        elif action == 'set_stock_price':
+            if text.lower() == 'list':
+                stocks = await db.stock.find({"sold": False}, {"_id": 0, "file_content": 0}).to_list(15)
+                result = "📦 *Stock*\n\n" + "\n".join([f"• `{s['id'][:12]}` {s.get('email', '')[:15]} {s['credits']:,}" for s in stocks])
+                await update.message.reply_text(result, parse_mode='Markdown')
+                return True
+            parts = text.split()
+            stock_id, price = parts[0], float(parts[1])
+            await db.stock.update_one({"id": {"$regex": f"^{stock_id}"}}, {"$set": {"custom_price_bdt": price}})
+            await update.message.reply_text(f"✅ Set price *৳{price}* for `{stock_id}`", parse_mode='Markdown')
+        
+        elif action == 'broadcast_all':
+            users = await db.users.find({}, {"telegram_id": 1}).to_list(10000)
+            sent, failed = 0, 0
+            await update.message.reply_text(f"📢 Broadcasting to {len(users)} users...")
+            for u in users:
+                try:
+                    await bot.send_message(int(u['telegram_id']), text, parse_mode='Markdown')
+                    sent += 1
+                except: failed += 1
+            await update.message.reply_text(f"✅ Done! Sent: {sent}, Failed: {failed}")
+        
+        elif action == 'broadcast_members':
+            members = await db.memberships.find({"is_active": True}, {"user_telegram_id": 1}).to_list(1000)
+            sent, failed = 0, 0
+            await update.message.reply_text(f"📢 Broadcasting to {len(members)} members...")
+            for m in members:
+                try:
+                    await bot.send_message(int(m['user_telegram_id']), text, parse_mode='Markdown')
+                    sent += 1
+                except: failed += 1
+            await update.message.reply_text(f"✅ Done! Sent: {sent}, Failed: {failed}")
+        
+        elif action == 'set_daily_limit':
+            await db.settings.update_one({"type": "global"}, {"$set": {"daily_accounts_limit": int(text)}}, upsert=True)
+            await update.message.reply_text(f"✅ Daily limit set to *{text}*", parse_mode='Markdown')
+        
+        elif action == 'set_exchange':
+            await db.settings.update_one({"type": "global"}, {"$set": {"exchange_rate": float(text)}}, upsert=True)
+            await update.message.reply_text(f"✅ Exchange rate set to *{text}*", parse_mode='Markdown')
+        
+        elif action == 'toggle_reseller':
+            user = await db.users.find_one({"telegram_id": text.strip()}, {"_id": 0})
+            if not user:
+                await update.message.reply_text("❌ User not found.")
+                return True
+            new_status = not user.get('is_reseller', False)
+            await db.users.update_one({"telegram_id": text.strip()}, {"$set": {"is_reseller": new_status}})
+            await update.message.reply_text(f"✅ `{text}` is now {'✅ Reseller' if new_status else '❌ Not Reseller'}", parse_mode='Markdown')
+        
+        return True
+    except Exception as e:
+        await update.message.reply_text(f"❌ Error: {e}")
+        return True
+
 # ============== API ROUTES ==============
 
 app = FastAPI()
