@@ -436,6 +436,44 @@ export default function Settings() {
                   Get your bot token from <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">@BotFather</a> on Telegram
                 </p>
               </div>
+              
+              {/* Restart Bot Button */}
+              <div className="pt-4 border-t border-zinc-800">
+                <Button
+                  onClick={async () => {
+                    setRestartingBot(true);
+                    try {
+                      await axios.post(`${API}/bot/restart`);
+                      toast.success("Bot is restarting... Please wait 10 seconds.");
+                      setTimeout(() => {
+                        setRestartingBot(false);
+                        toast.success("Bot should be running now!");
+                      }, 10000);
+                    } catch (error) {
+                      toast.error("Failed to restart bot");
+                      setRestartingBot(false);
+                    }
+                  }}
+                  disabled={restartingBot}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  data-testid="restart-bot-btn"
+                >
+                  {restartingBot ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                      Restarting Bot...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Restart Bot (Apply Token Changes)
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-zinc-500 mt-2 text-center">
+                  Click this after saving new token to apply changes
+                </p>
+              </div>
             </CardContent>
           </Card>
 
