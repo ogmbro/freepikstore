@@ -24,16 +24,19 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - Shows accounts with 15,000+ AI credits
 - Price calculated based on plan and credits
 - 24 hours warranty
+- Each cookie sold to 1 person only
 
 ### 2. Download Cookies (Credits < 15k)
 - Fixed price: 599 tk per cookie
-- 100 download limit per cookie
+- **100 downloads/day limit** (Freepik account feature - daily download limit)
 - 30 days replacement warranty
+- Each cookie sold to 1 person only
 
 ### 3. Reseller Panel (Approved users only)
 - Fixed price: 150 tk per account (configurable)
 - Bulk buying: 1, 2, 3, 5, 10 accounts
 - 18 hours warranty
+- Styled buttons with emojis: 1️⃣, 2️⃣, 3️⃣, 5️⃣, 🔟
 
 ## Bot Keyboard Menu
 - 💎 Custom AI Credit
@@ -43,6 +46,11 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - 👤 Profile
 - 📦 Stock Status
 - 🆘 Support
+
+## Terms & Conditions (Per Section)
+- **Custom AI Credit**: 24 hours warranty - refund if invalid within 24 hours
+- **Download Cookies**: 30 days warranty - refund if damaged within 30 days, 100 downloads/day limit
+- **Reseller Panel**: 18 hours warranty - refund if invalid/damaged within 18 hours
 
 ## Support System
 - Configurable channels: Telegram, WhatsApp, Facebook
@@ -57,26 +65,34 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - **Reseller Price**: 150 BDT per account
 - **Download Cookies Price**: 599 BDT per cookie
 
-## Admin Panel Settings
-- General: Exchange rate, Reseller pricing, Download cookies pricing, Admin password
-- Support: Configure Telegram/WhatsApp/Facebook channels (enable/disable + contact info)
-- Messages: Welcome message, Terms for Reseller/AI Credit/Download
-- Payment: Add/remove payment methods
+## Admin Panel Features
+- **Settings**: Exchange rate, Reseller pricing, Download cookies pricing, Admin password
+- **Support**: Configure Telegram/WhatsApp/Facebook channels (enable/disable + contact info)
+- **Messages**: Welcome message, Terms for Reseller/AI Credit/Download
+- **Payment**: Add/remove payment methods
+- **Stock**: Upload single .txt files OR bulk .zip files
 
 ## What's Been Implemented
 - [x] All Freepik plans (Premium, Premium+, Pro, Team, Essential)
-- [x] Custom AI Credit section (>= 15k credits)
-- [x] Download Cookies section (< 15k credits, 599tk, 100 downloads)
-- [x] Reseller Panel with approval system
+- [x] Custom AI Credit section (>= 15k credits) with dynamic T&C
+- [x] Download Cookies section (< 15k credits, 599tk, 100 DL/day) with dynamic T&C
+- [x] Reseller Panel with emoji buttons (1️⃣, 2️⃣, 3️⃣, 5️⃣, 🔟) and dynamic T&C
 - [x] Configurable support channels
 - [x] Customizable welcome message and terms
 - [x] Multi-currency (BDT/USD) with manual exchange rate
 - [x] Payment methods configuration
 - [x] Deposit management with approval/rejection
 - [x] Stock sorted by price (high to low)
+- [x] Stock upload: Single .txt AND bulk .zip file support
 
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
 3. Upload initial cookie stock
 4. Approve resellers via admin panel
+
+## Key Files
+- `/app/backend/server.py` - Main backend with API + Telegram bot
+- `/app/frontend/src/pages/Settings.jsx` - Admin settings page
+- `/app/frontend/src/pages/Stock.jsx` - Stock management with upload
+- `/app/frontend/src/pages/Users.jsx` - User management
