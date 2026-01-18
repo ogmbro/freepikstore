@@ -3004,6 +3004,204 @@ async def delete_stock(stock_id: str):
         raise HTTPException(status_code=404, detail="Stock item not found")
     return {"success": True}
 
+# ============== CLOUD UPLOAD (MEMBERSHIP) ==============
+
+@api_router.get("/admin/cloud-stock")
+async def get_cloud_stock():
+    """Get cloud stock for membership distribution"""
+    stock = await db.cloud_stock.find({}, {"_id": 0, "file_content": 0}).to_list(1000)
+    return stock
+
+@api_router.post("/admin/cloud-stock/upload")
+async def upload_cloud_stock(
+    files: List[UploadFile] = File(...)
+):
+    """Upload cookies for membership cloud distribution"""
+    import zipfile
+    import io
+    
+    uploaded = []
+    errors = []
+    
+    for file in files:
+        content = await file.read()
+        filename = file.filename
+        
+        # Handle ZIP files
+        if filename.lower().endswith('.zip'):
+            try:
+                zip_buffer = io.BytesIO(content)
+                with zipfile.ZipFile(zip_buffer, 'r') as zip_file:
+                    for zip_info in zip_file.infolist():
+                        if zip_info.is_dir() or zip_info.filename.startswith('__') or zip_info.filename.startswith('.'):
+                            continue
+                        
+                        inner_filename = zip_info.filename
+                        if '/' in inner_filename:
+                            inner_filename = inner_filename.split('/')[-1]
+                        
+                        if not inner_filename.lower().endswith('.txt'):
+                            continue
+                        
+                        try:
+                            inner_content = zip_file.read(zip_info.filename)
+                            parsed = parse_filename(inner_filename)
+                            
+                            stock_item = {
+                                "id": generate_id(),
+                                "filename": inner_filename,
+                                "email": parsed["email"],
+                                "credits": parsed["credits"],
+                                "plan": parsed["plan"],
+                                "file_content": base64.b64encode(inner_content).decode(),
+                                "distributed": False,
+                                "base_id": None,
+                                "distribution_date": None,
+                                "created_at": datetime.now(timezone.utc).isoformat()
+                            }
+                            
+                            await db.cloud_stock.insert_one(stock_item)
+                            uploaded.append({
+                                "filename": inner_filename,
+                                "credits": parsed["credits"],
+                                "plan": parsed["plan"]
+                            })
+                        except Exception as e:
+                            errors.append({"filename": inner_filename, "error": str(e)})
+            except zipfile.BadZipFile:
+                errors.append({"filename": filename, "error": "Invalid ZIP file"})
+        else:
+            # Handle regular files
+            parsed = parse_filename(filename)
+            
+            stock_item = {
+                "id": generate_id(),
+                "filename": filename,
+                "email": parsed["email"],
+                "credits": parsed["credits"],
+                "plan": parsed["plan"],
+                "file_content": base64.b64encode(content).decode(),
+                "distributed": False,
+                "base_id": None,
+                "distribution_date": None,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.cloud_stock.insert_one(stock_item)
+            uploaded.append({"filename": filename, "credits": parsed["credits"], "plan": parsed["plan"]})
+    
+    return {
+        "success": True,
+        "uploaded": len(uploaded),
+        "items": uploaded,
+        "errors": errors if errors else None
+    }
+
+@api_router.delete("/admin/cloud-stock/{stock_id}")
+async def delete_cloud_stock(stock_id: str):
+    result = await db.cloud_stock.delete_one({"id": stock_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Cloud stock item not found")
+    return {"success": True}
+
+@api_router.post("/admin/cloud-stock/distribute")
+async def distribute_cloud_stock():
+    """Distribute undistributed stock to all bases"""
+    settings = await get_settings()
+    daily_limit = settings.get('daily_accounts_limit', 5)
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    
+    # Get all bases
+    bases = await db.bases.find({}).to_list(100)
+    
+    if not bases:
+        return {"success": False, "message": "No bases found"}
+    
+    # Get undistributed stock
+    undistributed = await db.cloud_stock.find({"distributed": False}, {"_id": 0}).to_list(1000)
+    
+    if not undistributed:
+        return {"success": False, "message": "No undistributed stock"}
+    
+    distributed_count = 0
+    
+    # Distribute to each base
+    for base in bases:
+        base_id = base['base_id']
+        
+        # Get stock for this base today
+        existing = await db.cloud_stock.count_documents({
+            "base_id": base_id,
+            "distribution_date": today
+        })
+        
+        needed = daily_limit - existing
+        if needed <= 0:
+            continue
+        
+        # Assign accounts to this base
+        for i, acc in enumerate(undistributed[:needed]):
+            await db.cloud_stock.update_one(
+                {"id": acc['id']},
+                {"$set": {
+                    "base_id": base_id,
+                    "distributed": True,
+                    "distribution_date": today
+                }}
+            )
+            distributed_count += 1
+        
+        undistributed = undistributed[needed:]
+        if not undistributed:
+            break
+    
+    return {
+        "success": True,
+        "distributed": distributed_count,
+        "bases_count": len(bases)
+    }
+
+@api_router.get("/admin/memberships")
+async def get_memberships():
+    """Get all memberships"""
+    memberships = await db.memberships.find({}, {"_id": 0}).to_list(1000)
+    return memberships
+
+@api_router.get("/admin/bases")
+async def get_bases():
+    """Get all bases with member counts"""
+    bases = await db.bases.find({}, {"_id": 0}).to_list(100)
+    settings = await get_settings()
+    max_per_base = settings.get('max_members_per_base', 5)
+    
+    for base in bases:
+        base['max_members'] = max_per_base
+    
+    return bases
+
+@api_router.put("/admin/membership-settings")
+async def update_membership_settings(data: dict):
+    """Update membership settings"""
+    update_dict = {}
+    
+    if 'daily_accounts_limit' in data:
+        update_dict['daily_accounts_limit'] = int(data['daily_accounts_limit'])
+    
+    if 'max_members_per_base' in data:
+        update_dict['max_members_per_base'] = int(data['max_members_per_base'])
+    
+    if 'membership_prices' in data:
+        update_dict['membership_prices'] = data['membership_prices']
+    
+    if update_dict:
+        await db.settings.update_one(
+            {"type": "global"},
+            {"$set": update_dict},
+            upsert=True
+        )
+    
+    return {"success": True}
+
 # Product management
 @api_router.get("/admin/products")
 async def get_products():
