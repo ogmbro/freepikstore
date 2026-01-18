@@ -556,6 +556,15 @@ Please select your preferred contact method:
         )
         context.user_data['deposit_step'] = 'amount'
         context.user_data['deposit_data'] = {}
+    
+    elif data == "deposit_from_membership":
+        # Start deposit flow from membership insufficient balance
+        await query.message.reply_text(
+            "💰 *Deposit Funds*\n\n📝 Enter the amount you want to deposit:",
+            parse_mode='Markdown'
+        )
+        context.user_data['deposit_step'] = 'amount'
+        context.user_data['deposit_data'] = {}
         
     elif data == "confirm_deposit":
         await confirm_deposit(query, telegram_id, context)
