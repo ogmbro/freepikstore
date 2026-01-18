@@ -1,7 +1,7 @@
 # AI Cookies Store - Telegram E-commerce Bot
 
 ## Problem Statement
-Build a Telegram bot e-commerce store for selling premium AI tools cookies (Freepik Premium, ChatGPT, Capcut, Elevenlabs). Features include admin panel, stock management, user management, deposit management with manual approval, support tickets, and multi-currency support.
+Build a Telegram bot e-commerce store for selling premium AI tools cookies (Freepik Premium, ChatGPT, Capcut, Elevenlabs). Features include admin panel, stock management, user management, deposit management with manual approval, support tickets, reseller system, and multi-currency support.
 
 ## Architecture
 - **Backend**: FastAPI (Python) on port 8001
@@ -10,60 +10,72 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - **Telegram Bot**: python-telegram-bot library (polling mode)
 
 ## User Personas
-1. **Admin/Owner**: Manages stock, approves deposits, responds to support, configures pricing
-2. **Telegram Users**: Buy accounts, deposit funds, request support
+1. **Admin/Owner**: Manages stock, approves deposits, responds to support, configures pricing, approves resellers
+2. **Regular Users**: Buy accounts, deposit funds, request support
+3. **Resellers**: Approved users who can bulk buy at wholesale prices
 
 ## Core Requirements
-- [x] Telegram bot with inline keyboards
+- [x] Telegram bot with keyboard buttons + inline where needed
 - [x] Cookie file upload (mass/single) with filename parsing
 - [x] Stock management with credit/plan parsing from filename
+- [x] Stock list sorted by price (high to low) with BDT/USD columns
 - [x] User registration with currency selection (BDT/USD)
 - [x] Manual deposit approval system
 - [x] Support ticket system
-- [x] Multi-currency with manual exchange rate
+- [x] Multi-currency with manual exchange rate (auto-sync between currencies)
 - [x] Payment method configuration
 - [x] Product pricing per 100k credits
+- [x] Reseller panel with approval system
+- [x] Reseller pricing configuration (150tk default per account)
 
-## What's Been Implemented (Jan 18, 2026)
+## What's Been Implemented
 
-### Backend (server.py)
-- Complete Telegram bot with handlers for /start, buy, custom credit, deposit, profile, support
-- REST API for admin panel (stats, stock, products, users, deposits, tickets, settings)
-- Filename parsing: `[email@domain.com] Credits[123456] Plan[Premium+].txt`
-- Price calculation based on plan type and credits
-- Password-based admin authentication
+### Phase 1 (Jan 18, 2026)
+- Complete Telegram bot with all handlers
+- REST API for admin panel
+- Admin panel with all pages
 
-### Frontend Admin Panel
-- Login page with glassmorphism design
-- Dashboard with bot status, stats, quick actions
-- Stock Management (upload/view/delete)
-- Products Management (pricing configuration)
-- Users Management (view/edit balance)
-- Deposits Management (approve/reject with tabs)
-- Support Tickets (view/reply)
-- Settings (exchange rate, payment methods, password)
+### Phase 2 (Jan 18, 2026)
+- Stock list with pricing sorted high-to-low
+- BDT and USD price columns with currency auto-sync
+- Reseller system with approval toggle in Users page
+- Reseller Panel button in Telegram bot (keyboard)
+- Bulk buying for resellers (1, 2, 3, 5, 10 quantities)
+- Reseller pricing configuration in Settings
+- Changed main menu to keyboard buttons, inline where appropriate
 
 ### Telegram Bot Features
-- Currency selection on first /start
-- Main menu with inline keyboards
-- Buy Account (random cookie distribution)
-- Custom AI Credit ordering (shows available stock)
-- Deposit flow (amount → method → proof → confirm)
-- Profile with balance and purchase history
-- Support system with issue types
+- **Keyboard Buttons**: Buy Account, Custom AI Credit, Reseller Panel, Deposit, Profile, Stock Status, Support
+- **Reseller Panel**: Only approved resellers can access, shows wholesale pricing, quantity selection (1/2/3/5/10), sends files with summary
+- **Deposit Flow**: Amount → Method → Proof → Confirm
+- **Support**: Issue type selection with ticket creation
+
+### Admin Panel Features
+- Dashboard with bot status and stats
+- Stock Management with price sorting dropdown (High/Low by Price/Credits)
+- Products Management with pricing configuration
+- Users Management with reseller approval toggle
+- Deposits Management (approve/reject)
+- Support Tickets
+- Settings (exchange rate, reseller pricing, payment methods, password)
 
 ## P0/P1/P2 Features Remaining
-- **P0**: None (MVP complete)
+- **P0**: None (MVP + Phase 2 complete)
 - **P1**: 
-  - Admin notification via Telegram for new deposits
-  - Purchase history view in admin panel
+  - Admin Telegram notifications for deposits
+  - Purchase history page
 - **P2**: 
-  - Additional product types (ChatGPT, Capcut, Elevenlabs)
+  - Additional products (ChatGPT, Capcut, Elevenlabs)
   - Referral system
-  - Automated deposit verification
+
+## Configuration
+- **Bot Token**: 8106008102:AAHVo8N6QcsT96s2_lcnG2UoZYpw2d6p5aQ
+- **Default Admin Password**: admin123
+- **Default Exchange Rate**: 1 USD = 120 BDT
+- **Default Reseller Price**: 150 BDT per account
 
 ## Next Tasks
-1. Add ADMIN_CHAT_ID to .env for Telegram notifications
-2. Test Telegram bot flow end-to-end with real users
-3. Add more products beyond Freepik
-4. Implement purchase history page in admin panel
+1. Test Telegram bot flow with real users
+2. Approve resellers via admin panel
+3. Configure payment methods with real numbers
+4. Upload initial stock
