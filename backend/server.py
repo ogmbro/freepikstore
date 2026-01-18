@@ -3494,16 +3494,10 @@ Click "💰 Deposit" to make payment.
         if time_since_claim.total_seconds() < 24 * 3600:
             hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
             mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
-            await query.message.reply_text(
-                f"""
-⏰ *Already Collected Today!*
-
-Next collection in: *{hours_left}h {mins_left}m*
-
-Come back later! 🕐
-""",
-                reply_markup=get_main_keyboard(),
-                parse_mode='Markdown'
+            # Show popup alert instead of new message
+            await query.answer(
+                f"⏰ Already collected today!\n\nNext collection in: {hours_left}h {mins_left}m",
+                show_alert=True
             )
             return
     
