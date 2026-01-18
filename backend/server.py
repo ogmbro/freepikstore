@@ -1297,12 +1297,15 @@ Thank you for your patience! 🙏
             [InlineKeyboardButton("📝 Apply for Reseller", callback_data="reseller_apply")]
         ]
         
+        # Escape underscores in username for Markdown
+        username_safe = (user.get('username') or 'there').replace('_', '\\_')
+        
         await update.message.reply_text(
             f"""
 🏪 *Become a Reseller!*
 
 ━━━━━━━━━━━━━━━━━━━━
-👋 Hello @{user.get('username', 'there')}!
+👋 Hello @{username_safe}!
 
 We're excited that you're interested in becoming a reseller! 🎉
 
