@@ -377,10 +377,10 @@ async def handle_text_message(update: Update, context):
         return
     
     # Handle keyboard buttons
-    if text == "💎 Custom AI Credit":
-        await show_custom_credit_menu(update, telegram_id)
+    if text == "💎 Buy AI Credit":
+        await show_custom_credit_menu(update, telegram_id, context)
     elif text == "📥 Download Cookies":
-        await show_download_cookies_menu(update, telegram_id)
+        await show_download_cookies_menu(update, telegram_id, context)
     elif text == "🏪 Reseller Panel":
         await show_reseller_panel(update, telegram_id, context)
     elif text == "💰 Deposit":
