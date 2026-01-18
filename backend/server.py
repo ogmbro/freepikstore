@@ -471,6 +471,9 @@ Please select your preferred contact method:
         
     elif data.startswith("deposit_method_"):
         await handle_deposit_method(query, telegram_id, data, context)
+    
+    elif data == "deposit_via_agent":
+        await handle_deposit_via_agent(query, telegram_id, context)
         
     elif data == "confirm_deposit":
         await confirm_deposit(query, telegram_id, context)
