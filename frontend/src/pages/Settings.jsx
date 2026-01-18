@@ -87,9 +87,11 @@ export default function Settings() {
         welcome_message: settings.welcome_message,
         terms_reseller: settings.terms_reseller,
         terms_ai_credit: settings.terms_ai_credit,
-        terms_download: settings.terms_download
+        terms_download: settings.terms_download,
+        bot_token: settings.bot_token,
+        cryptopay_token: settings.cryptopay_token
       });
-      toast.success("Settings saved");
+      toast.success("Settings saved! Bot will restart with new configuration.");
     } catch (error) {
       toast.error("Failed to save settings");
     } finally {
