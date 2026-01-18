@@ -101,6 +101,30 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 8. Admin approves/rejects from Telegram or Web Panel
 9. User gets notification of approval/rejection
 
+## Membership System
+**Pricing:**
+- 7 Days: $25 USD (configurable)
+- 30 Days: $55 USD (configurable)
+
+**How it works:**
+1. User buys membership → Auto-assigned to a Base
+2. Each Base has max 5 members (configurable)
+3. All members in same Base receive SAME accounts
+4. Members collect once every 24 hours
+5. Daily accounts limit: 5-15 (configurable from admin)
+
+**Base System:**
+- Base 1, Base 2, Base 3... auto-created as users join
+- All members in Base 1 get identical accounts
+- All members in Base 2 get identical accounts (different from Base 1)
+- Auto-fills bases before creating new ones
+
+**Admin Panel - Cloud Upload:**
+- Upload cookies (.txt or .zip) for membership distribution
+- Click "Distribute to Bases" to assign accounts
+- Configure daily limits, membership prices, max members per base
+- View all bases and their member counts
+
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
