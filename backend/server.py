@@ -1181,6 +1181,83 @@ Wholesale accounts have AI Credits (Min 18k - Max 20000k).
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def show_reseller_confirmation(query, telegram_id, data, context):
+    """Show confirmation with T&C before reseller bulk purchase"""
+    quantity = int(data.split("_")[2])
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user or not user.get('is_reseller', False):
+        await query.message.reply_text("❌ Access denied!", reply_markup=get_main_keyboard())
+        return
+    
+    settings = await get_settings()
+    reseller_price_bdt = settings.get('reseller_price_per_account', 150)
+    
+    # Calculate total price
+    total_price_bdt = reseller_price_bdt * quantity
+    
+    if user['currency'] == 'USD':
+        total_price = total_price_bdt / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
+    else:
+        total_price = total_price_bdt
+        currency_symbol = "Tk"
+    
+    # Check balance
+    if user['balance'] < total_price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+Required: *{currency_symbol} {total_price:.2f}*
+Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Please deposit more funds to continue.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Check available stock
+    available_stock = await db.stock.count_documents({"sold": False})
+    if available_stock < quantity:
+        await query.message.reply_text(
+            f"❌ Not enough stock! Only {available_stock} accounts available.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Get terms from settings
+    terms = settings.get('terms_messages', {}).get('reseller', 
+        "Wholesale accounts have AI Credits (Min 18k - Max 20000k).\nIf account is invalid or damaged within 18 hours, we will refund your balance.")
+    
+    confirmation_text = f"""
+🛒 *Confirm Reseller Purchase*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Quantity: *{quantity} accounts*
+💵 Price per Account: *{currency_symbol} {reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120):.0f}*
+💰 Total Price: *{currency_symbol} {total_price:.2f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+📋 *Terms & Conditions:*
+{terms}
+
+━━━━━━━━━━━━━━━━━━━━
+⚠️ By confirming, you agree to the terms above.
+"""
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Confirm Purchase", callback_data=f"confirm_{data}"),
+            InlineKeyboardButton("❌ Cancel", callback_data="cancel_purchase")
+        ]
+    ]
+    
+    await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def process_reseller_buy(query, telegram_id, data, context):
     """Process reseller bulk purchase"""
     quantity = int(data.split("_")[2])
