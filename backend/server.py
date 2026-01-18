@@ -330,6 +330,7 @@ def get_admin_keyboard():
         [InlineKeyboardButton("🎫 Membership Management", callback_data="admin_membership")],
         [InlineKeyboardButton("📦 Stock Management", callback_data="admin_stock")],
         [InlineKeyboardButton("📢 Broadcast Message", callback_data="admin_broadcast")],
+        [InlineKeyboardButton("🆘 Support Info", callback_data="admin_support"), InlineKeyboardButton("💳 Payment", callback_data="admin_payment")],
         [InlineKeyboardButton("📊 Statistics", callback_data="admin_stats")],
         [InlineKeyboardButton("⚙️ Settings", callback_data="admin_settings")],
         [InlineKeyboardButton("❌ Close Panel", callback_data="admin_close")]
