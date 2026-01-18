@@ -785,9 +785,13 @@ Select a cookie (100 downloads each):
         else:
             plan_emoji = "⭐"
         
-        # Format: emoji Plan | 100 DL | Tk Price
+        # Get remaining downloads
+        current_downloads = item.get('download_count', 0)
+        remaining_downloads = 100 - current_downloads
+        
+        # Format: emoji Plan | Remaining DL | Tk Price
         keyboard.append([InlineKeyboardButton(
-            f"{plan_emoji} {item['plan']} | 100 DL | {currency_symbol} {download_price:.0f}",
+            f"{plan_emoji} {item['plan']} | {remaining_downloads} DL | {currency_symbol} {download_price:.0f}",
             callback_data=f"download_item_{item['id']}"
         )])
     
