@@ -249,29 +249,35 @@ async def get_settings():
                 "whatsapp": {"enabled": True, "number": "+880XXXXXXXXXX"},
                 "facebook": {"enabled": False, "link": "https://facebook.com/"}
             },
-            "welcome_message": """🎉 *Welcome to Premium AI Store!*
+            "welcome_message": """🌟 *Welcome to Premium AI Store!* 🌟
 
-We're delighted to have you here! 
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+       🎁 *PREMIUM AI ACCOUNTS* 🎁
+━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-🌟 *What We Offer:*
-━━━━━━━━━━━━━━━━━━━━
-• Freepik Premium Cookies
-• ChatGPT Premium Access
-• Capcut Pro Accounts
-• Elevenlabs Premium
-• And much more coming soon!
-━━━━━━━━━━━━━━━━━━━━
+Hey there! 👋 Welcome to the #1 destination for premium AI tool accounts!
 
-💎 *Why Choose Us?*
-✓ Instant delivery
-✓ 24/7 Support
-✓ Secure transactions
-✓ Best prices guaranteed
-✓ Warranty on all products
+🔥 *HOT PRODUCTS:*
+┣ 🎨 Freepik Premium
+┣ 🤖 ChatGPT Premium
+┣ ✂️ Capcut Pro
+┣ 🎙️ ElevenLabs Premium
+┗ 📦 And much more!
 
-🛡️ Your satisfaction is our priority!
+━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Please select your preferred currency to get started:""",
+💎 *WHY CHOOSE US?*
+✅ Instant Delivery
+✅ 24/7 Support
+✅ Best Prices
+✅ 100% Genuine Accounts
+✅ Replacement Warranty
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🛡️ *Your satisfaction is our priority!*
+
+📌 Select your currency below to start shopping:""",
             "terms_reseller": """📋 *Terms for Resellers Account:*
 ━━━━━━━━━━━━━━━━━━━━
 • Wholesale accounts have AI Credits (Minimum 18k - Maximum 20000k)
