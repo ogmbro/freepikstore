@@ -301,6 +301,38 @@ export default function Settings() {
             </CardContent>
           </Card>
 
+          {/* Deposit Agent */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Send className="w-5 h-5 text-blue-400" />
+                Deposit Agent
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Agent Telegram Username</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">@</span>
+                  <Input
+                    type="text"
+                    value={settings.deposit_agent_username || "OGM010"}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      deposit_agent_username: e.target.value.replace("@", "")
+                    }))}
+                    placeholder="OGM010"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="deposit-agent-input"
+                  />
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Users can contact this agent for deposit assistance
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Change Password */}
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader>
