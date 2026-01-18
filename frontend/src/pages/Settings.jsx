@@ -341,11 +341,6 @@ export default function Settings() {
           </Card>
         </div>
       )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
 
       {/* Support Tab */}
       {activeTab === "support" && (
