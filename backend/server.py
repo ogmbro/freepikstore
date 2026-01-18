@@ -818,6 +818,80 @@ Select a cookie (100 downloads each):
     else:
         await message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def show_download_confirmation(query, telegram_id, data, context):
+    """Show confirmation with T&C before download cookie purchase"""
+    item_id = data.replace("download_item_", "")
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    if user['currency'] == 'USD':
+        price = download_price_bdt / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
+    else:
+        price = download_price_bdt
+        currency_symbol = "Tk"
+    
+    # Check balance
+    if user['balance'] < price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+💰 Price: *{currency_symbol} {price:.0f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Check if cookie is available
+    stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
+    if not stock_item:
+        await query.message.reply_text(
+            "❌ This cookie is no longer available!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Get terms from settings
+    terms = settings.get('terms_messages', {}).get('download', 
+        "All accounts have 30 days replacement warranty.\nIf your account gets damaged within 30 days after purchase, we will refund your balance.\nDaily download limit: 100 downloads per day.")
+    
+    confirmation_text = f"""
+🛒 *Confirm Purchase*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item['email']}`
+📋 Plan: *{stock_item['plan']}*
+📥 Daily Limit: *100 downloads/day*
+💰 Price: *{currency_symbol} {price:.0f}*
+💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+📋 *Terms & Conditions:*
+{terms}
+
+━━━━━━━━━━━━━━━━━━━━
+⚠️ By confirming, you agree to the terms above.
+"""
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Confirm Purchase", callback_data=f"confirm_download_item_{item_id}"),
+            InlineKeyboardButton("❌ Cancel", callback_data="cancel_purchase")
+        ]
+    ]
+    
+    await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def process_download_item_buy(query, telegram_id, data, context):
     """Process specific download item purchase"""
     item_id = data.replace("download_item_", "")
