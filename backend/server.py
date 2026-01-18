@@ -1540,7 +1540,7 @@ We will notify you once it's approved or if we need more information.
         logger.error(f"Failed to send reseller application to admin: {e}")
 
 
-async def handle_reseller_approval(query, data, approved: bool):
+async def handle_reseller_approval(query, data, approved: bool, context=None, rejection_reason=None):
     """Handle admin approval/rejection of reseller application"""
     # Extract user telegram ID from callback data
     parts = data.split("_")
@@ -1553,10 +1553,11 @@ async def handle_reseller_approval(query, data, approved: bool):
     })
     
     if not application:
-        await query.message.edit_text(
-            "❌ Application not found or already processed.",
-            reply_markup=None
-        )
+        if query:
+            await query.message.edit_text(
+                "❌ Application not found or already processed.",
+                reply_markup=None
+            )
         return
     
     if approved:
@@ -1576,8 +1577,9 @@ async def handle_reseller_approval(query, data, approved: bool):
         app_username_safe = (application.get('username') or 'N/A').replace('_', '\\_')
         
         # Notify admin
-        await query.message.edit_text(
-            f"""
+        if query:
+            await query.message.edit_text(
+                f"""
 ✅ *Reseller Approved!*
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -1589,9 +1591,9 @@ async def handle_reseller_approval(query, data, approved: bool):
 ✅ Status: APPROVED
 ━━━━━━━━━━━━━━━━━━━━
 """,
-            parse_mode='Markdown',
-            reply_markup=None
-        )
+                parse_mode='Markdown',
+                reply_markup=None
+            )
         
         # Notify applicant
         try:
@@ -1618,57 +1620,50 @@ Welcome to the team! 🚀
         except Exception as e:
             logger.error(f"Failed to notify approved reseller: {e}")
     else:
-        # Update application status to rejected
+        # Update application status to rejected with reason
+        update_data = {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}
+        if rejection_reason:
+            update_data["rejection_reason"] = rejection_reason
+        
         await db.reseller_applications.update_one(
             {"user_telegram_id": applicant_telegram_id, "status": "pending"},
-            {"$set": {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}}
+            {"$set": update_data}
         )
         
         # Escape underscores in username for Markdown
         app_username_safe = (application.get('username') or 'N/A').replace('_', '\\_')
         
-        # Notify admin
-        await query.message.edit_text(
-            f"""
-❌ *Reseller Rejected*
+        # Build rejection message for applicant
+        rejection_msg = """
+📋 *Application Update*
 
 ━━━━━━━━━━━━━━━━━━━━
-👤 *User:* @{app_username_safe}
-🆔 *ID:* `{applicant_telegram_id}`
+Unfortunately, your reseller application was not approved at this time.
+"""
+        if rejection_reason:
+            rejection_msg += f"""
+📝 *Reason:*
+_{rejection_reason}_
 
-🔗 *Platform:* {application.get('platform_link', 'N/A')}
-
-❌ Status: REJECTED
 ━━━━━━━━━━━━━━━━━━━━
-""",
-            parse_mode='Markdown',
-            reply_markup=None
-        )
+"""
+        rejection_msg += """
+💡 You can apply again in the future with an updated platform or more activity.
+
+Thank you for your interest! 🙏
+"""
         
         # Notify applicant
         try:
             await bot.send_message(
                 chat_id=int(applicant_telegram_id),
-                text="""
-📋 *Application Update*
-
-━━━━━━━━━━━━━━━━━━━━
-Unfortunately, your reseller application was not approved at this time.
-
-This could be due to:
-• Platform doesn't meet requirements
-• Insufficient activity/history
-• Other criteria not met
-
-━━━━━━━━━━━━━━━━━━━━
-💡 You can apply again in the future with an updated platform or more activity.
-
-Thank you for your interest! 🙏
-""",
+                text=rejection_msg,
                 parse_mode='Markdown'
             )
         except Exception as e:
             logger.error(f"Failed to notify rejected reseller: {e}")
+        
+        return {"applicant_id": applicant_telegram_id, "username": app_username_safe, "platform": application.get('platform_link', 'N/A'), "reason": rejection_reason}
 
 
 async def show_reseller_confirmation(query, telegram_id, data, context):
