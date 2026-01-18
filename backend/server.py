@@ -3699,7 +3699,8 @@ async def list_all_users(query):
     users = await db.users.find({}, {"_id": 0}).to_list(30)
     text = "👥 *Users (Last 30)*\n\n"
     for u in users:
-        text += f"• `{u['telegram_id']}` @{u.get('username', 'N/A')} - {u['balance']:.0f} {u['currency']}\n"
+        u_safe = (u.get('username') or 'N/A').replace('_', '\\_')
+        text += f"• `{u['telegram_id']}` @{u_safe} - {u['balance']:.0f} {u['currency']}\n"
     keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_users")]]
     await query.message.edit_text(text or "No users", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
@@ -3707,7 +3708,8 @@ async def list_resellers(query):
     resellers = await db.users.find({"is_reseller": True}, {"_id": 0}).to_list(50)
     text = "🏪 *Resellers*\n\n"
     for r in resellers:
-        text += f"• `{r['telegram_id']}` @{r.get('username', 'N/A')}\n"
+        r_safe = (r.get('username') or 'N/A').replace('_', '\\_')
+        text += f"• `{r['telegram_id']}` @{r_safe}\n"
     if not resellers:
         text = "No resellers found."
     keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_users")]]
