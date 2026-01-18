@@ -652,8 +652,8 @@ If damaged within 24h, we replace it!
     else:
         await message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
-async def show_download_cookies_menu(update, telegram_id):
-    """Show download cookies - credits < 15000, 100 download limit"""
+async def show_download_cookies_menu(update, telegram_id, context, page=0):
+    """Show download cookies - credits < 15000, 100 download limit with pagination"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
         await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
@@ -668,11 +668,11 @@ async def show_download_cookies_menu(update, telegram_id):
     else:
         download_price = download_price_bdt
     
-    # Get available stock with credits < 15000, sorted by plan
+    # Get available stock with credits < 15000
     stock_items = await db.stock.find({
         "sold": False, 
         "credits": {"$lt": 15000}
-    }, {"_id": 0}).to_list(100)
+    }, {"_id": 0}).to_list(1000)
     
     if not stock_items:
         await update.message.reply_text(
@@ -681,47 +681,89 @@ async def show_download_cookies_menu(update, telegram_id):
         )
         return
     
-    # Group by plan
-    plans = {}
-    for item in stock_items:
-        plan = item.get('plan', 'Unknown')
-        if plan not in plans:
-            plans[plan] = []
-        plans[plan].append(item)
+    # Shuffle randomly
+    random.shuffle(stock_items)
+    
+    # Store in context
+    context.user_data['download_stock'] = stock_items
+    context.user_data['download_price'] = download_price
+    
+    await render_download_page(update.message, user, stock_items, download_price, page, context)
+
+async def show_download_cookies_page(query, telegram_id, page, context):
+    """Show paginated download cookies page"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    if user['currency'] == 'USD':
+        download_price = download_price_bdt / settings.get('exchange_rate', 120)
+    else:
+        download_price = download_price_bdt
+    
+    stock_items = context.user_data.get('download_stock', [])
+    if not stock_items:
+        stock_items = await db.stock.find({
+            "sold": False, 
+            "credits": {"$lt": 15000}
+        }, {"_id": 0}).to_list(1000)
+        random.shuffle(stock_items)
+        context.user_data['download_stock'] = stock_items
+    
+    await render_download_page(query.message, user, stock_items, download_price, page, context, edit=True)
+
+async def render_download_page(message, user, stock_items, download_price, page, context, edit=False):
+    """Render download cookies page with pagination"""
+    items_per_page = 5
+    total_items = len(stock_items)
+    total_pages = (total_items + items_per_page - 1) // items_per_page
+    
+    start_idx = page * items_per_page
+    end_idx = min(start_idx + items_per_page, total_items)
+    page_items = stock_items[start_idx:end_idx]
     
     text = f"""
 📥 *Download Cookies*
 
-Your Balance: *{user['balance']:.2f} {user['currency']}*
+💰 Balance: *{user['balance']:.2f} {user['currency']}*
+📦 Total Available: *{total_items}* cookies
 
 ━━━━━━━━━━━━━━━━━━━━
-💰 *Price:* *{download_price:.2f} {user['currency']}* per account
-📦 *Download Limit:* 100 downloads per cookie
-🛡️ *Warranty:* 30 days replacement
+💵 Price: *{download_price:.0f} {user['currency']}* each
+📥 Download Limit: *100* per cookie
+🛡️ Warranty: *30 days*
 ━━━━━━━━━━━━━━━━━━━━
-
-*Available by Plan:*
-
 """
     
     keyboard = []
-    for plan, items in plans.items():
-        text += f"• {plan}: *{len(items)}* accounts available\n"
+    
+    for item in page_items:
+        plan_emoji = "💜" if "premium+" in item['plan'].lower() else "💙" if "premium" in item['plan'].lower() else "💚" if "pro" in item['plan'].lower() else "🧡" if "team" in item['plan'].lower() else "💛"
+        
         keyboard.append([InlineKeyboardButton(
-            f"📥 {plan} ({len(items)} available)",
-            callback_data=f"download_buy_{plan.replace(' ', '_').replace('+', 'plus')}"
+            f"{plan_emoji} {item['plan']} • 100 Downloads • {download_price:.0f} {user['currency']}",
+            callback_data=f"download_item_{item['id']}"
         )])
     
-    text += f"""
-━━━━━━━━━━━━━━━━━━━━
-📋 *Terms for Download Cookies:*
-All accounts have 30 days replacement warranty.
-Each account has 100 stock download limit.
-If your account gets damaged within 30 days, we will refund it.
-━━━━━━━━━━━━━━━━━━━━
-"""
+    # Pagination buttons
+    nav_buttons = []
+    if page > 0:
+        nav_buttons.append(InlineKeyboardButton("◀️ Previous", callback_data=f"download_page_{page-1}"))
     
-    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    nav_buttons.append(InlineKeyboardButton(f"📄 {page+1}/{total_pages}", callback_data="ignore"))
+    
+    if page < total_pages - 1:
+        nav_buttons.append(InlineKeyboardButton("Next ▶️", callback_data=f"download_page_{page+1}"))
+    
+    keyboard.append(nav_buttons)
+    
+    if edit:
+        await message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    else:
+        await message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def process_download_buy(query, telegram_id, data, context):
     """Process download cookies purchase"""
