@@ -2370,15 +2370,21 @@ async def create_cryptopay_invoice(query, telegram_id, data, context):
             amount=str(round(amount_usd, 2)),
             params={
                 "description": f"Deposit for @{user.get('username', telegram_id)}",
-                "payload": f"{telegram_id}|{original_amount}|{user['currency']}",
-                "paid_btn_name": "callback",
-                "paid_btn_url": f"https://t.me/{bot_info.username}"
+                "payload": f"{telegram_id}|{original_amount}|{user['currency']}"
             }
         )
         
-        # Extract invoice data
-        invoice_id = invoice_response.get('invoice_id')
-        pay_url = invoice_response.get('pay_url') or invoice_response.get('bot_invoice_url')
+        # Extract invoice data from nested result
+        if invoice_response.get('ok') and invoice_response.get('result'):
+            invoice_data = invoice_response['result']
+        else:
+            invoice_data = invoice_response
+        
+        invoice_id = invoice_data.get('invoice_id')
+        pay_url = invoice_data.get('pay_url') or invoice_data.get('bot_invoice_url')
+        
+        if not pay_url:
+            raise Exception("No pay URL returned from CryptoPay")
         
         # Save invoice to database
         invoice_record = {
