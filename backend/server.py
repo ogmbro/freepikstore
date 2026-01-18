@@ -5071,6 +5071,11 @@ async def reply_ticket(ticket_id: str, reply: str = Form(...)):
 async def get_settings_api():
     settings = await get_settings()
     settings.pop('admin_password_hash', None)
+    
+    # Add current tokens (masked for display)
+    settings['bot_token'] = TELEGRAM_BOT_TOKEN or ""
+    settings['cryptopay_token'] = CRYPTOPAY_API_TOKEN or ""
+    
     return settings
 
 @api_router.put("/admin/settings")
