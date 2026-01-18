@@ -3254,13 +3254,15 @@ async def show_membership_menu(update, telegram_id, context):
         keyboard = []
         if on_hold:
             text += "\n⚠️ _Complete payment to collect accounts_"
-        elif can_collect:
-            keyboard.append([InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")])
         else:
-            hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
-            mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
-            text += f"""
-⏰ *Next Collection In:* {hours_left}h {mins_left}m
+            # Always show collect button
+            keyboard.append([InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")])
+            if not can_collect:
+                hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
+                mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
+                text += f"""
+✅ _Already collected today!_
+⏰ _Next collection in {hours_left}h {mins_left}m_
 """
         
         keyboard.append([InlineKeyboardButton("🔄 Renew Membership", callback_data="membership_buy_menu")])
