@@ -22,7 +22,7 @@ from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup, Re
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
 # CryptoPay
-from crypto_pay_api_sdk import CryptoPay
+from crypto_pay_api_sdk.cryptopay import Crypto as CryptoPay
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
