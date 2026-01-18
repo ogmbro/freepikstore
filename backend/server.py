@@ -1960,6 +1960,9 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.reseller_price_per_account is not None:
         update_dict["reseller_price_per_account"] = settings_update.reseller_price_per_account
     
+    if settings_update.download_cookies_price is not None:
+        update_dict["download_cookies_price"] = settings_update.download_cookies_price
+    
     if settings_update.support_channels is not None:
         update_dict["support_channels"] = settings_update.support_channels
     
