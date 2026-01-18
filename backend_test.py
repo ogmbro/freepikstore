@@ -234,6 +234,28 @@ class TelegramBotAPITester:
             200
         )
 
+    def test_admin_settings_update(self):
+        """Test admin settings update with support channels"""
+        test_settings = {
+            "support_channels": {
+                "telegram": {"enabled": True, "username": "@testuser"},
+                "whatsapp": {"enabled": False, "number": "+1234567890"},
+                "facebook": {"enabled": True, "link": "https://facebook.com/test"}
+            },
+            "welcome_message": "Test welcome message",
+            "terms_reseller": "Test reseller terms",
+            "terms_ai_credit": "Test AI credit terms",
+            "terms_download": "Test download terms"
+        }
+        
+        return self.run_test(
+            "Admin Settings Update",
+            "PUT",
+            "admin/settings",
+            200,
+            data=test_settings
+        )
+
     def test_root_endpoint(self):
         """Test root API endpoint"""
         return self.run_test(
