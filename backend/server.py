@@ -21,6 +21,9 @@ import httpx
 from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
+# CryptoPay
+from crypto_pay_api_sdk import CryptoPay
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -33,6 +36,13 @@ db = client[os.environ['DB_NAME']]
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '8106008102:AAHVo8N6QcsT96s2_lcnG2UoZYpw2d6p5aQ')
 ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '@OGM010')
 ADMIN_PASSWORD_HASH = None
+
+# CryptoPay Configuration
+CRYPTOPAY_API_TOKEN = os.environ.get('CRYPTOPAY_API_TOKEN')
+crypto_pay = None
+if CRYPTOPAY_API_TOKEN:
+    crypto_pay = CryptoPay(token=CRYPTOPAY_API_TOKEN)
+    logger.info("CryptoPay initialized successfully")
 
 # Initialize Telegram Bot
 bot = Bot(token=TELEGRAM_BOT_TOKEN)
