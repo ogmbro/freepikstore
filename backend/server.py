@@ -3494,10 +3494,26 @@ Click "💰 Deposit" to make payment.
         if time_since_claim.total_seconds() < 24 * 3600:
             hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
             mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
-            # Show popup alert instead of new message
-            await query.answer(
-                f"⏰ Already collected today!\n\nNext collection in: {hours_left}h {mins_left}m",
-                show_alert=True
+            
+            keyboard = [
+                [InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")],
+                [InlineKeyboardButton("🔙 Back to Menu", callback_data="back_to_menu")]
+            ]
+            
+            await query.message.reply_text(
+                f"""
+⏰ *Already Collected Today!*
+
+━━━━━━━━━━━━━━━━━━━━
+You've already collected your daily accounts.
+
+🕐 *Next collection in:* {hours_left}h {mins_left}m
+
+Come back later! 😊
+━━━━━━━━━━━━━━━━━━━━
+""",
+                reply_markup=InlineKeyboardMarkup(keyboard),
+                parse_mode='Markdown'
             )
             return
     
