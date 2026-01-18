@@ -611,9 +611,9 @@ async def render_ai_credit_page(message, user, product, stock_items, page, conte
 💎 *Buy AI Credit*
 
 💰 Balance: *{user['balance']:.2f} {user['currency']}*
-📦 Total Available: *{total_items}* accounts
+📦 Total: *{total_items}* accounts
 
-━━━━━━━━━━━━━━━━━━━━
+Select an account based on credits:
 """
     
     keyboard = []
@@ -624,33 +624,49 @@ async def render_ai_credit_page(message, user, product, stock_items, page, conte
         
         if user['currency'] == 'USD':
             price = price_bdt / settings.get('exchange_rate', 120)
+            currency_symbol = "$"
         else:
             price = price_bdt
+            currency_symbol = "Tk"
         
-        # Stylish button text with emoji based on plan
-        plan_emoji = "💜" if "premium+" in item['plan'].lower() else "💙" if "premium" in item['plan'].lower() else "💚" if "pro" in item['plan'].lower() else "🧡" if "team" in item['plan'].lower() else "💛"
+        # Get plan emoji
+        plan_lower = item['plan'].lower()
+        if "premium+" in plan_lower:
+            plan_emoji = "💎"
+        elif "pro team" in plan_lower or "proteam" in plan_lower:
+            plan_emoji = "👥"
+        elif "team" in plan_lower:
+            plan_emoji = "👥"
+        elif "pro" in plan_lower:
+            plan_emoji = "🔥"
+        elif "essential" in plan_lower:
+            plan_emoji = "✨"
+        elif "premium" in plan_lower:
+            plan_emoji = "⭐"
+        else:
+            plan_emoji = "⭐"
         
+        # Format: emoji Plan | Credits | Tk Price
         keyboard.append([InlineKeyboardButton(
-            f"{plan_emoji} {item['plan']} • {credits_k}k Credits • {price:.0f} {user['currency']}",
+            f"{plan_emoji} {item['plan']} | {credits_k}k | {currency_symbol} {price:.0f}",
             callback_data=f"buy_credit_{item['id']}"
         )])
     
     # Pagination buttons
     nav_buttons = []
     if page > 0:
-        nav_buttons.append(InlineKeyboardButton("◀️ Previous", callback_data=f"aicredit_page_{page-1}"))
+        nav_buttons.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"aicredit_page_{page-1}"))
     
     nav_buttons.append(InlineKeyboardButton(f"📄 {page+1}/{total_pages}", callback_data="ignore"))
     
     if page < total_pages - 1:
-        nav_buttons.append(InlineKeyboardButton("Next ▶️", callback_data=f"aicredit_page_{page+1}"))
+        nav_buttons.append(InlineKeyboardButton("Next ➡️", callback_data=f"aicredit_page_{page+1}"))
     
     keyboard.append(nav_buttons)
     
     text += f"""
 ━━━━━━━━━━━━━━━━━━━━
 🛡️ *24 Hours Warranty*
-If damaged within 24h, we replace it!
 """
     
     if edit:
