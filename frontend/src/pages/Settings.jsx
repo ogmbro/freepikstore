@@ -16,7 +16,11 @@ import {
   Store,
   MessageSquare,
   Send,
-  FileText
+  FileText,
+  Bot,
+  Eye,
+  EyeOff,
+  AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
