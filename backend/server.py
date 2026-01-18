@@ -641,7 +641,7 @@ Select an account based on credits:
     
     for item in page_items:
         credits_k = item['credits'] // 1000
-        price_bdt = calculate_price(item['credits'], item['plan'], product)
+        price_bdt = get_item_price(item, product)
         
         if user['currency'] == 'USD':
             price = price_bdt / settings.get('exchange_rate', 120)
