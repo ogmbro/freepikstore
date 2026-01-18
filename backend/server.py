@@ -3531,44 +3531,64 @@ Come back later! 😊
     # Get today's date for distribution
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     
-    # Get accounts for this base today
-    accounts = await db.cloud_stock.find({
-        "base_id": base_id,
-        "distribution_date": today
-    }, {"_id": 0}).to_list(daily_limit)
+    # Get random accounts from main stock (mix of high and low credits)
+    # Use aggregation to get random unsold accounts
+    pipeline = [
+        {"$match": {"sold": False}},
+        {"$sample": {"size": daily_limit * 2}},  # Get more than needed for better mix
+        {"$project": {"_id": 0}}
+    ]
     
-    if not accounts:
-        # Try to distribute from undistributed stock
-        undistributed = await db.cloud_stock.find({
-            "distributed": False
-        }, {"_id": 0}).to_list(daily_limit)
-        
-        if not undistributed:
-            await query.message.reply_text(
-                """
+    all_available = await db.stock.aggregate(pipeline).to_list(daily_limit * 2)
+    
+    if not all_available:
+        await query.message.reply_text(
+            """
 📦 *No Accounts Available*
 
-Cloud stock is empty. Please wait for admin to upload new accounts.
+━━━━━━━━━━━━━━━━━━━━
+Stock is currently empty!
 
-Contact support if this persists.
+Please wait for admin to upload new accounts or contact support.
+━━━━━━━━━━━━━━━━━━━━
 """,
-                reply_markup=get_main_keyboard(),
-                parse_mode='Markdown'
-            )
-            return
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Sort by credits to mix high and low
+    all_available.sort(key=lambda x: x.get('credits', 0))
+    
+    # Select accounts - mix high and low credits
+    accounts = []
+    if len(all_available) <= daily_limit:
+        accounts = all_available
+    else:
+        # Take some from high, some from low, some from middle
+        high_credit = all_available[-len(all_available)//3:]  # Top 1/3
+        low_credit = all_available[:len(all_available)//3]    # Bottom 1/3
+        mid_credit = all_available[len(all_available)//3:-len(all_available)//3]  # Middle
         
-        # Distribute accounts to this base
-        for acc in undistributed:
-            await db.cloud_stock.update_one(
-                {"id": acc['id']},
-                {"$set": {
-                    "base_id": base_id,
-                    "distributed": True,
-                    "distribution_date": today
-                }}
-            )
+        # Randomly pick from each group
+        import random
+        random.shuffle(high_credit)
+        random.shuffle(low_credit)
+        random.shuffle(mid_credit)
         
-        accounts = undistributed[:daily_limit]
+        # Mix them up - prioritize variety
+        mixed = []
+        sources = [high_credit, mid_credit, low_credit]
+        idx = 0
+        while len(mixed) < daily_limit and any(sources):
+            source = sources[idx % 3]
+            if source:
+                mixed.append(source.pop())
+            idx += 1
+            # Remove empty sources
+            sources = [s for s in sources if s]
+        
+        accounts = mixed[:daily_limit]
     
     if not accounts:
         await query.message.reply_text(
@@ -3577,14 +3597,30 @@ Contact support if this persists.
         )
         return
     
+    # Mark accounts as sold
+    for acc in accounts:
+        await db.stock.update_one(
+            {"id": acc['id']},
+            {"$set": {
+                "sold": True,
+                "sold_to": telegram_id,
+                "sold_at": datetime.now(timezone.utc).isoformat(),
+                "sold_via": "membership"
+            }}
+        )
+    
     # Record claim
     await db.membership_claims.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
         "base_id": base_id,
         "accounts_count": len(accounts),
+        "account_ids": [acc['id'] for acc in accounts],
         "claimed_at": datetime.now(timezone.utc).isoformat()
     })
+    
+    # Calculate total credits given
+    total_credits = sum(acc.get('credits', 0) for acc in accounts)
     
     # Send success message
     success_text = f"""
@@ -3592,7 +3628,7 @@ Contact support if this persists.
 
 ━━━━━━━━━━━━━━━━━━━━
 📦 Accounts: *{len(accounts)}*
-🏷️ Base: *#{base_id}*
+💎 Total Credits: *{total_credits:,}*
 📅 Date: *{today}*
 ━━━━━━━━━━━━━━━━━━━━
 
@@ -3609,12 +3645,12 @@ Your cookie files are being sent...
         try:
             file_content = base64.b64decode(acc['file_content'])
             file_buffer = io.BytesIO(file_content)
-            file_buffer.name = acc.get('filename', 'account.txt')
+            file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Cookie')}.txt")
             
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
-                caption=f"🍪 {acc.get('plan', 'Cookie')} | {acc.get('credits', 0):,} credits"
+                caption=f"🍪 {acc.get('plan', 'Freepik')} | 💎 {acc.get('credits', 0):,} credits"
             )
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
