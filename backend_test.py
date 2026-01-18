@@ -114,11 +114,38 @@ class TelegramBotAPITester:
         )
 
     def test_admin_stock(self):
-        """Test admin stock endpoint"""
+        """Test admin stock endpoint with default sorting"""
         return self.run_test(
-            "Admin Stock",
+            "Admin Stock (Default Sort)",
             "GET",
             "admin/stock",
+            200
+        )
+
+    def test_admin_stock_price_high_sort(self):
+        """Test admin stock endpoint with price high to low sorting"""
+        return self.run_test(
+            "Admin Stock (Price High to Low)",
+            "GET",
+            "admin/stock?sort_by=price_high",
+            200
+        )
+
+    def test_admin_stock_price_low_sort(self):
+        """Test admin stock endpoint with price low to high sorting"""
+        return self.run_test(
+            "Admin Stock (Price Low to High)",
+            "GET",
+            "admin/stock?sort_by=price_low",
+            200
+        )
+
+    def test_admin_stock_credits_sort(self):
+        """Test admin stock endpoint with credits sorting"""
+        return self.run_test(
+            "Admin Stock (Credits High to Low)",
+            "GET",
+            "admin/stock?sort_by=credits_high",
             200
         )
 
