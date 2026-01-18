@@ -407,15 +407,8 @@ async def start_command(update: Update, context):
     existing_user = await db.users.find_one({"telegram_id": telegram_id})
     settings = await get_settings()
     
-    if not existing_user:
-        keyboard = [
-            [InlineKeyboardButton("🇧🇩 BDT (Bangladeshi Taka)", callback_data="currency_BDT")],
-            [InlineKeyboardButton("🇺🇸 USD (US Dollar)", callback_data="currency_USD")]
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-        
-        # Get custom welcome message or use default
-        welcome_msg = settings.get('welcome_message', f"""
+    # Get custom welcome message
+    welcome_msg = settings.get('welcome_message', f"""
 🎉 *Welcome to Premium AI Store!*
 
 Hello {user.first_name}! 
@@ -429,11 +422,20 @@ We offer premium AI tools cookies including:
 
 Please select your preferred currency to continue:
 """)
-        # Replace placeholder with user's name
-        welcome_msg = welcome_msg.replace("{name}", user.first_name or "User")
+    # Replace placeholder with user's name
+    welcome_msg = welcome_msg.replace("{name}", user.first_name or "User")
+    
+    if not existing_user:
+        keyboard = [
+            [InlineKeyboardButton("🇧🇩 BDT (Bangladeshi Taka)", callback_data="currency_BDT")],
+            [InlineKeyboardButton("🇺🇸 USD (US Dollar)", callback_data="currency_USD")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
         
         await update.message.reply_text(welcome_msg, reply_markup=reply_markup, parse_mode='Markdown')
     else:
+        # Show welcome message + main menu for existing users
+        await update.message.reply_text(welcome_msg, parse_mode='Markdown')
         await show_main_menu(update, context)
 
 async def show_main_menu(update, context, message=None):
