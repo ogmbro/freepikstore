@@ -10,13 +10,22 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import { 
   Upload, 
   Trash2, 
   Package, 
   FileText,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  ArrowUpDown,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -38,11 +47,12 @@ export default function Stock() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
+  const [sortBy, setSortBy] = useState("price_high");
   const fileInputRef = useRef(null);
 
   const fetchStock = async () => {
     try {
-      const response = await axios.get(`${API}/admin/stock`);
+      const response = await axios.get(`${API}/admin/stock?sort_by=${sortBy}`);
       setStock(response.data);
     } catch (error) {
       toast.error("Failed to fetch stock");
@@ -53,7 +63,7 @@ export default function Stock() {
 
   useEffect(() => {
     fetchStock();
-  }, []);
+  }, [sortBy]);
 
   const handleUpload = async (e) => {
     const files = e.target.files;
@@ -98,6 +108,10 @@ export default function Stock() {
 
   const availableStock = stock.filter(s => !s.sold);
   const soldStock = stock.filter(s => s.sold);
+  
+  // Calculate totals
+  const totalValueBDT = availableStock.reduce((sum, s) => sum + (s.price_bdt || 0), 0);
+  const totalValueUSD = availableStock.reduce((sum, s) => sum + (s.price_usd || 0), 0);
 
   return (
     <div className="space-y-8" data-testid="stock-page">
@@ -105,10 +119,23 @@ export default function Stock() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-mono font-bold text-zinc-100 tracking-tight">Stock Management</h1>
-          <p className="text-zinc-500 mt-1">Upload and manage cookie files</p>
+          <p className="text-zinc-500 mt-1">Upload and manage cookie files with pricing</p>
         </div>
         
         <div className="flex items-center gap-3">
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[180px] bg-zinc-900 border-zinc-800">
+              <ArrowUpDown className="w-4 h-4 mr-2" />
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent className="bg-zinc-900 border-zinc-800">
+              <SelectItem value="price_high">Price: High to Low</SelectItem>
+              <SelectItem value="price_low">Price: Low to High</SelectItem>
+              <SelectItem value="credits_high">Credits: High to Low</SelectItem>
+              <SelectItem value="credits_low">Credits: Low to High</SelectItem>
+            </SelectContent>
+          </Select>
+          
           <Button
             variant="outline"
             size="sm"
@@ -148,7 +175,7 @@ export default function Stock() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="bg-zinc-900/50 border-zinc-800">
           <CardContent className="p-6 flex items-center gap-4">
             <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
@@ -175,12 +202,24 @@ export default function Stock() {
         
         <Card className="bg-zinc-900/50 border-zinc-800">
           <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-              <Package className="w-5 h-5 text-indigo-400" />
+            <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+              <DollarSign className="w-5 h-5 text-green-400" />
             </div>
             <div>
-              <p className="text-zinc-500 text-sm">Total</p>
-              <p className="text-2xl font-mono font-bold text-zinc-100">{stock.length}</p>
+              <p className="text-zinc-500 text-sm">Total Value (BDT)</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">৳{totalValueBDT.toLocaleString()}</p>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
+              <DollarSign className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-sm">Total Value (USD)</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">${totalValueUSD.toLocaleString()}</p>
             </div>
           </CardContent>
         </Card>
@@ -197,7 +236,7 @@ export default function Stock() {
                 Upload files with the format: <code className="text-indigo-400 bg-zinc-800 px-2 py-0.5 rounded">[email@domain.com] Credits[123456] Plan[Premium+].txt</code>
               </p>
               <p className="text-sm text-zinc-500 mt-1">
-                The system will automatically parse email, credits, and plan type from the filename.
+                The system will automatically parse email, credits, plan type and calculate pricing.
               </p>
             </div>
           </div>
@@ -207,7 +246,7 @@ export default function Stock() {
       {/* Stock Table */}
       <Card className="bg-zinc-900/50 border-zinc-800">
         <CardHeader>
-          <CardTitle className="text-lg font-mono text-zinc-100">Stock Inventory</CardTitle>
+          <CardTitle className="text-lg font-mono text-zinc-100">Stock Inventory (Sorted by Price)</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -225,6 +264,8 @@ export default function Stock() {
                     <TableHead className="text-zinc-500">Email</TableHead>
                     <TableHead className="text-zinc-500">Plan</TableHead>
                     <TableHead className="text-zinc-500">Credits</TableHead>
+                    <TableHead className="text-zinc-500">Price (BDT)</TableHead>
+                    <TableHead className="text-zinc-500">Price (USD)</TableHead>
                     <TableHead className="text-zinc-500">Status</TableHead>
                     <TableHead className="text-zinc-500">Date</TableHead>
                     <TableHead className="text-zinc-500 text-right">Actions</TableHead>
@@ -241,6 +282,12 @@ export default function Stock() {
                       </TableCell>
                       <TableCell className="font-mono text-sm text-zinc-300">
                         {item.credits?.toLocaleString() || 0}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm text-emerald-400 font-bold">
+                        ৳{item.price_bdt?.toLocaleString() || 0}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm text-indigo-400 font-bold">
+                        ${item.price_usd?.toLocaleString() || 0}
                       </TableCell>
                       <TableCell>
                         <span className={`px-2 py-1 rounded text-xs ${

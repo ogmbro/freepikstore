@@ -12,7 +12,8 @@ import {
   Save,
   Lock,
   DollarSign,
-  CreditCard
+  CreditCard,
+  Store
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -22,6 +23,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export default function Settings() {
   const [settings, setSettings] = useState({
     exchange_rate: 120,
+    reseller_price_per_account: 150,
     payment_methods: []
   });
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,8 @@ export default function Settings() {
     try {
       await axios.put(`${API}/admin/settings`, {
         exchange_rate: settings.exchange_rate,
-        payment_methods: settings.payment_methods
+        payment_methods: settings.payment_methods,
+        reseller_price_per_account: settings.reseller_price_per_account
       });
       toast.success("Settings saved");
     } catch (error) {
@@ -169,7 +172,40 @@ export default function Settings() {
                 <span className="text-zinc-500">BDT</span>
               </div>
               <p className="text-xs text-zinc-500">
-                This rate is used to convert prices for users who selected USD
+                This rate is used to convert prices for users who selected USD.
+                Updating price in one currency will auto-sync to the other.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Reseller Settings */}
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardHeader>
+            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+              <Store className="w-5 h-5 text-emerald-400" />
+              Reseller Pricing
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-zinc-400">Price per Account (BDT)</Label>
+              <div className="flex items-center gap-2">
+                <span className="text-zinc-500">৳</span>
+                <Input
+                  type="number"
+                  value={settings.reseller_price_per_account || 150}
+                  onChange={(e) => setSettings(prev => ({
+                    ...prev,
+                    reseller_price_per_account: parseFloat(e.target.value) || 0
+                  }))}
+                  className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                  data-testid="reseller-price-input"
+                />
+                <span className="text-zinc-500">per account</span>
+              </div>
+              <p className="text-xs text-zinc-500">
+                This is the wholesale price for approved resellers.
               </p>
             </div>
           </CardContent>

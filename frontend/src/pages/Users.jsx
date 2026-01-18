@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Switch } from "../components/ui/switch";
 import {
   Table,
   TableBody,
@@ -22,7 +23,10 @@ import {
   Search,
   RefreshCw,
   Edit2,
-  Wallet
+  Wallet,
+  Store,
+  UserCheck,
+  UserX
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -73,12 +77,23 @@ export default function Users() {
     }
   };
 
+  const toggleResellerStatus = async (user) => {
+    try {
+      await axios.put(`${API}/admin/users/${user.telegram_id}/reseller?is_reseller=${!user.is_reseller}`);
+      toast.success(user.is_reseller ? "Reseller status revoked" : "User approved as reseller");
+      fetchUsers();
+    } catch (error) {
+      toast.error("Failed to update reseller status");
+    }
+  };
+
   const filteredUsers = users.filter(user => 
     user.telegram_id?.toLowerCase().includes(search.toLowerCase()) ||
     user.username?.toLowerCase().includes(search.toLowerCase())
   );
 
   const totalBalance = users.reduce((sum, user) => sum + (user.balance || 0), 0);
+  const totalResellers = users.filter(u => u.is_reseller).length;
 
   return (
     <div className="space-y-8" data-testid="users-page">
@@ -86,7 +101,7 @@ export default function Users() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-mono font-bold text-zinc-100 tracking-tight">Users</h1>
-          <p className="text-zinc-500 mt-1">Manage user accounts and balances</p>
+          <p className="text-zinc-500 mt-1">Manage user accounts, balances and reseller access</p>
         </div>
         
         <Button
@@ -129,11 +144,11 @@ export default function Users() {
         <Card className="bg-zinc-900/50 border-zinc-800">
           <CardContent className="p-6 flex items-center gap-4">
             <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <UsersIcon className="w-5 h-5 text-amber-400" />
+              <Store className="w-5 h-5 text-amber-400" />
             </div>
             <div>
-              <p className="text-zinc-500 text-sm">Active Today</p>
-              <p className="text-2xl font-mono font-bold text-zinc-100">-</p>
+              <p className="text-zinc-500 text-sm">Approved Resellers</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">{totalResellers}</p>
             </div>
           </CardContent>
         </Card>
@@ -174,6 +189,7 @@ export default function Users() {
                     <TableHead className="text-zinc-500">Balance</TableHead>
                     <TableHead className="text-zinc-500">Currency</TableHead>
                     <TableHead className="text-zinc-500">Purchases</TableHead>
+                    <TableHead className="text-zinc-500">Reseller</TableHead>
                     <TableHead className="text-zinc-500">Joined</TableHead>
                     <TableHead className="text-zinc-500 text-right">Actions</TableHead>
                   </TableRow>
@@ -193,6 +209,19 @@ export default function Users() {
                       </TableCell>
                       <TableCell className="font-mono text-sm text-zinc-300">
                         {user.total_purchases || 0}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={user.is_reseller || false}
+                            onCheckedChange={() => toggleResellerStatus(user)}
+                          />
+                          {user.is_reseller ? (
+                            <UserCheck className="w-4 h-4 text-emerald-400" />
+                          ) : (
+                            <UserX className="w-4 h-4 text-zinc-500" />
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="font-mono text-xs text-zinc-500">
                         {user.created_at?.slice(0, 10)}
