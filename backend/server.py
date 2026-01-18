@@ -1252,18 +1252,64 @@ async def show_reseller_panel(update, telegram_id, context):
     
     # Check if user is approved reseller
     if not user.get('is_reseller', False):
-        await update.message.reply_text(
-            """
-❌ *Access Denied*
+        # Check if already applied
+        existing_application = await db.reseller_applications.find_one({
+            "user_telegram_id": telegram_id,
+            "status": "pending"
+        })
+        
+        if existing_application:
+            await update.message.reply_text(
+                """
+⏳ *Application Pending*
 
-You are not an approved reseller.
+━━━━━━━━━━━━━━━━━━━━
+Your reseller application is under review.
 
-To become a reseller, please contact support.
-Resellers get special wholesale pricing!
+We will notify you once it's approved!
 
-Contact: @OGM010
+Thank you for your patience! 🙏
+━━━━━━━━━━━━━━━━━━━━
 """,
-            reply_markup=get_main_keyboard(),
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Show application option
+        keyboard = [
+            [InlineKeyboardButton("📝 Apply for Reseller", callback_data="reseller_apply")]
+        ]
+        
+        await update.message.reply_text(
+            f"""
+🏪 *Become a Reseller!*
+
+━━━━━━━━━━━━━━━━━━━━
+👋 Hello @{user.get('username', 'there')}!
+
+We're excited that you're interested in becoming a reseller! 🎉
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Reseller Benefits:*
+━━━━━━━━━━━━━━━━━━━━
+💰 Wholesale pricing
+📦 Bulk account purchases
+🎯 Priority support
+💵 Better profit margins
+
+━━━━━━━━━━━━━━━━━━━━
+📋 *Requirements:*
+━━━━━━━━━━━━━━━━━━━━
+• Active selling platform
+• Facebook Page/Group, Website, or other platform
+• Genuine business intent
+
+━━━━━━━━━━━━━━━━━━━━
+Ready to join our reseller team? 
+Click below to apply! 👇
+""",
+            reply_markup=InlineKeyboardMarkup(keyboard),
             parse_mode='Markdown'
         )
         return
