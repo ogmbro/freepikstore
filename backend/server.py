@@ -376,29 +376,40 @@ async def handle_text_message(update: Update, context):
         await start_command(update, context)
         return
     
-    # Handle deposit flow states
+    # Define menu buttons - these should always work even during deposit flow
+    menu_buttons = ["💎 Buy AI Credit", "📥 Download Cookies", "🏪 Reseller Panel", 
+                    "💰 Deposit", "👤 Profile", "📦 Stock Status", "🆘 Support"]
+    
+    # If user clicks a menu button, clear any ongoing flow and process it
+    if text in menu_buttons:
+        # Clear deposit flow state if user clicks any menu button
+        context.user_data.pop('deposit_step', None)
+        context.user_data.pop('deposit_data', None)
+        
+        if text == "💎 Buy AI Credit":
+            await show_custom_credit_menu(update, telegram_id, context)
+        elif text == "📥 Download Cookies":
+            await show_download_cookies_menu(update, telegram_id, context)
+        elif text == "🏪 Reseller Panel":
+            await show_reseller_panel(update, telegram_id, context)
+        elif text == "💰 Deposit":
+            await start_deposit_flow(update, telegram_id, context)
+        elif text == "👤 Profile":
+            await show_profile(update, telegram_id)
+        elif text == "📦 Stock Status":
+            await show_stock_status(update)
+        elif text == "🆘 Support":
+            await show_support_menu(update)
+        return
+    
+    # Handle deposit flow states (only if not a menu button)
     deposit_step = context.user_data.get('deposit_step')
     if deposit_step:
         await handle_deposit_text(update, context, text, telegram_id)
         return
     
-    # Handle keyboard buttons
-    if text == "💎 Buy AI Credit":
-        await show_custom_credit_menu(update, telegram_id, context)
-    elif text == "📥 Download Cookies":
-        await show_download_cookies_menu(update, telegram_id, context)
-    elif text == "🏪 Reseller Panel":
-        await show_reseller_panel(update, telegram_id, context)
-    elif text == "💰 Deposit":
-        await start_deposit_flow(update, telegram_id, context)
-    elif text == "👤 Profile":
-        await show_profile(update, telegram_id)
-    elif text == "📦 Stock Status":
-        await show_stock_status(update)
-    elif text == "🆘 Support":
-        await show_support_menu(update)
-    else:
-        await update.message.reply_text("Please use the menu buttons below.", reply_markup=get_main_keyboard())
+    # Unknown text - show menu
+    await update.message.reply_text("Please use the menu buttons below.", reply_markup=get_main_keyboard())
 
 async def handle_callback(update: Update, context):
     """Handle callback queries (inline buttons)"""
