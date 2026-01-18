@@ -359,11 +359,14 @@ async def admin_command(update: Update, context):
     pending_deposits = await db.deposits.count_documents({"status": "pending"})
     active_members = await db.memberships.count_documents({"is_active": True})
     
+    # Escape underscores in username for Markdown
+    admin_username_safe = (user.username or 'Admin').replace('_', '\\_')
+    
     text = f"""
 🔐 *ADMIN CONTROL PANEL*
 
 ━━━━━━━━━━━━━━━━━━━━
-👋 Welcome, @{user.username}!
+👋 Welcome, @{admin_username_safe}!
 ━━━━━━━━━━━━━━━━━━━━
 
 📊 *Quick Stats:*
