@@ -281,6 +281,7 @@ def main():
         tester.test_bot_status,
         tester.test_admin_products,
         tester.test_admin_settings,
+        tester.test_admin_settings_update,
         tester.test_admin_stock,
         tester.test_admin_stock_price_high_sort,
         tester.test_admin_stock_price_low_sort,
