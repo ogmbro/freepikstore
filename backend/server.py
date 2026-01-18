@@ -2521,10 +2521,10 @@ Your balance has been updated automatically.
             else:
                 await query.answer("✅ This payment was already processed!", show_alert=True)
         
-        elif invoice.status == "active":
+        elif invoice_status == "active":
             await query.answer("⏳ Payment not yet received. Please complete the payment.", show_alert=True)
         
-        elif invoice.status == "expired":
+        elif invoice_status == "expired":
             await db.crypto_invoices.update_one(
                 {"invoice_id": invoice_id},
                 {"$set": {"status": "expired"}}
@@ -2535,7 +2535,7 @@ Your balance has been updated automatically.
             )
         
         else:
-            await query.answer(f"Invoice status: {invoice.status}", show_alert=True)
+            await query.answer(f"Invoice status: {invoice_status}", show_alert=True)
             
     except Exception as e:
         logger.error(f"CryptoPay check error: {e}")
