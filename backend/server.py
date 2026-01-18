@@ -2822,6 +2822,9 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.terms_download is not None:
         update_dict["terms_download"] = settings_update.terms_download
     
+    if settings_update.deposit_agent_username is not None:
+        update_dict["deposit_agent_username"] = settings_update.deposit_agent_username
+    
     if settings_update.admin_password:
         update_dict["admin_password_hash"] = hash_password(settings_update.admin_password)
     
