@@ -2280,42 +2280,17 @@ Thank you! 🙏
     await query.message.reply_text(text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
 async def handle_photo(update: Update, context):
-    """Handle photo messages (screenshots)"""
+    """Handle photo messages (screenshots for deposit proof)"""
     deposit_step = context.user_data.get('deposit_step')
+    telegram_id = str(update.effective_user.id)
     
     if deposit_step == 'proof':
-        # Get the largest photo
-        photo = update.message.photo[-1]
-        file = await context.bot.get_file(photo.file_id)
-        
-        # Download and encode
-        async with httpx.AsyncClient() as client:
-            response = await client.get(file.file_path)
-            photo_bytes = response.content
-            photo_base64 = base64.b64encode(photo_bytes).decode()
-        
-        context.user_data['deposit_data']['screenshot'] = photo_base64
-        context.user_data['deposit_data']['transaction_id'] = "Screenshot provided"
-        
-        deposit_data = context.user_data.get('deposit_data', {})
-        telegram_id = str(update.effective_user.id)
-        user_data = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-        
-        confirm_text = f"""
-📋 *Confirm Deposit Details*
-
-Amount: *{deposit_data.get('amount', 0):.2f} {user_data['currency']}*
-Method: *{deposit_data.get('method', 'N/A')}*
-Proof: 📷 Screenshot attached
-
-Please confirm to submit your deposit request:
-"""
-        
-        keyboard = [
-            [InlineKeyboardButton("✅ Confirm", callback_data="confirm_deposit")],
-        ]
-        
-        await update.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+        await handle_deposit_photo(update, context, telegram_id)
+    else:
+        await update.message.reply_text(
+            "📷 Photo received but not expected at this time.\n\nUse the menu below.",
+            reply_markup=get_main_keyboard()
+        )
 
 # ============== API ROUTES ==============
 
