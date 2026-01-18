@@ -450,9 +450,10 @@ async def handle_text_message(update: Update, context):
     
     # If user clicks a menu button, clear any ongoing flow and process it
     if text in menu_buttons:
-        # Clear deposit flow state if user clicks any menu button
+        # Clear any ongoing flow states
         context.user_data.pop('deposit_step', None)
         context.user_data.pop('deposit_data', None)
+        context.user_data.pop('reseller_application', None)
         
         if text == "💎 Buy AI Credit":
             await show_custom_credit_menu(update, telegram_id, context)
