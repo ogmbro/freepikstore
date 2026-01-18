@@ -2534,10 +2534,33 @@ Your balance has been updated automatically.
                 except:
                     pass
             else:
-                await query.answer("✅ This payment was already processed!", show_alert=True)
+                await query.message.reply_text("✅ This payment was already processed!", reply_markup=get_main_keyboard())
         
         elif invoice_status == "active":
-            await query.answer("⏳ Payment not yet received. Please complete the payment.", show_alert=True)
+            # Get invoice details for better feedback
+            inv_record = await db.crypto_invoices.find_one({"invoice_id": invoice_id})
+            pay_url = inv_record.get('pay_url', '') if inv_record else ''
+            
+            keyboard = [
+                [InlineKeyboardButton("💳 Pay Now", url=pay_url)] if pay_url else [],
+                [InlineKeyboardButton("🔄 Check Again", callback_data="check_cryptopay_payment")],
+                [InlineKeyboardButton("❌ Cancel", callback_data="cancel_deposit")]
+            ]
+            keyboard = [k for k in keyboard if k]  # Remove empty lists
+            
+            await query.message.reply_text(
+                """
+⏳ *Payment Pending*
+
+━━━━━━━━━━━━━━━━━━━━
+Your payment has not been received yet.
+
+Please complete the payment first, then click "Check Again".
+━━━━━━━━━━━━━━━━━━━━
+""",
+                reply_markup=InlineKeyboardMarkup(keyboard),
+                parse_mode='Markdown'
+            )
         
         elif invoice_status == "expired":
             await db.crypto_invoices.update_one(
