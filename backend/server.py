@@ -3383,7 +3383,15 @@ async def handle_admin_text_input(update, context, text, telegram_id):
         
         elif action == 'give_membership':
             parts = text.split()
-            user_id, days = parts[0], int(parts[1])
+            if len(parts) < 2:
+                await update.message.reply_text("❌ Invalid format. Use: `user_id days amount repay_days`", parse_mode='Markdown')
+                return True
+            
+            user_id = parts[0]
+            days = int(parts[1])
+            duo_amount = float(parts[2]) if len(parts) > 2 else 0
+            repay_days = int(parts[3]) if len(parts) > 3 else 0
+            
             user = await db.users.find_one({"telegram_id": user_id}, {"_id": 0})
             if not user:
                 await update.message.reply_text("❌ User not found.")
@@ -3392,27 +3400,193 @@ async def handle_admin_text_input(update, context, text, telegram_id):
             existing = await get_user_membership(user_id)
             if existing:
                 new_end = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00')) + timedelta(days=days)
-                await db.memberships.update_one({"user_telegram_id": user_id, "is_active": True}, {"$set": {"end_date": new_end.isoformat()}})
+                await db.memberships.update_one(
+                    {"user_telegram_id": user_id, "is_active": True}, 
+                    {"$set": {
+                        "end_date": new_end.isoformat(),
+                        "duo_amount": duo_amount,
+                        "repay_days": repay_days,
+                        "repay_deadline": (datetime.now(timezone.utc) + timedelta(days=repay_days)).isoformat() if repay_days > 0 else None,
+                        "payment_status": "pending" if duo_amount > 0 else "paid",
+                        "on_hold": False
+                    }}
+                )
                 base_id = existing['base_id']
             else:
                 base_id = await assign_user_to_base(user_id)
+                repay_deadline = (datetime.now(timezone.utc) + timedelta(days=repay_days)).isoformat() if repay_days > 0 else None
+                
                 await db.memberships.insert_one({
-                    "id": generate_id(), "user_telegram_id": user_id, "username": user.get('username'),
-                    "base_id": base_id, "plan": f"{days} Days (Gift)",
+                    "id": generate_id(), 
+                    "user_telegram_id": user_id, 
+                    "username": user.get('username'),
+                    "base_id": base_id, 
+                    "plan": f"{days} Days",
                     "start_date": datetime.now(timezone.utc).isoformat(),
                     "end_date": (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(),
-                    "is_active": True, "created_at": datetime.now(timezone.utc).isoformat()
+                    "duo_amount": duo_amount,
+                    "repay_days": repay_days,
+                    "repay_deadline": repay_deadline,
+                    "payment_status": "pending" if duo_amount > 0 else "paid",
+                    "on_hold": False,
+                    "is_active": True, 
+                    "created_at": datetime.now(timezone.utc).isoformat()
                 })
             
-            await update.message.reply_text(f"✅ Gave *{days} days* to `{user_id}` (Base #{base_id})", parse_mode='Markdown')
+            await update.message.reply_text(
+                f"✅ Membership given!\n\n👤 `{user_id}`\n📅 {days} days\n💰 Due: ৳{duo_amount:.0f}\n⏰ Pay in: {repay_days} days\n🏷️ Base #{base_id}",
+                parse_mode='Markdown'
+            )
+            
+            # Send beautiful activation message and invoice to user
+            settings = await get_settings()
+            daily_limit = settings.get('daily_accounts_limit', 5)
+            
+            if duo_amount > 0:
+                # Duo plan - send invoice
+                repay_date = (datetime.now(timezone.utc) + timedelta(days=repay_days)).strftime('%d %B %Y')
+                
+                invoice_msg = f"""
+🎉 *MEMBERSHIP ACTIVATED!*
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Welcome to Premium Club!*
+━━━━━━━━━━━━━━━━━━━━
+
+🎫 *Your Membership Details:*
+━━━━━━━━━━━━━━━━━━━━
+📅 Duration: *{days} Days*
+🏷️ Base: *#{base_id}*
+📦 Daily Accounts: *{daily_limit}*
+━━━━━━━━━━━━━━━━━━━━
+
+💳 *PAYMENT INVOICE*
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount Due: *৳{duo_amount:.0f}*
+📅 Pay Before: *{repay_date}*
+⏰ Days to Pay: *{repay_days} days*
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ *Important:*
+Your membership will be put *ON HOLD* if payment is not received by the due date.
+
+💰 To pay, click "💰 Deposit" and deposit ৳{duo_amount:.0f}
+
+━━━━━━━━━━━━━━━━━━━━
+Enjoy your membership! 🚀
+Click "🎫 Membership" to collect daily accounts!
+"""
+            else:
+                # Free membership
+                invoice_msg = f"""
+🎉 *MEMBERSHIP ACTIVATED!*
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Welcome to Premium Club!*
+━━━━━━━━━━━━━━━━━━━━
+
+🎫 *Your Membership Details:*
+━━━━━━━━━━━━━━━━━━━━
+📅 Duration: *{days} Days*
+🏷️ Base: *#{base_id}*
+📦 Daily Accounts: *{daily_limit}*
+💳 Status: *✅ PAID*
+━━━━━━━━━━━━━━━━━━━━
+
+🎁 This is a complimentary membership!
+
+━━━━━━━━━━━━━━━━━━━━
+Enjoy your membership! 🚀
+Click "🎫 Membership" to collect daily accounts!
+"""
+            
             try:
-                await bot.send_message(int(user_id), f"🎁 You received *{days} days* FREE membership!", parse_mode='Markdown')
-            except: pass
+                await bot.send_message(int(user_id), invoice_msg, parse_mode='Markdown')
+            except Exception as e:
+                logger.error(f"Failed to send membership message: {e}")
         
         elif action == 'remove_membership':
             user_id = text.strip()
             result = await db.memberships.update_one({"user_telegram_id": user_id, "is_active": True}, {"$set": {"is_active": False}})
             await update.message.reply_text(f"✅ Removed membership from `{user_id}`" if result.modified_count else "❌ No membership found", parse_mode='Markdown')
+        
+        elif action == 'hold_membership':
+            user_id = text.strip()
+            membership = await db.memberships.find_one({"user_telegram_id": user_id, "is_active": True}, {"_id": 0})
+            
+            if not membership:
+                await update.message.reply_text("❌ No active membership found.", parse_mode='Markdown')
+                return True
+            
+            new_status = not membership.get('on_hold', False)
+            await db.memberships.update_one(
+                {"user_telegram_id": user_id, "is_active": True},
+                {"$set": {"on_hold": new_status}}
+            )
+            
+            status_text = "⏸️ ON HOLD" if new_status else "▶️ ACTIVE"
+            await update.message.reply_text(f"✅ Membership for `{user_id}` is now *{status_text}*", parse_mode='Markdown')
+            
+            # Notify user
+            try:
+                if new_status:
+                    msg = "⏸️ *Membership On Hold*\n\nYour membership has been put on hold due to pending payment.\n\nPlease complete your payment to continue."
+                else:
+                    msg = "▶️ *Membership Activated*\n\nYour membership is now active again!\n\nClick '🎫 Membership' to collect your daily accounts."
+                await bot.send_message(int(user_id), msg, parse_mode='Markdown')
+            except:
+                pass
+        
+        elif action == 'set_telegram_support':
+            username = text.strip().replace('@', '')
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"support_channels.telegram": {"enabled": True, "username": username}}},
+                upsert=True
+            )
+            await update.message.reply_text(f"✅ Telegram support set to *@{username}*", parse_mode='Markdown')
+        
+        elif action == 'set_whatsapp_support':
+            number = text.strip()
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"support_channels.whatsapp": {"enabled": True, "number": number}}},
+                upsert=True
+            )
+            await update.message.reply_text(f"✅ WhatsApp set to *{number}*", parse_mode='Markdown')
+        
+        elif action == 'set_facebook_support':
+            link = text.strip()
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"support_channels.facebook": {"enabled": True, "link": link}}},
+                upsert=True
+            )
+            await update.message.reply_text(f"✅ Facebook set to *{link}*", parse_mode='Markdown')
+        
+        elif action == 'add_payment_method':
+            if '|' not in text:
+                await update.message.reply_text("❌ Invalid format. Use: `name|number`", parse_mode='Markdown')
+                return True
+            
+            parts = text.split('|')
+            name = parts[0].strip()
+            number = parts[1].strip()
+            
+            settings = await get_settings()
+            methods = settings.get('payment_methods', [])
+            methods.append({
+                "name": name,
+                "number": number,
+                "active": True
+            })
+            
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"payment_methods": methods}},
+                upsert=True
+            )
+            await update.message.reply_text(f"✅ Added payment method:\n*{name}*\n`{number}`", parse_mode='Markdown')
         
         elif action == 'set_stock_price':
             # Get stock_id from context if set (from button click)
