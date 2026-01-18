@@ -509,7 +509,7 @@ If account is invalid or damaged within 18 hours, we will refund your balance.
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def show_custom_credit_menu(update, telegram_id):
-    """Show custom AI credit options from stock"""
+    """Show custom AI credit options from stock - credits >= 15000"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
         await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
@@ -523,15 +523,18 @@ async def show_custom_credit_menu(update, telegram_id):
             "price_per_100k_premium_plus": 350,
             "price_per_100k_pro": 350,
             "price_per_100k_team": 350,
-            "price_essential_monthly": 499
+            "price_per_100k_essential": 300
         }
     
-    # Get available stock sorted by credits (high to low)
-    stock_items = await db.stock.find({"sold": False}, {"_id": 0}).sort("credits", -1).to_list(100)
+    # Get available stock with credits >= 15000, sorted by credits (high to low)
+    stock_items = await db.stock.find({
+        "sold": False, 
+        "credits": {"$gte": 15000}
+    }, {"_id": 0}).sort("credits", -1).to_list(100)
     
     if not stock_items:
         await update.message.reply_text(
-            "❌ No stock available at the moment.\n\nPlease check back later!",
+            "❌ No AI Credit accounts available at the moment.\n\nPlease check back later!",
             reply_markup=get_main_keyboard()
         )
         return
@@ -542,6 +545,13 @@ async def show_custom_credit_menu(update, telegram_id):
 Your Balance: *{user['balance']:.2f} {user['currency']}*
 
 *Available Accounts (High to Low):*
+
+📋 *Plans & Pricing (per 100k credits):*
+• Premium: 300 tk | Essential: 300 tk
+• Premium+: 350 tk | Pro: 350 tk | Team: 350 tk
+
+━━━━━━━━━━━━━━━━━━━━
+*Stock Available:*
 
 """
     keyboard = []
@@ -573,6 +583,188 @@ If account gets damaged within 24 hours, we will replace it.
 """
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_download_cookies_menu(update, telegram_id):
+    """Show download cookies - credits < 15000, 100 download limit"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    settings = await get_settings()
+    download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    # Convert price if user uses USD
+    if user['currency'] == 'USD':
+        download_price = download_price_bdt / settings.get('exchange_rate', 120)
+    else:
+        download_price = download_price_bdt
+    
+    # Get available stock with credits < 15000, sorted by plan
+    stock_items = await db.stock.find({
+        "sold": False, 
+        "credits": {"$lt": 15000}
+    }, {"_id": 0}).to_list(100)
+    
+    if not stock_items:
+        await update.message.reply_text(
+            "❌ No Download Cookies available at the moment.\n\nPlease check back later!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Group by plan
+    plans = {}
+    for item in stock_items:
+        plan = item.get('plan', 'Unknown')
+        if plan not in plans:
+            plans[plan] = []
+        plans[plan].append(item)
+    
+    text = f"""
+📥 *Download Cookies*
+
+Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 *Price:* *{download_price:.2f} {user['currency']}* per account
+📦 *Download Limit:* 100 downloads per cookie
+🛡️ *Warranty:* 30 days replacement
+━━━━━━━━━━━━━━━━━━━━
+
+*Available by Plan:*
+
+"""
+    
+    keyboard = []
+    for plan, items in plans.items():
+        text += f"• {plan}: *{len(items)}* accounts available\n"
+        keyboard.append([InlineKeyboardButton(
+            f"📥 {plan} ({len(items)} available)",
+            callback_data=f"download_buy_{plan.replace(' ', '_').replace('+', 'plus')}"
+        )])
+    
+    text += f"""
+━━━━━━━━━━━━━━━━━━━━
+📋 *Terms for Download Cookies:*
+All accounts have 30 days replacement warranty.
+Each account has 100 stock download limit.
+If your account gets damaged within 30 days, we will refund it.
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def process_download_buy(query, telegram_id, data, context):
+    """Process download cookies purchase"""
+    plan_key = data.replace("download_buy_", "").replace("_", " ").replace("plus", "+")
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    # Convert price for user's currency
+    if user['currency'] == 'USD':
+        price = download_price_bdt / settings.get('exchange_rate', 120)
+    else:
+        price = download_price_bdt
+    
+    # Check balance
+    if user['balance'] < price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+Price: *{price:.2f} {user['currency']}*
+Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Find a random cookie from the plan with credits < 15000
+    stock_item = await db.stock.find_one({
+        "sold": False,
+        "credits": {"$lt": 15000},
+        "plan": {"$regex": plan_key, "$options": "i"}
+    }, {"_id": 0})
+    
+    if not stock_item:
+        await query.message.reply_text(
+            f"❌ No {plan_key} accounts available!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Process purchase
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$inc": {"balance": -price, "total_purchases": 1}}
+    )
+    
+    await db.stock.update_one(
+        {"id": stock_item['id']},
+        {
+            "$set": {
+                "sold": True,
+                "sold_to": telegram_id,
+                "sold_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    # Record purchase
+    await db.purchases.insert_one({
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "product_name": "Freepik Download",
+        "plan": stock_item['plan'],
+        "credits": stock_item['credits'],
+        "price": price,
+        "currency": user['currency'],
+        "purchase_type": "download_cookies",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Send cookie file
+    file_content = base64.b64decode(stock_item['file_content'])
+    
+    success_msg = f"""
+✅ *Purchase Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item['email']}`
+📋 Plan: *{stock_item['plan']}*
+📥 Download Limit: *100 downloads*
+💰 Price: *{price:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+📋 *Terms for Download Cookies:*
+All accounts have 30 days replacement warranty.
+If your account gets damaged within 30 days after purchase, we will refund it.
+
+Your cookie file is being sent...
+
+Thank you! For support: @OGM010 🙏
+"""
+    
+    await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    # Send file
+    import io
+    file_buffer = io.BytesIO(file_content)
+    file_buffer.name = stock_item['filename']
+    await context.bot.send_document(
+        chat_id=query.message.chat_id,
+        document=file_buffer,
+        caption=f"🍪 Your {stock_item['plan']} Cookie File\n📥 Download Limit: 100"
+    )
 
 async def show_reseller_panel(update, telegram_id, context):
     """Show reseller panel - only for approved resellers"""
