@@ -3170,6 +3170,100 @@ _(✏️ = custom price set)_
     
     await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def show_admin_support_menu(query, context):
+    """Show support info management menu"""
+    settings = await get_settings()
+    channels = settings.get('support_channels', {})
+    
+    tg = channels.get('telegram', {})
+    wa = channels.get('whatsapp', {})
+    fb = channels.get('facebook', {})
+    
+    keyboard = [
+        [InlineKeyboardButton("📱 Set Telegram", callback_data="admin_set_telegram")],
+        [InlineKeyboardButton("📞 Set WhatsApp", callback_data="admin_set_whatsapp")],
+        [InlineKeyboardButton("📘 Set Facebook", callback_data="admin_set_facebook")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    
+    text = f"""
+🆘 *Support Information*
+
+━━━━━━━━━━━━━━━━━━━━
+📱 *Telegram:* @{tg.get('username', 'Not set')}
+{'✅ Enabled' if tg.get('enabled') else '❌ Disabled'}
+
+📞 *WhatsApp:* {wa.get('number', 'Not set')}
+{'✅ Enabled' if wa.get('enabled') else '❌ Disabled'}
+
+📘 *Facebook:* {fb.get('link', 'Not set')[:30]}
+{'✅ Enabled' if fb.get('enabled') else '❌ Disabled'}
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_admin_payment_menu(query, context):
+    """Show payment methods management menu"""
+    settings = await get_settings()
+    methods = settings.get('payment_methods', [])
+    
+    keyboard = [
+        [InlineKeyboardButton("➕ Add Payment Method", callback_data="admin_add_payment")],
+        [InlineKeyboardButton("📋 View & Remove", callback_data="admin_list_payments")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
+    ]
+    
+    text = f"""
+💳 *Payment Methods*
+
+━━━━━━━━━━━━━━━━━━━━
+Total: *{len(methods)}* methods
+━━━━━━━━━━━━━━━━━━━━
+
+"""
+    for i, m in enumerate(methods[:5]):
+        status = "✅" if m.get('active', True) else "❌"
+        text += f"{status} {m.get('name', 'N/A')}\n"
+    
+    if len(methods) > 5:
+        text += f"\n_...and {len(methods) - 5} more_"
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def list_payment_methods(query):
+    """List all payment methods with remove buttons"""
+    settings = await get_settings()
+    methods = settings.get('payment_methods', [])
+    
+    keyboard = []
+    for i, m in enumerate(methods):
+        name = m.get('name', 'N/A')[:15]
+        keyboard.append([
+            InlineKeyboardButton(f"❌ {name}", callback_data=f"admin_remove_payment_{i}")
+        ])
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="admin_payment")])
+    
+    text = "💳 *Payment Methods*\n\nTap to remove:"
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def remove_payment_method(query, index):
+    """Remove a payment method by index"""
+    settings = await get_settings()
+    methods = settings.get('payment_methods', [])
+    
+    if 0 <= index < len(methods):
+        removed = methods.pop(index)
+        await db.settings.update_one(
+            {"type": "global"},
+            {"$set": {"payment_methods": methods}}
+        )
+        await query.answer(f"✅ Removed {removed.get('name')}", show_alert=True)
+        await list_payment_methods(query)
+    else:
+        await query.answer("❌ Method not found", show_alert=True)
+
 async def show_admin_settings_menu(query, context):
     settings = await get_settings()
     keyboard = [
