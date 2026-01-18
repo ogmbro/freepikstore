@@ -1186,28 +1186,139 @@ Total Available: *{stock_count} accounts*
     await update.message.reply_text(text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
 async def show_support_menu(update):
-    """Show support options"""
+    """Show support options with configurable channels"""
+    settings = await get_settings()
+    support_channels = settings.get('support_channels', {
+        "telegram": {"enabled": True, "username": "@OGM010"},
+        "whatsapp": {"enabled": True, "number": "+880XXXXXXXXXX"},
+        "facebook": {"enabled": False, "link": "https://facebook.com/"}
+    })
+    
     keyboard = [
-        [InlineKeyboardButton("❌ Invalid Account", callback_data="support_invalid")],
-        [InlineKeyboardButton("💎 No AI Credits", callback_data="support_no_credits")],
-        [InlineKeyboardButton("📱 Max Device Reached", callback_data="support_max_device")],
-        [InlineKeyboardButton("❓ Something Else", callback_data="support_other")],
+        [InlineKeyboardButton("📱 Telegram", callback_data="support_channel_telegram")],
+        [InlineKeyboardButton("💬 WhatsApp", callback_data="support_channel_whatsapp")],
+        [InlineKeyboardButton("📘 Facebook", callback_data="support_channel_facebook")],
     ]
     
     text = """
 🆘 *Support Center*
 
-Please select your issue type:
+━━━━━━━━━━━━━━━━━━━━
+Need help? We're here for you!
 
-Our team will respond within 24 hours.
+Our dedicated support team is ready to assist you with any questions or issues.
 
-Contact: @OGM010
+*Available Support Channels:*
+━━━━━━━━━━━━━━━━━━━━
+
+Please select your preferred contact method:
 """
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def handle_support_channel(query, data):
+    """Handle support channel selection"""
+    channel = data.replace("support_channel_", "")
+    settings = await get_settings()
+    support_channels = settings.get('support_channels', {})
+    
+    channel_info = support_channels.get(channel, {})
+    is_enabled = channel_info.get('enabled', False)
+    
+    # Get active channels for alternative suggestion
+    active_channels = []
+    if support_channels.get('telegram', {}).get('enabled'):
+        active_channels.append("Telegram")
+    if support_channels.get('whatsapp', {}).get('enabled'):
+        active_channels.append("WhatsApp")
+    if support_channels.get('facebook', {}).get('enabled'):
+        active_channels.append("Facebook")
+    
+    if not is_enabled:
+        # Channel is disabled
+        alt_text = " or ".join(active_channels) if active_channels else "our available channels"
+        text = f"""
+⚠️ *Support Channel Unavailable*
+
+━━━━━━━━━━━━━━━━━━━━
+Dear valued customer,
+
+{channel.title()} support is currently not available.
+
+Please contact us through:
+*{alt_text}*
+
+We apologize for any inconvenience and appreciate your understanding! 🙏
+━━━━━━━━━━━━━━━━━━━━
+"""
+        keyboard = [[InlineKeyboardButton("⬅️ Back to Support", callback_data="back_support")]]
+        await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+        return
+    
+    # Channel is enabled - show contact info
+    if channel == "telegram":
+        username = channel_info.get('username', '@OGM010')
+        text = f"""
+📱 *Telegram Support*
+
+━━━━━━━━━━━━━━━━━━━━
+Contact our support team on Telegram:
+
+👤 *Username:* {username}
+
+Simply click the link below or search for the username in Telegram:
+
+🔗 https://t.me/{username.replace('@', '')}
+
+━━━━━━━━━━━━━━━━━━━━
+*Response Time:* Usually within 1-2 hours
+
+We're happy to help! 💙
+"""
+    elif channel == "whatsapp":
+        number = channel_info.get('number', '+880XXXXXXXXXX')
+        # Clean number for WhatsApp link
+        clean_number = number.replace('+', '').replace(' ', '').replace('-', '')
+        text = f"""
+💬 *WhatsApp Support*
+
+━━━━━━━━━━━━━━━━━━━━
+Contact our support team on WhatsApp:
+
+📞 *Number:* {number}
+
+Click the link below to start chatting:
+
+🔗 https://wa.me/{clean_number}
+
+━━━━━━━━━━━━━━━━━━━━
+*Response Time:* Usually within 30 minutes
+
+We're here to help! 💚
+"""
+    elif channel == "facebook":
+        link = channel_info.get('link', 'https://facebook.com/')
+        text = f"""
+📘 *Facebook Support*
+
+━━━━━━━━━━━━━━━━━━━━
+Contact our support team on Facebook:
+
+🔗 *Page:* {link}
+
+Click the link above to message us on Facebook Messenger.
+
+━━━━━━━━━━━━━━━━━━━━
+*Response Time:* Usually within 2-4 hours
+
+Looking forward to helping you! 💙
+"""
+    
+    keyboard = [[InlineKeyboardButton("⬅️ Back to Support", callback_data="back_support")]]
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def handle_support_option(query, telegram_id, data):
-    """Handle support option selection"""
+    """Handle support option selection - legacy function kept for compatibility"""
     issue_type = data.replace("support_", "")
     
     issue_labels = {
