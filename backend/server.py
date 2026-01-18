@@ -1087,19 +1087,6 @@ How many accounts do you want?
 """
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
-            InlineKeyboardButton("🔟", callback_data="reseller_buy_10"),
-        ]
-    ]
-    
-    text += f"""
-━━━━━━━━━━━━━━━━━━━━
-📋 *Reseller Terms:*
-Wholesale accounts have AI Credits (Min 18k - Max 20000k).
-If account is invalid or damaged within 18 hours, we will refund your balance.
-━━━━━━━━━━━━━━━━━━━━
-"""
-    
-    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def process_reseller_buy(query, telegram_id, data, context):
     """Process reseller bulk purchase"""
