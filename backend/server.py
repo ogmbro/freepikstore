@@ -1652,14 +1652,6 @@ async def handle_deposit_text(update, context, text, telegram_id):
             payment_methods = settings.get('payment_methods', [])
             active_methods = [pm for pm in payment_methods if pm.get('active', True)]
             
-            if not active_methods:
-                await update.message.reply_text(
-                    "❌ No payment methods available. Please contact support.",
-                    reply_markup=get_main_keyboard()
-                )
-                context.user_data.pop('deposit_step', None)
-                return
-            
             keyboard = []
             for pm in active_methods:
                 # Add emoji based on payment type
@@ -1678,6 +1670,14 @@ async def handle_deposit_text(update, context, text, telegram_id):
                 keyboard.append([InlineKeyboardButton(
                     f"{emoji} {name}",
                     callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
+                )])
+            
+            # Add "Deposit via Agent" option
+            agent_username = settings.get('deposit_agent_username', 'OGM010')
+            if agent_username:
+                keyboard.append([InlineKeyboardButton(
+                    "👤 Deposit via Agent",
+                    callback_data="deposit_via_agent"
                 )])
             
             user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
