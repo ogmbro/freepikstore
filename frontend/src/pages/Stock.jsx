@@ -150,7 +150,7 @@ export default function Stock() {
             <Input
               type="file"
               multiple
-              accept=".txt,.json"
+              accept=".txt,.json,.zip"
               onChange={handleUpload}
               ref={fileInputRef}
               className="hidden"
