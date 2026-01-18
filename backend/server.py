@@ -2458,15 +2458,17 @@ async def check_cryptopay_payment(query, telegram_id, context):
     
     try:
         # Get invoices from CryptoPay
-        invoices = crypto_pay.get_invoices(invoice_ids=[invoice_id])
+        invoices_response = crypto_pay.getInvoices(params={"invoice_ids": str(invoice_id)})
+        invoices = invoices_response.get('items', []) if isinstance(invoices_response, dict) else invoices_response
         
         if not invoices:
             await query.answer("⏳ Payment not found. Please complete the payment first.", show_alert=True)
             return
         
-        invoice = invoices[0]
+        invoice = invoices[0] if isinstance(invoices, list) else invoices
+        invoice_status = invoice.get('status') if isinstance(invoice, dict) else invoice.status
         
-        if invoice.status == "paid":
+        if invoice_status == "paid":
             # Get invoice record
             invoice_record = await db.crypto_invoices.find_one({"invoice_id": invoice_id})
             
