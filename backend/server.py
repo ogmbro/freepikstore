@@ -1423,7 +1423,7 @@ async def show_buy_confirmation(query, telegram_id, data, context):
     if not product:
         product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
     
-    price = calculate_price(stock_item['credits'], stock_item['plan'], product)
+    price = get_item_price(stock_item, product)
     
     if user['currency'] == 'USD':
         price = price / settings.get('exchange_rate', 120)
