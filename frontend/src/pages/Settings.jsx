@@ -71,6 +71,7 @@ export default function Settings() {
         exchange_rate: settings.exchange_rate,
         payment_methods: settings.payment_methods,
         reseller_price_per_account: settings.reseller_price_per_account,
+        download_cookies_price: settings.download_cookies_price,
         support_channels: settings.support_channels,
         welcome_message: settings.welcome_message,
         terms_reseller: settings.terms_reseller,
