@@ -1984,30 +1984,89 @@ async def upload_stock(
     files: List[UploadFile] = File(...),
     product_id: str = Form(default="freepik")
 ):
+    import zipfile
+    import io
+    
     uploaded = []
+    errors = []
+    
     for file in files:
         content = await file.read()
         filename = file.filename
         
-        # Parse filename
-        parsed = parse_filename(filename)
-        
-        stock_item = {
-            "id": generate_id(),
-            "product_id": product_id,
-            "filename": filename,
-            "email": parsed["email"],
-            "credits": parsed["credits"],
-            "plan": parsed["plan"],
-            "file_content": base64.b64encode(content).decode(),
-            "sold": False,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        
-        await db.stock.insert_one(stock_item)
-        uploaded.append({"filename": filename, "credits": parsed["credits"], "plan": parsed["plan"]})
+        # Handle ZIP files
+        if filename.lower().endswith('.zip'):
+            try:
+                zip_buffer = io.BytesIO(content)
+                with zipfile.ZipFile(zip_buffer, 'r') as zip_file:
+                    for zip_info in zip_file.infolist():
+                        # Skip directories and hidden files
+                        if zip_info.is_dir() or zip_info.filename.startswith('__') or zip_info.filename.startswith('.'):
+                            continue
+                        
+                        inner_filename = zip_info.filename
+                        # Get just the filename without path
+                        if '/' in inner_filename:
+                            inner_filename = inner_filename.split('/')[-1]
+                        
+                        # Skip non-txt files
+                        if not inner_filename.lower().endswith('.txt'):
+                            continue
+                        
+                        try:
+                            inner_content = zip_file.read(zip_info.filename)
+                            parsed = parse_filename(inner_filename)
+                            
+                            stock_item = {
+                                "id": generate_id(),
+                                "product_id": product_id,
+                                "filename": inner_filename,
+                                "email": parsed["email"],
+                                "credits": parsed["credits"],
+                                "plan": parsed["plan"],
+                                "file_content": base64.b64encode(inner_content).decode(),
+                                "sold": False,
+                                "download_count": 0,
+                                "created_at": datetime.now(timezone.utc).isoformat()
+                            }
+                            
+                            await db.stock.insert_one(stock_item)
+                            uploaded.append({
+                                "filename": inner_filename, 
+                                "credits": parsed["credits"], 
+                                "plan": parsed["plan"],
+                                "source": filename
+                            })
+                        except Exception as e:
+                            errors.append({"filename": inner_filename, "error": str(e)})
+            except zipfile.BadZipFile:
+                errors.append({"filename": filename, "error": "Invalid ZIP file"})
+        else:
+            # Handle regular files
+            parsed = parse_filename(filename)
+            
+            stock_item = {
+                "id": generate_id(),
+                "product_id": product_id,
+                "filename": filename,
+                "email": parsed["email"],
+                "credits": parsed["credits"],
+                "plan": parsed["plan"],
+                "file_content": base64.b64encode(content).decode(),
+                "sold": False,
+                "download_count": 0,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.stock.insert_one(stock_item)
+            uploaded.append({"filename": filename, "credits": parsed["credits"], "plan": parsed["plan"]})
     
-    return {"success": True, "uploaded": len(uploaded), "items": uploaded}
+    return {
+        "success": True, 
+        "uploaded": len(uploaded), 
+        "items": uploaded,
+        "errors": errors if errors else None
+    }
 
 @api_router.delete("/admin/stock/{stock_id}")
 async def delete_stock(stock_id: str):
