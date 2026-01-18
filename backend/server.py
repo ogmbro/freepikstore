@@ -297,7 +297,7 @@ async def convert_currency(amount: float, from_currency: str, to_currency: str) 
 def get_main_keyboard():
     """Get main menu keyboard buttons"""
     keyboard = [
-        [KeyboardButton("💎 Custom AI Credit"), KeyboardButton("📥 Download Cookies")],
+        [KeyboardButton("💎 Buy AI Credit"), KeyboardButton("📥 Download Cookies")],
         [KeyboardButton("🏪 Reseller Panel"), KeyboardButton("💰 Deposit")],
         [KeyboardButton("👤 Profile"), KeyboardButton("📦 Stock Status")],
         [KeyboardButton("🆘 Support")]
