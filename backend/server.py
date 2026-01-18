@@ -181,17 +181,22 @@ def parse_filename(filename: str) -> dict:
     return result
 
 def calculate_price(credits: int, plan: str, pricing: dict) -> float:
-    """Calculate price based on credits and plan"""
+    """Calculate price based on credits and plan
+    Pricing: Premium & Essential = 300tk per 100k
+             Premium+, Pro, Team = 350tk per 100k
+    """
     plan_lower = plan.lower().replace("+", "_plus").replace(" ", "_")
     
     if "premium_plus" in plan_lower or "premium+" in plan.lower():
         rate = pricing.get("price_per_100k_premium_plus", 350)
+    elif "pro" in plan_lower:
+        rate = pricing.get("price_per_100k_pro", 350)  # Same as Premium+
+    elif "team" in plan_lower:
+        rate = pricing.get("price_per_100k_team", 350)  # Same as Premium+
+    elif "essential" in plan_lower:
+        rate = pricing.get("price_per_100k_essential", 300)  # Same as Premium
     elif "premium" in plan_lower:
         rate = pricing.get("price_per_100k_premium", 300)
-    elif "pro" in plan_lower:
-        rate = pricing.get("price_per_100k_pro", 350)
-    elif "team" in plan_lower:
-        rate = pricing.get("price_per_100k_team", 350)
     else:
         rate = pricing.get("price_per_100k_premium", 300)
     
