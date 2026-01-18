@@ -80,7 +80,17 @@ export default function Stock() {
       const response = await axios.post(`${API}/admin/stock/upload`, formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
-      toast.success(`Uploaded ${response.data.uploaded} files`);
+      
+      const { uploaded, errors } = response.data;
+      
+      if (uploaded > 0) {
+        toast.success(`✅ Successfully uploaded ${uploaded} cookie file${uploaded > 1 ? 's' : ''}`);
+      }
+      
+      if (errors && errors.length > 0) {
+        toast.error(`⚠️ ${errors.length} file${errors.length > 1 ? 's' : ''} failed to upload`);
+      }
+      
       fetchStock();
     } catch (error) {
       toast.error("Failed to upload files");
