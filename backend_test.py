@@ -135,6 +135,13 @@ class TelegramBotAPITester:
                 print(f"   ✅ AI Credit terms configured")
             if 'terms_download' in response_data:
                 print(f"   ✅ Download terms configured")
+            
+            # NEW: Check for download_cookies_price (should be 599tk)
+            download_cookies_price = response_data.get('download_cookies_price')
+            if download_cookies_price == 599:
+                print(f"   ✅ Download cookies price correctly set to 599tk")
+            else:
+                print(f"   ❌ Download cookies price is {download_cookies_price}, expected 599")
         
         return success, response_data
 
