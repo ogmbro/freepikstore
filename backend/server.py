@@ -662,6 +662,13 @@ Please select your preferred contact method:
             reply_markup=get_main_keyboard()
         )
     
+    elif data == "back_to_menu":
+        await query.message.reply_text(
+            "🏠 *Main Menu*\n\nUse the buttons below to navigate:",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+    
     elif data == "ignore":
         pass  # Do nothing for page indicator button
     
