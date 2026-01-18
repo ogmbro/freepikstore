@@ -3965,7 +3965,8 @@ Click "🎫 Membership" to collect daily accounts!
                 {"$set": {"support_channels.telegram": {"enabled": True, "username": username}}},
                 upsert=True
             )
-            await update.message.reply_text(f"✅ Telegram support set to *@{username}*", parse_mode='Markdown')
+            username_safe = username.replace('_', '\\_')
+            await update.message.reply_text(f"✅ Telegram support set to *@{username_safe}*", parse_mode='Markdown')
         
         elif action == 'set_whatsapp_support':
             number = text.strip()
