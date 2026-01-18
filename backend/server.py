@@ -2298,6 +2298,241 @@ _"{message_text}"_
     
     await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+
+async def handle_cryptopay_deposit(query, telegram_id, context):
+    """Handle CryptoPay deposit - Show crypto options"""
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount = deposit_data.get('amount', 0)
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    settings = await get_settings()
+    
+    # Convert to USD if BDT
+    if user['currency'] == 'BDT':
+        amount_usd = amount / settings.get('exchange_rate', 120)
+    else:
+        amount_usd = amount
+    
+    # Store USD amount for invoice
+    context.user_data['deposit_data']['amount_usd'] = amount_usd
+    
+    text = f"""
+⚡ *CryptoPay - Auto Payment*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{amount:.2f} {user['currency']}*
+💵 ≈ *${amount_usd:.2f} USD*
+━━━━━━━━━━━━━━━━━━━━
+
+Select your preferred cryptocurrency:
+
+✅ *Benefits:*
+• Instant auto-confirmation
+• No manual verification needed
+• Balance updates immediately
+
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    keyboard = [
+        [InlineKeyboardButton("💵 USDT", callback_data="cryptopay_asset_USDT")],
+        [InlineKeyboardButton("💎 TON", callback_data="cryptopay_asset_TON")],
+        [InlineKeyboardButton("₿ BTC", callback_data="cryptopay_asset_BTC")],
+        [InlineKeyboardButton("⟠ ETH", callback_data="cryptopay_asset_ETH")],
+        [InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")]
+    ]
+    
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def create_cryptopay_invoice(query, telegram_id, data, context):
+    """Create CryptoPay invoice"""
+    if not crypto_pay:
+        await query.message.reply_text("❌ CryptoPay is not configured.", reply_markup=get_main_keyboard())
+        return
+    
+    asset = data.replace("cryptopay_asset_", "")
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount_usd = deposit_data.get('amount_usd', 0)
+    original_amount = deposit_data.get('amount', 0)
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    
+    if amount_usd < 1:
+        await query.message.reply_text("❌ Minimum deposit is $1 USD", reply_markup=get_main_keyboard())
+        return
+    
+    try:
+        # Create invoice
+        invoice = crypto_pay.create_invoice(
+            asset=asset,
+            amount=str(round(amount_usd, 2)),
+            description=f"Deposit for @{user.get('username', telegram_id)}",
+            payload=f"{telegram_id}|{original_amount}|{user['currency']}",
+            paid_btn_name="callback",
+            paid_btn_url=f"https://t.me/{(await bot.get_me()).username}"
+        )
+        
+        # Save invoice to database
+        invoice_record = {
+            "invoice_id": invoice.invoice_id,
+            "user_telegram_id": telegram_id,
+            "amount": original_amount,
+            "amount_usd": amount_usd,
+            "currency": user['currency'],
+            "asset": asset,
+            "status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "pay_url": invoice.pay_url
+        }
+        await db.crypto_invoices.insert_one(invoice_record)
+        
+        # Store invoice ID for checking
+        context.user_data['cryptopay_invoice_id'] = invoice.invoice_id
+        
+        text = f"""
+⚡ *CryptoPay Invoice Created*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *${amount_usd:.2f} {asset}*
+🆔 Invoice ID: `{invoice.invoice_id}`
+━━━━━━━━━━━━━━━━━━━━
+
+📱 *How to pay:*
+1️⃣ Click "Pay Now" button below
+2️⃣ Complete payment in @CryptoBot
+3️⃣ Come back and click "✅ Check Payment"
+4️⃣ Your balance will be updated instantly!
+
+⏳ Invoice expires in 1 hour
+━━━━━━━━━━━━━━━━━━━━
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("💳 Pay Now", url=invoice.pay_url)],
+            [InlineKeyboardButton("✅ Check Payment", callback_data="check_cryptopay_payment")],
+            [InlineKeyboardButton("❌ Cancel", callback_data="cancel_deposit")]
+        ]
+        
+        # Clear deposit flow state
+        context.user_data.pop('deposit_step', None)
+        context.user_data.pop('deposit_data', None)
+        
+        await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+        
+    except Exception as e:
+        logger.error(f"CryptoPay error: {e}")
+        await query.message.reply_text(
+            f"❌ Error creating invoice: {str(e)}\n\nPlease try again or use another payment method.",
+            reply_markup=get_main_keyboard()
+        )
+
+
+async def check_cryptopay_payment(query, telegram_id, context):
+    """Check if CryptoPay payment is completed"""
+    if not crypto_pay:
+        await query.message.reply_text("❌ CryptoPay is not configured.", reply_markup=get_main_keyboard())
+        return
+    
+    invoice_id = context.user_data.get('cryptopay_invoice_id')
+    
+    if not invoice_id:
+        # Try to find pending invoice from DB
+        pending_invoice = await db.crypto_invoices.find_one({
+            "user_telegram_id": telegram_id,
+            "status": "pending"
+        }, sort=[("created_at", -1)])
+        
+        if pending_invoice:
+            invoice_id = pending_invoice.get('invoice_id')
+        else:
+            await query.message.reply_text("❌ No pending invoice found.", reply_markup=get_main_keyboard())
+            return
+    
+    try:
+        # Get invoices from CryptoPay
+        invoices = crypto_pay.get_invoices(invoice_ids=[invoice_id])
+        
+        if not invoices:
+            await query.answer("⏳ Payment not found. Please complete the payment first.", show_alert=True)
+            return
+        
+        invoice = invoices[0]
+        
+        if invoice.status == "paid":
+            # Get invoice record
+            invoice_record = await db.crypto_invoices.find_one({"invoice_id": invoice_id})
+            
+            if invoice_record and invoice_record.get('status') != 'completed':
+                # Update invoice status
+                await db.crypto_invoices.update_one(
+                    {"invoice_id": invoice_id},
+                    {"$set": {"status": "completed", "paid_at": datetime.now(timezone.utc).isoformat()}}
+                )
+                
+                # Add balance to user
+                amount = invoice_record.get('amount', 0)
+                currency = invoice_record.get('currency', 'BDT')
+                
+                await db.users.update_one(
+                    {"telegram_id": telegram_id},
+                    {"$inc": {"balance": amount}}
+                )
+                
+                # Clear context
+                context.user_data.pop('cryptopay_invoice_id', None)
+                
+                await query.message.reply_text(
+                    f"""
+✅ *Payment Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 *+{amount:.2f} {currency}* added to your balance!
+━━━━━━━━━━━━━━━━━━━━
+
+Thank you for your deposit! 🎉
+
+Your balance has been updated automatically.
+""",
+                    reply_markup=get_main_keyboard(),
+                    parse_mode='Markdown'
+                )
+                
+                # Notify admin
+                try:
+                    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+                    username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+                    await bot.send_message(
+                        chat_id=int(ADMIN_TELEGRAM_ID),
+                        text=f"💰 *CryptoPay Deposit Completed*\n\n👤 @{username_safe}\n💵 +{amount:.2f} {currency}\n🪙 {invoice_record.get('asset', 'N/A')}\n\n✅ Auto-approved",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
+            else:
+                await query.answer("✅ This payment was already processed!", show_alert=True)
+        
+        elif invoice.status == "active":
+            await query.answer("⏳ Payment not yet received. Please complete the payment.", show_alert=True)
+        
+        elif invoice.status == "expired":
+            await db.crypto_invoices.update_one(
+                {"invoice_id": invoice_id},
+                {"$set": {"status": "expired"}}
+            )
+            await query.message.reply_text(
+                "❌ Invoice expired. Please create a new deposit request.",
+                reply_markup=get_main_keyboard()
+            )
+        
+        else:
+            await query.answer(f"Invoice status: {invoice.status}", show_alert=True)
+            
+    except Exception as e:
+        logger.error(f"CryptoPay check error: {e}")
+        await query.answer("❌ Error checking payment. Please try again.", show_alert=True)
+
+
 async def handle_deposit_method(query, telegram_id, data, context):
     """Handle deposit method selection - Show invoice"""
     method = data.replace("deposit_method_", "")
