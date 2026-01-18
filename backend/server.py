@@ -3385,6 +3385,10 @@ async def handle_admin_callback(query, telegram_id, data, context):
         context.user_data['admin_action'] = 'set_facebook_support'
         await query.message.reply_text("📘 *Set Facebook*\n\nEnter Facebook page/profile link:", parse_mode='Markdown')
     
+    elif data == "admin_set_deposit_agent":
+        context.user_data['admin_action'] = 'set_deposit_agent'
+        await query.message.reply_text("💰 *Set Deposit Agent*\n\nEnter the Telegram username (without @) for deposit payments:\n\n_Users will be redirected to this agent for deposits._", parse_mode='Markdown')
+    
     elif data == "admin_add_payment":
         context.user_data['admin_action'] = 'add_payment_method'
         await query.message.reply_text("💳 *Add Payment Method*\n\nFormat: `name|number`\n\nExample: `bKash Personal|01712345678`", parse_mode='Markdown')
