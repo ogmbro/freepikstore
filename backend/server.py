@@ -281,6 +281,7 @@ Please select your preferred currency to get started:""",
 • Keep your cookie file secure and don't share
 • Contact support immediately if you face any issues
 ━━━━━━━━━━━━━━━━━━━━""",
+            "deposit_agent_username": "OGM010",
             "admin_password_hash": hash_password("admin123")
         }
         await db.settings.insert_one(default_settings)
