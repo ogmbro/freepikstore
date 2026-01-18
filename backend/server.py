@@ -5179,6 +5179,20 @@ async def get_bot_status():
     except Exception as e:
         return {"running": False, "error": str(e)}
 
+# Restart bot with new token
+@api_router.post("/bot/restart")
+async def restart_bot_endpoint():
+    """Restart the bot - triggers a full server restart to apply new token"""
+    import subprocess
+    try:
+        # Trigger supervisor restart in background
+        subprocess.Popen(['sudo', 'supervisorctl', 'restart', 'backend'], 
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"success": True, "message": "Bot is restarting..."}
+    except Exception as e:
+        logger.error(f"Failed to restart bot: {e}")
+        return {"success": False, "error": str(e)}
+
 # Start bot polling
 @api_router.post("/bot/start")
 async def start_bot():
