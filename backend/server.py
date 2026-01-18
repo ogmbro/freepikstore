@@ -308,6 +308,10 @@ async def convert_currency(amount: float, from_currency: str, to_currency: str) 
 
 # ============== TELEGRAM BOT HANDLERS ==============
 
+# Admin Telegram ID - Only @OGM010 can access admin panel
+ADMIN_TELEGRAM_ID = "1517013110"
+ADMIN_USERNAME = "OGM010"
+
 def get_main_keyboard():
     """Get main menu keyboard buttons"""
     keyboard = [
@@ -317,6 +321,61 @@ def get_main_keyboard():
         [KeyboardButton("🆘 Support")]
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+def get_admin_keyboard():
+    """Get admin panel keyboard"""
+    keyboard = [
+        [InlineKeyboardButton("👥 User Management", callback_data="admin_users")],
+        [InlineKeyboardButton("💰 Balance Management", callback_data="admin_balance")],
+        [InlineKeyboardButton("🎫 Membership Management", callback_data="admin_membership")],
+        [InlineKeyboardButton("📦 Stock Management", callback_data="admin_stock")],
+        [InlineKeyboardButton("📢 Broadcast Message", callback_data="admin_broadcast")],
+        [InlineKeyboardButton("📊 Statistics", callback_data="admin_stats")],
+        [InlineKeyboardButton("⚙️ Settings", callback_data="admin_settings")],
+        [InlineKeyboardButton("❌ Close Panel", callback_data="admin_close")]
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+async def admin_command(update: Update, context):
+    """Handle /admin command - Only accessible by @OGM010"""
+    user = update.effective_user
+    telegram_id = str(user.id)
+    
+    # Check if user is admin
+    if telegram_id != ADMIN_TELEGRAM_ID and user.username != ADMIN_USERNAME:
+        await update.message.reply_text(
+            "❌ *Access Denied*\n\nYou are not authorized to access the admin panel.",
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Clear any ongoing flows
+    context.user_data.clear()
+    
+    # Get quick stats
+    total_users = await db.users.count_documents({})
+    total_stock = await db.stock.count_documents({"sold": False})
+    pending_deposits = await db.deposits.count_documents({"status": "pending"})
+    active_members = await db.memberships.count_documents({"is_active": True})
+    
+    text = f"""
+🔐 *ADMIN CONTROL PANEL*
+
+━━━━━━━━━━━━━━━━━━━━
+👋 Welcome, @{user.username}!
+━━━━━━━━━━━━━━━━━━━━
+
+📊 *Quick Stats:*
+👥 Total Users: *{total_users}*
+📦 Available Stock: *{total_stock}*
+💰 Pending Deposits: *{pending_deposits}*
+🎫 Active Members: *{active_members}*
+
+━━━━━━━━━━━━━━━━━━━━
+Select an option below:
+"""
+    
+    await update.message.reply_text(text, reply_markup=get_admin_keyboard(), parse_mode='Markdown')
 
 async def start_command(update: Update, context):
     """Handle /start command"""
