@@ -386,7 +386,7 @@ async def handle_text_message(update: Update, context):
     
     # Define menu buttons - these should always work even during deposit flow
     menu_buttons = ["💎 Buy AI Credit", "📥 Download Cookies", "🏪 Reseller Panel", 
-                    "💰 Deposit", "👤 Profile", "📦 Stock Status", "🆘 Support"]
+                    "💰 Deposit", "👤 Profile", "🎫 Membership", "🆘 Support"]
     
     # If user clicks a menu button, clear any ongoing flow and process it
     if text in menu_buttons:
