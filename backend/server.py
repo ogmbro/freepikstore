@@ -303,6 +303,7 @@ async def start_command(update: Update, context):
     telegram_id = str(user.id)
     
     existing_user = await db.users.find_one({"telegram_id": telegram_id})
+    settings = await get_settings()
     
     if not existing_user:
         keyboard = [
@@ -311,7 +312,8 @@ async def start_command(update: Update, context):
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        welcome_msg = f"""
+        # Get custom welcome message or use default
+        welcome_msg = settings.get('welcome_message', f"""
 🎉 *Welcome to Premium AI Store!*
 
 Hello {user.first_name}! 
@@ -324,7 +326,10 @@ We offer premium AI tools cookies including:
 • And more coming soon!
 
 Please select your preferred currency to continue:
-"""
+""")
+        # Replace placeholder with user's name
+        welcome_msg = welcome_msg.replace("{name}", user.first_name or "User")
+        
         await update.message.reply_text(welcome_msg, reply_markup=reply_markup, parse_mode='Markdown')
     else:
         await show_main_menu(update, context)
