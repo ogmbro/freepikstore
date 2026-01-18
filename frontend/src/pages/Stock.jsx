@@ -302,15 +302,6 @@ export default function Stock() {
                       <TableCell className="font-mono text-sm text-indigo-400 font-bold">
                         ${item.price_usd?.toLocaleString() || 0}
                       </TableCell>
-                      <TableCell className="font-mono text-sm text-zinc-300">
-                        {item.credits < 15000 ? (
-                          <span className={`${(item.download_count || 0) >= 100 ? 'text-rose-400' : 'text-cyan-400'}`}>
-                            {item.download_count || 0}/100
-                          </span>
-                        ) : (
-                          <span className="text-zinc-500">-</span>
-                        )}
-                      </TableCell>
                       <TableCell>
                         <span className={`px-2 py-1 rounded text-xs ${
                           item.sold ? "badge-error" : "badge-success"
