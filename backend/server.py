@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 import httpx
 
 # Telegram Bot
-from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
 ROOT_DIR = Path(__file__).parent
@@ -56,6 +56,7 @@ class UserResponse(BaseModel):
     balance: float = 0.0
     currency: str = "BDT"
     total_purchases: int = 0
+    is_reseller: bool = False
     created_at: str
 
 class ProductCreate(BaseModel):
@@ -66,6 +67,7 @@ class ProductCreate(BaseModel):
     price_per_100k_pro: float = 350.0
     price_per_100k_team: float = 350.0
     price_essential_monthly: float = 499.0
+    reseller_price_per_account: float = 150.0
     download_warranty_days: int = 30
     ai_credit_warranty_hours: int = 24
     reseller_warranty_hours: int = 18
@@ -80,6 +82,7 @@ class ProductResponse(BaseModel):
     price_per_100k_pro: float
     price_per_100k_team: float
     price_essential_monthly: float
+    reseller_price_per_account: float
     download_warranty_days: int
     ai_credit_warranty_hours: int
     reseller_warranty_hours: int
@@ -98,6 +101,11 @@ class StockItem(BaseModel):
     sold_to: Optional[str] = None
     sold_at: Optional[str] = None
     created_at: str
+
+class StockPriceUpdate(BaseModel):
+    stock_id: str
+    price_bdt: Optional[float] = None
+    price_usd: Optional[float] = None
 
 class DepositRequest(BaseModel):
     user_telegram_id: str
@@ -131,6 +139,7 @@ class SettingsUpdate(BaseModel):
     exchange_rate: Optional[float] = None
     payment_methods: Optional[List[dict]] = None
     admin_password: Optional[str] = None
+    reseller_price_per_account: Optional[float] = None
 
 class AdminLogin(BaseModel):
     password: str
@@ -195,6 +204,7 @@ async def get_settings():
         default_settings = {
             "type": "global",
             "exchange_rate": 120.0,
+            "reseller_price_per_account": 150.0,
             "payment_methods": [
                 {"name": "BKash", "number": "01XXXXXXXXX", "active": True},
                 {"name": "Nagad", "number": "01XXXXXXXXX", "active": True},
@@ -221,6 +231,16 @@ async def convert_currency(amount: float, from_currency: str, to_currency: str) 
     return amount
 
 # ============== TELEGRAM BOT HANDLERS ==============
+
+def get_main_keyboard():
+    """Get main menu keyboard buttons"""
+    keyboard = [
+        [KeyboardButton("🛒 Buy Account"), KeyboardButton("💎 Custom AI Credit")],
+        [KeyboardButton("🏪 Reseller Panel"), KeyboardButton("💰 Deposit")],
+        [KeyboardButton("👤 Profile"), KeyboardButton("📦 Stock Status")],
+        [KeyboardButton("🆘 Support")]
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
 async def start_command(update: Update, context):
     """Handle /start command"""
@@ -255,34 +275,60 @@ Please select your preferred currency to continue:
         await show_main_menu(update, context)
 
 async def show_main_menu(update, context, message=None):
-    """Show main menu"""
-    keyboard = [
-        [InlineKeyboardButton("🛒 Buy Account", callback_data="menu_buy"),
-         InlineKeyboardButton("💎 Custom AI Credit", callback_data="menu_custom_credit")],
-        [InlineKeyboardButton("💰 Deposit", callback_data="menu_deposit"),
-         InlineKeyboardButton("👤 Profile", callback_data="menu_profile")],
-        [InlineKeyboardButton("📦 Stock Status", callback_data="menu_stock"),
-         InlineKeyboardButton("🆘 Support", callback_data="menu_support")]
-    ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    
+    """Show main menu with keyboard buttons"""
     menu_text = """
 🏪 *Premium AI Store*
 
 Welcome to your one-stop shop for premium AI tools!
 
-Choose an option below:
+Use the buttons below to navigate:
 """
     
     if message:
-        await message.edit_text(menu_text, reply_markup=reply_markup, parse_mode='Markdown')
+        await message.reply_text(menu_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     elif update.message:
-        await update.message.reply_text(menu_text, reply_markup=reply_markup, parse_mode='Markdown')
+        await update.message.reply_text(menu_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     elif update.callback_query:
-        await update.callback_query.message.edit_text(menu_text, reply_markup=reply_markup, parse_mode='Markdown')
+        await update.callback_query.message.reply_text(menu_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+
+async def handle_text_message(update: Update, context):
+    """Handle keyboard button presses"""
+    text = update.message.text
+    user = update.effective_user
+    telegram_id = str(user.id)
+    
+    # Check if user exists
+    existing_user = await db.users.find_one({"telegram_id": telegram_id})
+    if not existing_user:
+        await start_command(update, context)
+        return
+    
+    # Handle deposit flow states
+    deposit_step = context.user_data.get('deposit_step')
+    if deposit_step:
+        await handle_deposit_text(update, context, text, telegram_id)
+        return
+    
+    # Handle keyboard buttons
+    if text == "🛒 Buy Account":
+        await show_buy_menu(update, telegram_id)
+    elif text == "💎 Custom AI Credit":
+        await show_custom_credit_menu(update, telegram_id)
+    elif text == "🏪 Reseller Panel":
+        await show_reseller_panel(update, telegram_id, context)
+    elif text == "💰 Deposit":
+        await start_deposit_flow(update, telegram_id, context)
+    elif text == "👤 Profile":
+        await show_profile(update, telegram_id)
+    elif text == "📦 Stock Status":
+        await show_stock_status(update)
+    elif text == "🆘 Support":
+        await show_support_menu(update)
+    else:
+        await update.message.reply_text("Please use the menu buttons below.", reply_markup=get_main_keyboard())
 
 async def handle_callback(update: Update, context):
-    """Handle callback queries"""
+    """Handle callback queries (inline buttons)"""
     query = update.callback_query
     await query.answer()
     
@@ -299,31 +345,13 @@ async def handle_callback(update: Update, context):
             "balance": 0.0,
             "currency": currency,
             "total_purchases": 0,
+            "is_reseller": False,
             "created_at": datetime.now(timezone.utc).isoformat()
         })
-        await query.message.edit_text(f"✅ Currency set to {currency}!\n\nWelcome to our store!")
-        await show_main_menu(update, context, query.message)
-        
-    elif data == "menu_buy":
-        await show_buy_menu(query, telegram_id)
-        
-    elif data == "menu_custom_credit":
-        await show_custom_credit_menu(query, telegram_id)
-        
-    elif data == "menu_deposit":
-        await start_deposit_flow(query, telegram_id, context)
-        
-    elif data == "menu_profile":
-        await show_profile(query, telegram_id)
-        
-    elif data == "menu_stock":
-        await show_stock_status(query)
-        
-    elif data == "menu_support":
-        await show_support_menu(query)
-        
-    elif data == "back_main":
-        await show_main_menu(update, context, query.message)
+        await query.message.reply_text(
+            f"✅ Currency set to {currency}!\n\nWelcome to our store!",
+            reply_markup=get_main_keyboard()
+        )
         
     elif data.startswith("buy_"):
         await process_buy(query, telegram_id, data, context)
@@ -345,12 +373,15 @@ async def handle_callback(update: Update, context):
         
     elif data.startswith("set_currency_"):
         await set_new_currency(query, telegram_id, data)
+    
+    elif data.startswith("reseller_buy_"):
+        await process_reseller_buy(query, telegram_id, data, context)
 
-async def show_buy_menu(query, telegram_id):
+async def show_buy_menu(update, telegram_id):
     """Show available products to buy"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
-        await query.message.edit_text("Please /start first!")
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
         return
     
     products = await db.products.find({"active": True}, {"_id": 0}).to_list(100)
@@ -373,29 +404,30 @@ async def show_buy_menu(query, telegram_id):
             f"🎨 {product['name']} ({stock_count} in stock)",
             callback_data=f"buy_product_{product['id']}"
         )])
-    keyboard.append([InlineKeyboardButton("⬅️ Back", callback_data="back_main")])
     
     text = f"""
 🛒 *Buy Account*
 
-Your Balance: {user['balance']:.2f} {user['currency']}
+Your Balance: *{user['balance']:.2f} {user['currency']}*
 
 *Available Products:*
 
 Select a product to purchase a random account:
 
+━━━━━━━━━━━━━━━━━━━━
 📋 *Terms for Resellers Account:*
 Wholesale accounts have AI Credits (Min 18k - Max 20000k).
-If account is invalid or damaged within 18 hours, we refund your balance.
+If account is invalid or damaged within 18 hours, we will refund your balance.
+━━━━━━━━━━━━━━━━━━━━
 """
     
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
-async def show_custom_credit_menu(query, telegram_id):
+async def show_custom_credit_menu(update, telegram_id):
     """Show custom AI credit options from stock"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
-        await query.message.edit_text("Please /start first!")
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
         return
     
     # Get product pricing
@@ -409,51 +441,249 @@ async def show_custom_credit_menu(query, telegram_id):
             "price_essential_monthly": 499
         }
     
-    # Get available stock grouped by plan
-    stock_items = await db.stock.find({"sold": False}, {"_id": 0}).to_list(100)
+    # Get available stock sorted by credits (high to low)
+    stock_items = await db.stock.find({"sold": False}, {"_id": 0}).sort("credits", -1).to_list(100)
     
     if not stock_items:
-        keyboard = [[InlineKeyboardButton("⬅️ Back", callback_data="back_main")]]
-        await query.message.edit_text("❌ No stock available at the moment.\n\nPlease check back later!", 
-                                      reply_markup=InlineKeyboardMarkup(keyboard))
+        await update.message.reply_text(
+            "❌ No stock available at the moment.\n\nPlease check back later!",
+            reply_markup=get_main_keyboard()
+        )
         return
     
-    # Group by plan and calculate prices
     text = f"""
 💎 *Custom AI Credit*
 
-Your Balance: {user['balance']:.2f} {user['currency']}
+Your Balance: *{user['balance']:.2f} {user['currency']}*
 
-*Available Accounts:*
+*Available Accounts (High to Low):*
 
 """
     keyboard = []
+    settings = await get_settings()
     
     for item in stock_items[:10]:  # Show max 10 items
         credits_k = item['credits'] // 1000
-        price = calculate_price(item['credits'], item['plan'], product)
+        price_bdt = calculate_price(item['credits'], item['plan'], product)
         
         # Convert price if user uses USD
         if user['currency'] == 'USD':
-            settings = await get_settings()
-            price = price / settings.get('exchange_rate', 120)
+            price = price_bdt / settings.get('exchange_rate', 120)
+        else:
+            price = price_bdt
         
-        text += f"• {item['plan']} {credits_k}k = {price:.2f} {user['currency']}\n"
+        text += f"• {item['plan']} {credits_k}k = *{price:.2f} {user['currency']}*\n"
         keyboard.append([InlineKeyboardButton(
             f"{item['plan']} {credits_k}k - {price:.2f} {user['currency']}",
             callback_data=f"buy_credit_{item['id']}"
         )])
     
-    keyboard.append([InlineKeyboardButton("⬅️ Back", callback_data="back_main")])
-    
     text += """
+━━━━━━━━━━━━━━━━━━━━
 📋 *Terms for AI Credit:*
 All accounts have maximum warranty of 24 hours.
 Usually our accounts last up to 30 days.
 If account gets damaged within 24 hours, we will replace it.
+━━━━━━━━━━━━━━━━━━━━
 """
     
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def show_reseller_panel(update, telegram_id, context):
+    """Show reseller panel - only for approved resellers"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    # Check if user is approved reseller
+    if not user.get('is_reseller', False):
+        await update.message.reply_text(
+            """
+❌ *Access Denied*
+
+You are not an approved reseller.
+
+To become a reseller, please contact our support team.
+Resellers get special wholesale pricing!
+
+Contact: @OGM010
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Get settings for reseller price
+    settings = await get_settings()
+    reseller_price = settings.get('reseller_price_per_account', 150)
+    
+    # Convert to user's currency
+    if user['currency'] == 'USD':
+        reseller_price = reseller_price / settings.get('exchange_rate', 120)
+    
+    # Get stock count
+    stock_count = await db.stock.count_documents({"sold": False})
+    
+    text = f"""
+🏪 *Reseller Panel*
+
+Welcome, Reseller! 🎉
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Your Balance: *{user['balance']:.2f} {user['currency']}*
+📦 Available Stock: *{stock_count} accounts*
+💵 Price per Account: *{reseller_price:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+*How many accounts do you want to buy?*
+
+Select quantity below:
+"""
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("1️⃣", callback_data="reseller_buy_1"),
+            InlineKeyboardButton("2️⃣", callback_data="reseller_buy_2"),
+            InlineKeyboardButton("3️⃣", callback_data="reseller_buy_3"),
+        ],
+        [
+            InlineKeyboardButton("5️⃣", callback_data="reseller_buy_5"),
+            InlineKeyboardButton("🔟", callback_data="reseller_buy_10"),
+        ]
+    ]
+    
+    text += f"""
+━━━━━━━━━━━━━━━━━━━━
+📋 *Reseller Terms:*
+Wholesale accounts have AI Credits (Min 18k - Max 20000k).
+If account is invalid or damaged within 18 hours, we will refund your balance.
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+async def process_reseller_buy(query, telegram_id, data, context):
+    """Process reseller bulk purchase"""
+    quantity = int(data.split("_")[2])
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user or not user.get('is_reseller', False):
+        await query.message.reply_text("❌ Access denied!", reply_markup=get_main_keyboard())
+        return
+    
+    # Get settings
+    settings = await get_settings()
+    reseller_price_bdt = settings.get('reseller_price_per_account', 150)
+    
+    # Calculate total price
+    total_price_bdt = reseller_price_bdt * quantity
+    
+    if user['currency'] == 'USD':
+        total_price = total_price_bdt / settings.get('exchange_rate', 120)
+    else:
+        total_price = total_price_bdt
+    
+    # Check balance
+    if user['balance'] < total_price:
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+Required: *{total_price:.2f} {user['currency']}*
+Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Please deposit more funds to continue.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Check available stock
+    available_stock = await db.stock.find({"sold": False}, {"_id": 0}).to_list(quantity)
+    
+    if len(available_stock) < quantity:
+        await query.message.reply_text(
+            f"❌ Not enough stock! Only {len(available_stock)} accounts available.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Process purchase
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$inc": {"balance": -total_price, "total_purchases": quantity}}
+    )
+    
+    # Mark items as sold and collect files
+    purchased_items = []
+    for item in available_stock:
+        await db.stock.update_one(
+            {"id": item['id']},
+            {
+                "$set": {
+                    "sold": True,
+                    "sold_to": telegram_id,
+                    "sold_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        purchased_items.append(item)
+        
+        # Record purchase
+        await db.purchases.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "product_name": "Freepik Premium",
+            "plan": item['plan'],
+            "credits": item['credits'],
+            "price": reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120),
+            "currency": user['currency'],
+            "purchase_type": "reseller",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Send summary message
+    summary_text = f"""
+✅ *Purchase Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+🛍️ *Order Summary*
+━━━━━━━━━━━━━━━━━━━━
+
+📦 Accounts Purchased: *{quantity}*
+💰 Total Paid: *{total_price:.2f} {user['currency']}*
+💵 New Balance: *{user['balance'] - total_price:.2f} {user['currency']}*
+
+━━━━━━━━━━━━━━━━━━━━
+📋 *Warranty Information*
+━━━━━━━━━━━━━━━━━━━━
+
+Wholesale accounts have AI Credits (Min 18k - Max 20000k).
+If account is invalid or damaged within 18 hours, we will refund your balance.
+
+━━━━━━━━━━━━━━━━━━━━
+
+Your cookie files are being sent...
+
+Thank you for your purchase! 🙏
+For any issues, contact @OGM010
+"""
+    
+    await query.message.reply_text(summary_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    # Send files
+    import io
+    for item in purchased_items:
+        file_content = base64.b64decode(item['file_content'])
+        file_buffer = io.BytesIO(file_content)
+        file_buffer.name = item['filename']
+        await context.bot.send_document(
+            chat_id=query.message.chat_id,
+            document=file_buffer,
+            caption=f"🍪 Account File\n📧 {item['email']}"
+        )
 
 async def process_buy(query, telegram_id, data, context):
     """Process purchase"""
@@ -465,7 +695,7 @@ async def process_buy(query, telegram_id, data, context):
         # Random account purchase
         stock_item = await db.stock.find_one({"sold": False}, {"_id": 0})
         if not stock_item:
-            await query.message.edit_text("❌ No stock available!")
+            await query.message.reply_text("❌ No stock available!", reply_markup=get_main_keyboard())
             return
             
         product = await db.products.find_one({"id": stock_item.get('product_id')}, {"_id": 0})
@@ -479,7 +709,7 @@ async def process_buy(query, telegram_id, data, context):
         item_id = data.split("credit_")[1]
         stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
         if not stock_item:
-            await query.message.edit_text("❌ This account is no longer available!")
+            await query.message.reply_text("❌ This account is no longer available!", reply_markup=get_main_keyboard())
             return
             
         product = await db.products.find_one({"id": stock_item.get('product_id')}, {"_id": 0})
@@ -496,22 +726,24 @@ async def process_buy(query, telegram_id, data, context):
         price = price / settings.get('exchange_rate', 120)
     
     if user['balance'] < price:
-        keyboard = [
-            [InlineKeyboardButton("💰 Deposit Now", callback_data="menu_deposit")],
-            [InlineKeyboardButton("⬅️ Back", callback_data="back_main")]
-        ]
-        await query.message.edit_text(
-            f"❌ Insufficient balance!\n\nPrice: {price:.2f} {user['currency']}\nYour Balance: {user['balance']:.2f} {user['currency']}",
-            reply_markup=InlineKeyboardMarkup(keyboard)
+        await query.message.reply_text(
+            f"""
+❌ *Insufficient Balance*
+
+Price: *{price:.2f} {user['currency']}*
+Your Balance: *{user['balance']:.2f} {user['currency']}*
+
+Use 💰 Deposit to add funds.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
         )
         return
     
     # Process purchase
     await db.users.update_one(
         {"telegram_id": telegram_id},
-        {
-            "$inc": {"balance": -price, "total_purchases": 1}
-        }
+        {"$inc": {"balance": -price, "total_purchases": 1}}
     )
     
     await db.stock.update_one(
@@ -544,19 +776,23 @@ async def process_buy(query, telegram_id, data, context):
     success_msg = f"""
 ✅ *Purchase Successful!*
 
-📧 Account: {stock_item['email']}
-💎 Credits: {stock_item['credits']:,}
-📋 Plan: {stock_item['plan']}
-💰 Price: {price:.2f} {user['currency']}
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item['email']}`
+💎 Credits: *{stock_item['credits']:,}*
+📋 Plan: *{stock_item['plan']}*
+💰 Price: *{price:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
 
 📋 *Terms for Download Cookies:*
 All accounts have 30 days replacement warranty.
 If your account gets damaged within 30 days after purchase, we will refund it.
 
 Your cookie file is being sent...
+
+Thank you! For support: @OGM010 🙏
 """
     
-    await query.message.edit_text(success_msg, parse_mode='Markdown')
+    await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
     # Send file
     import io
@@ -568,7 +804,7 @@ Your cookie file is being sent...
         caption=f"🍪 Your {stock_item['plan']} Cookie File\nCredits: {stock_item['credits']:,}"
     )
 
-async def start_deposit_flow(query, telegram_id, context):
+async def start_deposit_flow(update, telegram_id, context):
     """Start deposit flow"""
     context.user_data['deposit_step'] = 'amount'
     context.user_data['deposit_data'] = {}
@@ -578,12 +814,66 @@ async def start_deposit_flow(query, telegram_id, context):
     text = f"""
 💰 *Deposit Funds*
 
-Your Current Balance: {user['balance']:.2f} {user['currency']}
+Your Current Balance: *{user['balance']:.2f} {user['currency']}*
 
 Please enter the amount you want to deposit (in {user['currency']}):
+
+_(Type a number and send)_
 """
-    keyboard = [[InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")]]
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, parse_mode='Markdown')
+
+async def handle_deposit_text(update, context, text, telegram_id):
+    """Handle text input during deposit flow"""
+    deposit_step = context.user_data.get('deposit_step')
+    
+    if deposit_step == 'amount':
+        try:
+            amount = float(text)
+            if amount <= 0:
+                raise ValueError()
+            
+            context.user_data['deposit_data']['amount'] = amount
+            
+            # Show payment methods
+            settings = await get_settings()
+            keyboard = []
+            for pm in settings.get('payment_methods', []):
+                if pm.get('active', True):
+                    keyboard.append([InlineKeyboardButton(
+                        pm['name'],
+                        callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
+                    )])
+            
+            await update.message.reply_text(
+                f"Amount: *{amount:.2f}*\n\nSelect payment method:",
+                reply_markup=InlineKeyboardMarkup(keyboard),
+                parse_mode='Markdown'
+            )
+        except:
+            await update.message.reply_text("Please enter a valid amount (numbers only):")
+            
+    elif deposit_step == 'proof':
+        # Save transaction ID
+        context.user_data['deposit_data']['transaction_id'] = text
+        
+        deposit_data = context.user_data.get('deposit_data', {})
+        user_data = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        
+        confirm_text = f"""
+📋 *Confirm Deposit Details*
+
+Amount: *{deposit_data.get('amount', 0):.2f} {user_data['currency']}*
+Method: *{deposit_data.get('method', 'N/A')}*
+Transaction ID: `{text}`
+
+Please confirm to submit your deposit request:
+"""
+        
+        keyboard = [
+            [InlineKeyboardButton("✅ Confirm", callback_data="confirm_deposit")],
+        ]
+        
+        await update.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def handle_deposit_method(query, telegram_id, data, context):
     """Handle deposit method selection"""
@@ -610,23 +900,26 @@ async def handle_deposit_method(query, telegram_id, data, context):
     text = f"""
 📋 *Deposit Invoice*
 
-Amount: {amount:.2f} {user['currency']}
-Payment Method: {payment_info['name']}
+━━━━━━━━━━━━━━━━━━━━
+Amount: *{amount:.2f} {user['currency']}*
+Payment Method: *{payment_info['name']}*
+━━━━━━━━━━━━━━━━━━━━
 
 💳 *Send to:*
 `{address}`
 
+━━━━━━━━━━━━━━━━━━━━
 📝 *Instructions:*
 1. Send the exact amount to the above address
 2. After payment, send us the Transaction ID or Screenshot
 3. Your balance will be updated within 2-3 minutes
+━━━━━━━━━━━━━━━━━━━━
 
 ⚠️ Please send your Transaction ID or Screenshot now:
 """
     
     context.user_data['deposit_step'] = 'proof'
-    keyboard = [[InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")]]
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await query.message.reply_text(text, parse_mode='Markdown')
 
 async def confirm_deposit(query, telegram_id, context):
     """Confirm and submit deposit request"""
@@ -667,7 +960,6 @@ Transaction ID: {deposit_data.get('transaction_id', 'Screenshot provided')}
 """
     
     try:
-        # Send to admin (you can configure admin chat ID)
         admin_chat_id = os.environ.get('ADMIN_CHAT_ID')
         if admin_chat_id:
             await bot.send_message(
@@ -682,17 +974,19 @@ Transaction ID: {deposit_data.get('transaction_id', 'Screenshot provided')}
     success_msg = f"""
 ✅ *Deposit Request Submitted!*
 
+━━━━━━━━━━━━━━━━━━━━
 📋 *Details:*
-Amount: {deposit_data.get('amount', 0):.2f} {user['currency']}
-Method: {deposit_data.get('method', 'N/A')}
+Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
+Method: *{deposit_data.get('method', 'N/A')}*
 Status: ⏳ Pending
+━━━━━━━━━━━━━━━━━━━━
 
 Your balance will be updated within 2-3 minutes after verification.
-Thank you for your patience!
+
+Thank you for your patience! 🙏
 """
     
-    keyboard = [[InlineKeyboardButton("🏠 Main Menu", callback_data="back_main")]]
-    await query.message.edit_text(success_msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
     # Clear deposit data
     context.user_data.pop('deposit_step', None)
@@ -701,7 +995,7 @@ Thank you for your patience!
 async def handle_admin_deposit_action(query, data):
     """Handle admin deposit approval/rejection"""
     parts = data.split("_")
-    action = parts[2]  # approve or reject
+    action = parts[2]
     deposit_id = parts[3]
     
     deposit = await db.deposits.find_one({"id": deposit_id}, {"_id": 0})
@@ -727,7 +1021,7 @@ async def handle_admin_deposit_action(query, data):
         try:
             await bot.send_message(
                 chat_id=int(deposit['user_telegram_id']),
-                text=f"✅ Your deposit of {deposit['amount']:.2f} {deposit['currency']} has been approved!\n\nYour balance has been updated.",
+                text=f"✅ Your deposit of {deposit['amount']:.2f} {deposit['currency']} has been approved!\n\nYour balance has been updated. 🎉",
                 parse_mode='Markdown'
             )
         except:
@@ -758,7 +1052,7 @@ async def handle_admin_deposit_action(query, data):
             parse_mode='Markdown'
         )
 
-async def show_profile(query, telegram_id):
+async def show_profile(update, telegram_id):
     """Show user profile"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
@@ -766,43 +1060,45 @@ async def show_profile(query, telegram_id):
     
     purchases = await db.purchases.find({"user_telegram_id": telegram_id}, {"_id": 0}).to_list(100)
     
+    reseller_status = "✅ Approved" if user.get('is_reseller', False) else "❌ Not a Reseller"
+    
     text = f"""
 👤 *Your Profile*
 
+━━━━━━━━━━━━━━━━━━━━
 🆔 Telegram ID: `{telegram_id}`
 👤 Username: @{user.get('username', 'N/A')}
-💰 Balance: {user['balance']:.2f} {user['currency']}
-💵 Currency: {user['currency']}
-🛒 Total Purchases: {len(purchases)}
+💰 Balance: *{user['balance']:.2f} {user['currency']}*
+💵 Currency: *{user['currency']}*
+🛒 Total Purchases: *{len(purchases)}*
+🏪 Reseller Status: {reseller_status}
+━━━━━━━━━━━━━━━━━━━━
 
 📅 Member Since: {user.get('created_at', 'N/A')[:10]}
 """
     
     keyboard = [
         [InlineKeyboardButton("💱 Change Currency", callback_data="change_currency")],
-        [InlineKeyboardButton("📜 Purchase History", callback_data="purchase_history")],
-        [InlineKeyboardButton("⬅️ Back", callback_data="back_main")]
     ]
     
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def change_currency_menu(query):
     """Show currency change options"""
     keyboard = [
         [InlineKeyboardButton("🇧🇩 BDT", callback_data="set_currency_BDT")],
         [InlineKeyboardButton("🇺🇸 USD", callback_data="set_currency_USD")],
-        [InlineKeyboardButton("⬅️ Back", callback_data="menu_profile")]
     ]
-    await query.message.edit_text("Select your preferred currency:", reply_markup=InlineKeyboardMarkup(keyboard))
+    await query.message.reply_text("Select your preferred currency:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def set_new_currency(query, telegram_id, data):
     """Set new currency for user"""
     currency = data.split("_")[2]
     await db.users.update_one({"telegram_id": telegram_id}, {"$set": {"currency": currency}})
     await query.answer(f"Currency changed to {currency}!", show_alert=True)
-    await show_profile(query, telegram_id)
+    await query.message.reply_text(f"✅ Currency changed to {currency}!", reply_markup=get_main_keyboard())
 
-async def show_stock_status(query):
+async def show_stock_status(update):
     """Show available stock"""
     stock_count = await db.stock.count_documents({"sold": False})
     
@@ -816,28 +1112,26 @@ async def show_stock_status(query):
     text = f"""
 📦 *Stock Status*
 
-Total Available: {stock_count} accounts
+Total Available: *{stock_count} accounts*
 
 *By Plan:*
 """
     
     for pc in plan_counts:
-        text += f"• {pc['_id']}: {pc['count']} accounts\n"
+        text += f"• {pc['_id']}: *{pc['count']}* accounts\n"
     
     if not plan_counts:
         text += "No stock available at the moment.\n"
     
-    keyboard = [[InlineKeyboardButton("⬅️ Back", callback_data="back_main")]]
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
-async def show_support_menu(query):
+async def show_support_menu(update):
     """Show support options"""
     keyboard = [
         [InlineKeyboardButton("❌ Invalid Account", callback_data="support_invalid")],
         [InlineKeyboardButton("💎 No AI Credits", callback_data="support_no_credits")],
         [InlineKeyboardButton("📱 Max Device Reached", callback_data="support_max_device")],
         [InlineKeyboardButton("❓ Something Else", callback_data="support_other")],
-        [InlineKeyboardButton("⬅️ Back", callback_data="back_main")]
     ]
     
     text = """
@@ -846,9 +1140,11 @@ async def show_support_menu(query):
 Please select your issue type:
 
 Our team will respond within 24 hours.
+
+Contact: @OGM010
 """
     
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def handle_support_option(query, telegram_id, data):
     """Handle support option selection"""
@@ -878,73 +1174,13 @@ async def handle_support_option(query, telegram_id, data):
 Ticket ID: `{ticket_id[:8]}`
 Issue: {issue_labels.get(issue_type, 'Other')}
 
-Please describe your issue in detail.
-Include any order IDs or account emails if applicable.
+Our team will contact you soon.
+For urgent issues, contact: @OGM010
 
-Send your message now:
+Thank you! 🙏
 """
     
-    keyboard = [[InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")]]
-    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
-
-async def handle_message(update: Update, context):
-    """Handle text messages"""
-    user = update.effective_user
-    telegram_id = str(user.id)
-    text = update.message.text
-    
-    # Check if in deposit flow
-    deposit_step = context.user_data.get('deposit_step')
-    
-    if deposit_step == 'amount':
-        try:
-            amount = float(text)
-            if amount <= 0:
-                raise ValueError()
-            
-            context.user_data['deposit_data']['amount'] = amount
-            
-            # Show payment methods
-            settings = await get_settings()
-            keyboard = []
-            for pm in settings.get('payment_methods', []):
-                if pm.get('active', True):
-                    keyboard.append([InlineKeyboardButton(
-                        pm['name'],
-                        callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
-                    )])
-            keyboard.append([InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")])
-            
-            await update.message.reply_text(
-                f"Amount: {amount:.2f}\n\nSelect payment method:",
-                reply_markup=InlineKeyboardMarkup(keyboard)
-            )
-        except:
-            await update.message.reply_text("Please enter a valid amount (numbers only):")
-            
-    elif deposit_step == 'proof':
-        # Save transaction ID or indicate screenshot
-        context.user_data['deposit_data']['transaction_id'] = text
-        
-        deposit_data = context.user_data.get('deposit_data', {})
-        user_data = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-        
-        confirm_text = f"""
-📋 *Confirm Deposit Details*
-
-Amount: {deposit_data.get('amount', 0):.2f} {user_data['currency']}
-Method: {deposit_data.get('method', 'N/A')}
-Transaction ID: {text}
-
-Please confirm to submit your deposit request:
-"""
-        
-        keyboard = [
-            [InlineKeyboardButton("✅ Confirm", callback_data="confirm_deposit")],
-            [InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")]
-        ]
-        
-        await update.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    await query.message.reply_text(text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
 async def handle_photo(update: Update, context):
     """Handle photo messages (screenshots)"""
@@ -971,8 +1207,8 @@ async def handle_photo(update: Update, context):
         confirm_text = f"""
 📋 *Confirm Deposit Details*
 
-Amount: {deposit_data.get('amount', 0):.2f} {user_data['currency']}
-Method: {deposit_data.get('method', 'N/A')}
+Amount: *{deposit_data.get('amount', 0):.2f} {user_data['currency']}*
+Method: *{deposit_data.get('method', 'N/A')}*
 Proof: 📷 Screenshot attached
 
 Please confirm to submit your deposit request:
@@ -980,7 +1216,6 @@ Please confirm to submit your deposit request:
         
         keyboard = [
             [InlineKeyboardButton("✅ Confirm", callback_data="confirm_deposit")],
-            [InlineKeyboardButton("⬅️ Cancel", callback_data="back_main")]
         ]
         
         await update.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
@@ -1019,6 +1254,7 @@ async def get_stats():
     sold_stock = await db.stock.count_documents({"sold": True})
     pending_deposits = await db.deposits.count_documents({"status": "pending"})
     open_tickets = await db.support_tickets.count_documents({"status": "open"})
+    total_resellers = await db.users.count_documents({"is_reseller": True})
     
     # Calculate total revenue
     purchases = await db.purchases.find({}, {"_id": 0, "price": 1, "currency": 1}).to_list(1000)
@@ -1031,14 +1267,46 @@ async def get_stats():
         "sold_stock": sold_stock,
         "pending_deposits": pending_deposits,
         "open_tickets": open_tickets,
+        "total_resellers": total_resellers,
         "total_revenue_bdt": total_revenue_bdt,
         "total_revenue_usd": total_revenue_usd
     }
 
 # Stock management
 @api_router.get("/admin/stock")
-async def get_stock():
+async def get_stock(sort_by: str = "price_high"):
+    """Get stock with pricing, sorted by price"""
     stock = await db.stock.find({}, {"_id": 0, "file_content": 0}).to_list(1000)
+    
+    # Get product pricing
+    product = await db.products.find_one({"active": True}, {"_id": 0})
+    if not product:
+        product = {
+            "price_per_100k_premium": 300,
+            "price_per_100k_premium_plus": 350,
+            "price_per_100k_pro": 350,
+            "price_per_100k_team": 350
+        }
+    
+    settings = await get_settings()
+    exchange_rate = settings.get('exchange_rate', 120)
+    
+    # Add pricing to each stock item
+    for item in stock:
+        price_bdt = calculate_price(item['credits'], item['plan'], product)
+        item['price_bdt'] = price_bdt
+        item['price_usd'] = round(price_bdt / exchange_rate, 2)
+    
+    # Sort by price
+    if sort_by == "price_high":
+        stock.sort(key=lambda x: x['price_bdt'], reverse=True)
+    elif sort_by == "price_low":
+        stock.sort(key=lambda x: x['price_bdt'])
+    elif sort_by == "credits_high":
+        stock.sort(key=lambda x: x['credits'], reverse=True)
+    elif sort_by == "credits_low":
+        stock.sort(key=lambda x: x['credits'])
+    
     return stock
 
 @api_router.post("/admin/stock/upload")
@@ -1093,6 +1361,7 @@ async def get_products():
             "price_per_100k_pro": 350.0,
             "price_per_100k_team": 350.0,
             "price_essential_monthly": 499.0,
+            "reseller_price_per_account": 150.0,
             "download_warranty_days": 30,
             "ai_credit_warranty_hours": 24,
             "reseller_warranty_hours": 18,
@@ -1100,7 +1369,6 @@ async def get_products():
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.products.insert_one(default_product)
-        # Return the product without MongoDB ObjectId
         return [default_product]
     return products
 
@@ -1122,6 +1390,45 @@ async def update_product(product_id: str, product: ProductCreate):
         raise HTTPException(status_code=404, detail="Product not found")
     return {"success": True}
 
+# Update product pricing with currency sync
+@api_router.put("/admin/products/{product_id}/pricing")
+async def update_product_pricing(
+    product_id: str,
+    price_type: str,
+    price_bdt: Optional[float] = None,
+    price_usd: Optional[float] = None
+):
+    """Update product pricing - auto-syncs between BDT and USD"""
+    settings = await get_settings()
+    exchange_rate = settings.get('exchange_rate', 120)
+    
+    # Calculate the other currency
+    if price_bdt is not None:
+        final_price_bdt = price_bdt
+        final_price_usd = round(price_bdt / exchange_rate, 2)
+    elif price_usd is not None:
+        final_price_bdt = round(price_usd * exchange_rate, 2)
+        final_price_usd = price_usd
+    else:
+        raise HTTPException(status_code=400, detail="Either price_bdt or price_usd must be provided")
+    
+    # Update the appropriate pricing field
+    update_field = f"price_per_100k_{price_type}"
+    
+    result = await db.products.update_one(
+        {"id": product_id},
+        {"$set": {update_field: final_price_bdt}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    return {
+        "success": True,
+        "price_bdt": final_price_bdt,
+        "price_usd": final_price_usd
+    }
+
 # User management
 @api_router.get("/admin/users")
 async def get_users():
@@ -1133,6 +1440,17 @@ async def update_user_balance(telegram_id: str, balance: float):
     result = await db.users.update_one(
         {"telegram_id": telegram_id},
         {"$set": {"balance": balance}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"success": True}
+
+@api_router.put("/admin/users/{telegram_id}/reseller")
+async def update_user_reseller_status(telegram_id: str, is_reseller: bool):
+    """Approve or revoke reseller status"""
+    result = await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$set": {"is_reseller": is_reseller}}
     )
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1171,7 +1489,7 @@ async def approve_deposit(deposit_id: str):
     try:
         await bot.send_message(
             chat_id=int(deposit['user_telegram_id']),
-            text=f"✅ Your deposit of {deposit['amount']:.2f} {deposit['currency']} has been approved!\n\nYour balance has been updated."
+            text=f"✅ Your deposit of {deposit['amount']:.2f} {deposit['currency']} has been approved!\n\nYour balance has been updated. 🎉"
         )
     except:
         pass
@@ -1244,6 +1562,9 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.payment_methods is not None:
         update_dict["payment_methods"] = settings_update.payment_methods
     
+    if settings_update.reseller_price_per_account is not None:
+        update_dict["reseller_price_per_account"] = settings_update.reseller_price_per_account
+    
     if settings_update.admin_password:
         update_dict["admin_password_hash"] = hash_password(settings_update.admin_password)
     
@@ -1285,7 +1606,7 @@ async def start_bot():
         # Add handlers
         telegram_app.add_handler(CommandHandler("start", start_command))
         telegram_app.add_handler(CallbackQueryHandler(handle_callback))
-        telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+        telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
         telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
         
         await telegram_app.initialize()
