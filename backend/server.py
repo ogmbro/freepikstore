@@ -2194,9 +2194,17 @@ async def get_stock(sort_by: str = "price_high"):
     
     # Add pricing to each stock item
     for item in stock:
-        price_bdt = calculate_price(item['credits'], item['plan'], product)
+        # Check if item has custom price override
+        if item.get('custom_price_bdt'):
+            price_bdt = item['custom_price_bdt']
+            item['has_custom_price'] = True
+        else:
+            price_bdt = calculate_price(item['credits'], item['plan'], product)
+            item['has_custom_price'] = False
+        
         item['price_bdt'] = price_bdt
         item['price_usd'] = round(price_bdt / exchange_rate, 2)
+        item['calculated_price_bdt'] = calculate_price(item['credits'], item['plan'], product)
     
     # Sort by price
     if sort_by == "price_high":
@@ -2209,6 +2217,29 @@ async def get_stock(sort_by: str = "price_high"):
         stock.sort(key=lambda x: x['credits'])
     
     return stock
+
+@api_router.put("/admin/stock/{stock_id}/price")
+async def update_stock_price(stock_id: str, price_data: dict):
+    """Update custom price for a stock item"""
+    custom_price = price_data.get('custom_price_bdt')
+    
+    if custom_price is not None and custom_price > 0:
+        # Set custom price
+        result = await db.stock.update_one(
+            {"id": stock_id},
+            {"$set": {"custom_price_bdt": float(custom_price)}}
+        )
+    else:
+        # Remove custom price (use calculated price)
+        result = await db.stock.update_one(
+            {"id": stock_id},
+            {"$unset": {"custom_price_bdt": ""}}
+        )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    
+    return {"success": True, "message": "Price updated successfully"}
 
 @api_router.post("/admin/stock/upload")
 async def upload_stock(
