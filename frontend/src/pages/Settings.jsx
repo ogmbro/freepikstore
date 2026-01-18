@@ -386,6 +386,101 @@ export default function Settings() {
         </div>
       )}
 
+      {/* Bot Config Tab */}
+      {activeTab === "bot" && (
+        <div className="space-y-6">
+          {/* Bot Token */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Bot className="w-5 h-5 text-blue-400" />
+                Telegram Bot Token
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-start gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
+                <p className="text-amber-200 text-sm">
+                  Changing the bot token will restart the bot. Make sure you have the correct token from @BotFather.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Bot Token</Label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Input
+                      type={showBotToken ? "text" : "password"}
+                      value={settings.bot_token || ""}
+                      onChange={(e) => setSettings(prev => ({
+                        ...prev,
+                        bot_token: e.target.value
+                      }))}
+                      placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 pr-10 font-mono"
+                      data-testid="bot-token-input"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
+                      onClick={() => setShowBotToken(!showBotToken)}
+                    >
+                      {showBotToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Get your bot token from <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">@BotFather</a> on Telegram
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* CryptoPay Token */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-emerald-400" />
+                CryptoPay API Token
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">CryptoPay Token</Label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Input
+                      type={showCryptoToken ? "text" : "password"}
+                      value={settings.cryptopay_token || ""}
+                      onChange={(e) => setSettings(prev => ({
+                        ...prev,
+                        cryptopay_token: e.target.value
+                      }))}
+                      placeholder="123456:ABCdefGHIjklMNOpqrsTUVwxyz"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 pr-10 font-mono"
+                      data-testid="cryptopay-token-input"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
+                      onClick={() => setShowCryptoToken(!showCryptoToken)}
+                    >
+                      {showCryptoToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Get your CryptoPay token from <a href="https://t.me/CryptoBot" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">@CryptoBot</a> → Crypto Pay API
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Support Tab */}
       {activeTab === "support" && (
         <Card className="bg-zinc-900/50 border-zinc-800">
