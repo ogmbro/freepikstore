@@ -58,6 +58,7 @@ function App() {
                     <Route path="/products" element={<Products />} />
                     <Route path="/users" element={<Users />} />
                     <Route path="/deposits" element={<Deposits />} />
+                    <Route path="/cloud-upload" element={<CloudUpload />} />
                     <Route path="/support" element={<Support />} />
                     <Route path="/settings" element={<Settings />} />
                   </Routes>
