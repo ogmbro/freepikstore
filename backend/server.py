@@ -2534,24 +2534,44 @@ async def show_membership_menu(update, telegram_id, context):
         # Get cloud stock count
         cloud_stock = await db.cloud_stock.count_documents({"distributed": False})
         
+        # Payment status
+        duo_amount = membership.get('duo_amount', 0)
+        payment_status = membership.get('payment_status', 'paid')
+        on_hold = membership.get('on_hold', False)
+        
+        if on_hold:
+            payment_text = f"💳 *Status:* ⏸️ ON HOLD\n💰 *Due:* ৳{duo_amount:.0f}"
+        elif payment_status == 'pending' and duo_amount > 0:
+            repay_deadline = membership.get('repay_deadline', '')
+            if repay_deadline:
+                deadline_date = datetime.fromisoformat(repay_deadline.replace('Z', '+00:00'))
+                days_to_pay = (deadline_date - datetime.now(timezone.utc)).days
+                payment_text = f"💳 *Status:* ⏳ Payment Due\n💰 *Amount:* ৳{duo_amount:.0f}\n⏰ *Pay in:* {days_to_pay} days"
+            else:
+                payment_text = f"💳 *Status:* ⏳ Payment Due\n💰 *Amount:* ৳{duo_amount:.0f}"
+        else:
+            payment_text = "💳 *Status:* ✅ PAID"
+        
         text = f"""
 🎫 *MEMBERSHIP PANEL*
 
 ━━━━━━━━━━━━━━━━━━━━
-✅ *Active Member*
+{'⏸️ *ON HOLD*' if on_hold else '✅ *Active Member*'}
 ━━━━━━━━━━━━━━━━━━━━
 
 📋 Plan: *{membership.get('plan', '7 Days')}*
 🏷️ Base: *#{membership.get('base_id', 1)}*
 ⏳ Days Left: *{days_left} days*
 📦 Daily Accounts: *{daily_limit}*
-☁️ Cloud Stock: *{cloud_stock}* available
 
+{payment_text}
 ━━━━━━━━━━━━━━━━━━━━
 """
         
         keyboard = []
-        if can_collect:
+        if on_hold:
+            text += "\n⚠️ _Complete payment to collect accounts_"
+        elif can_collect:
             keyboard.append([InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")])
         else:
             hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
