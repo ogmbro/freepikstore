@@ -9,6 +9,7 @@ import Users from "./pages/Users";
 import Deposits from "./pages/Deposits";
 import Support from "./pages/Support";
 import Settings from "./pages/Settings";
+import CloudUpload from "./pages/CloudUpload";
 import Layout from "./components/Layout";
 import "@/App.css";
 
