@@ -3262,15 +3262,33 @@ async def handle_admin_text_input(update, context, text, telegram_id):
             await update.message.reply_text(f"✅ Removed membership from `{user_id}`" if result.modified_count else "❌ No membership found", parse_mode='Markdown')
         
         elif action == 'set_stock_price':
-            if text.lower() == 'list':
-                stocks = await db.stock.find({"sold": False}, {"_id": 0, "file_content": 0}).to_list(15)
-                result = "📦 *Stock*\n\n" + "\n".join([f"• `{s['id'][:12]}` {s.get('email', '')[:15]} {s['credits']:,}" for s in stocks])
-                await update.message.reply_text(result, parse_mode='Markdown')
-                return True
-            parts = text.split()
-            stock_id, price = parts[0], float(parts[1])
-            await db.stock.update_one({"id": {"$regex": f"^{stock_id}"}}, {"$set": {"custom_price_bdt": price}})
-            await update.message.reply_text(f"✅ Set price *৳{price}* for `{stock_id}`", parse_mode='Markdown')
+            # Get stock_id from context if set (from button click)
+            stock_id = context.user_data.pop('admin_stock_id', None)
+            
+            if stock_id:
+                # Direct price input for specific stock
+                try:
+                    price = float(text.strip())
+                    if price <= 0:
+                        # Remove custom price
+                        await db.stock.update_one({"id": stock_id}, {"$unset": {"custom_price_bdt": ""}})
+                        await update.message.reply_text("✅ Custom price removed (using auto price)", parse_mode='Markdown')
+                    else:
+                        await db.stock.update_one({"id": stock_id}, {"$set": {"custom_price_bdt": price}})
+                        await update.message.reply_text(f"✅ Price set to *৳{price:.0f}*", parse_mode='Markdown')
+                except:
+                    await update.message.reply_text("❌ Invalid price. Enter a number.", parse_mode='Markdown')
+            else:
+                # Legacy format: stock_id price
+                if text.lower() == 'list':
+                    stocks = await db.stock.find({"sold": False}, {"_id": 0, "file_content": 0}).to_list(15)
+                    result = "📦 *Stock*\n\n" + "\n".join([f"• `{s['id'][:12]}` {s.get('email', '')[:15]} {s['credits']:,}" for s in stocks])
+                    await update.message.reply_text(result, parse_mode='Markdown')
+                    return True
+                parts = text.split()
+                stock_id, price = parts[0], float(parts[1])
+                await db.stock.update_one({"id": {"$regex": f"^{stock_id}"}}, {"$set": {"custom_price_bdt": price}})
+                await update.message.reply_text(f"✅ Set price *৳{price}* for `{stock_id}`", parse_mode='Markdown')
         
         elif action == 'broadcast_all':
             users = await db.users.find({}, {"telegram_id": 1}).to_list(10000)
