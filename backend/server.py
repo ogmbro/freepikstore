@@ -2372,11 +2372,14 @@ async def confirm_deposit(query, telegram_id, context):
         ]
     ]
     
+    # Escape underscores in username for Markdown
+    username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+    
     admin_msg = f"""
 🔔 *NEW DEPOSIT REQUEST*
 
 ━━━━━━━━━━━━━━━━━━━━
-👤 User: @{user.get('username', 'N/A')}
+👤 User: @{username_safe}
 🆔 ID: `{telegram_id}`
 ━━━━━━━━━━━━━━━━━━━━
 💰 Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
