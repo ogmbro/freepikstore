@@ -2571,7 +2571,7 @@ async def show_membership_menu(update, telegram_id, context):
 📋 Plan: *{membership.get('plan', '7 Days')}*
 🏷️ Base: *#{membership.get('base_id', 1)}*
 ⏳ Days Left: *{days_left} days*
-📦 Daily Accounts: *5-15*
+📦 Upto 5 to 15 accounts daily from membership
 
 {payment_text}
 ━━━━━━━━━━━━━━━━━━━━
@@ -3522,7 +3522,7 @@ async def handle_admin_text_input(update, context, text, telegram_id):
 ━━━━━━━━━━━━━━━━━━━━
 📅 Duration: *{days} Days*
 🏷️ Base: *#{base_id}*
-📦 Daily Accounts: *5-15*
+📦 Upto 5 to 15 accounts daily from membership
 ━━━━━━━━━━━━━━━━━━━━
 
 💳 *PAYMENT INVOICE*
@@ -3554,7 +3554,7 @@ Click "🎫 Membership" to collect daily accounts!
 ━━━━━━━━━━━━━━━━━━━━
 📅 Duration: *{days} Days*
 🏷️ Base: *#{base_id}*
-📦 Daily Accounts: *5-15*
+📦 Upto 5 to 15 accounts daily from membership
 💳 Status: *✅ PAID*
 ━━━━━━━━━━━━━━━━━━━━
 
