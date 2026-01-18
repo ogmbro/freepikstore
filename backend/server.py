@@ -283,6 +283,12 @@ Please select your preferred currency to get started:""",
 • Contact support immediately if you face any issues
 ━━━━━━━━━━━━━━━━━━━━""",
             "deposit_agent_username": "OGM010",
+            "membership_prices": {
+                "7_days": 25,
+                "30_days": 55
+            },
+            "daily_accounts_limit": 5,
+            "max_members_per_base": 5,
             "admin_password_hash": hash_password("admin123")
         }
         await db.settings.insert_one(default_settings)
