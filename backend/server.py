@@ -747,33 +747,50 @@ async def render_download_page(message, user, stock_items, download_price, page,
     end_idx = min(start_idx + items_per_page, total_items)
     page_items = stock_items[start_idx:end_idx]
     
+    if user['currency'] == 'USD':
+        currency_symbol = "$"
+    else:
+        currency_symbol = "Tk"
+    
     text = f"""
 📥 *Download Cookies*
 
 💰 Balance: *{user['balance']:.2f} {user['currency']}*
-📦 Total Available: *{total_items}* cookies
+📦 Total: *{total_items}* cookies
 
-━━━━━━━━━━━━━━━━━━━━
-💵 Price: *{download_price:.0f} {user['currency']}* each
-📥 Download Limit: *100* per cookie
-🛡️ Warranty: *30 days*
-━━━━━━━━━━━━━━━━━━━━
+Select a cookie (100 downloads each):
 """
     
     keyboard = []
     
     for item in page_items:
-        plan_emoji = "💜" if "premium+" in item['plan'].lower() else "💙" if "premium" in item['plan'].lower() else "💚" if "pro" in item['plan'].lower() else "🧡" if "team" in item['plan'].lower() else "💛"
+        # Get plan emoji
+        plan_lower = item['plan'].lower()
+        if "premium+" in plan_lower:
+            plan_emoji = "💎"
+        elif "pro team" in plan_lower or "proteam" in plan_lower:
+            plan_emoji = "👥"
+        elif "team" in plan_lower:
+            plan_emoji = "👥"
+        elif "pro" in plan_lower:
+            plan_emoji = "🔥"
+        elif "essential" in plan_lower:
+            plan_emoji = "✨"
+        elif "premium" in plan_lower:
+            plan_emoji = "⭐"
+        else:
+            plan_emoji = "⭐"
         
+        # Format: emoji Plan | 100 DL | Tk Price
         keyboard.append([InlineKeyboardButton(
-            f"{plan_emoji} {item['plan']} • 100 Downloads • {download_price:.0f} {user['currency']}",
+            f"{plan_emoji} {item['plan']} | 100 DL | {currency_symbol} {download_price:.0f}",
             callback_data=f"download_item_{item['id']}"
         )])
     
     # Pagination buttons
     nav_buttons = []
     if page > 0:
-        nav_buttons.append(InlineKeyboardButton("◀️ Previous", callback_data=f"download_page_{page-1}"))
+        nav_buttons.append(InlineKeyboardButton("⬅️ Previous", callback_data=f"download_page_{page-1}"))
     
     nav_buttons.append(InlineKeyboardButton(f"📄 {page+1}/{total_pages}", callback_data="ignore"))
     
