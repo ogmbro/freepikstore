@@ -140,6 +140,11 @@ class SettingsUpdate(BaseModel):
     payment_methods: Optional[List[dict]] = None
     admin_password: Optional[str] = None
     reseller_price_per_account: Optional[float] = None
+    support_channels: Optional[dict] = None
+    welcome_message: Optional[str] = None
+    terms_reseller: Optional[str] = None
+    terms_ai_credit: Optional[str] = None
+    terms_download: Optional[str] = None
 
 class AdminLogin(BaseModel):
     password: str
