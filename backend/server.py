@@ -2140,6 +2140,13 @@ async def handle_deposit_text(update, context, text, telegram_id):
                     callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
                 )])
             
+            # Add CryptoPay option (auto payment)
+            if crypto_pay:
+                keyboard.insert(0, [InlineKeyboardButton(
+                    "⚡ CryptoPay (Auto - USDT/TON/BTC)",
+                    callback_data="deposit_cryptopay"
+                )])
+            
             # Add "Deposit via Agent" option
             agent_username = settings.get('deposit_agent_username', 'OGM010')
             if agent_username:
