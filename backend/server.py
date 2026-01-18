@@ -1601,7 +1601,7 @@ Support: @OGM010
     )
 
 async def start_deposit_flow(update, telegram_id, context):
-    """Start deposit flow"""
+    """Start deposit flow - Step 1: Ask for amount"""
     context.user_data['deposit_step'] = 'amount'
     context.user_data['deposit_data'] = {}
     
@@ -1610,11 +1610,13 @@ async def start_deposit_flow(update, telegram_id, context):
     text = f"""
 💰 *Deposit Funds*
 
-Your Current Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+💵 Current Balance: *{user['balance']:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
 
-Please enter the amount you want to deposit (in {user['currency']}):
+📝 Enter the amount you want to deposit:
 
-_(Type a number and send)_
+_(Type a number in {user['currency']})_
 """
     await update.message.reply_text(text, parse_mode='Markdown')
 
@@ -1632,47 +1634,121 @@ async def handle_deposit_text(update, context, text, telegram_id):
             
             # Show payment methods
             settings = await get_settings()
+            payment_methods = settings.get('payment_methods', [])
+            active_methods = [pm for pm in payment_methods if pm.get('active', True)]
+            
+            if not active_methods:
+                await update.message.reply_text(
+                    "❌ No payment methods available. Please contact support.",
+                    reply_markup=get_main_keyboard()
+                )
+                context.user_data.pop('deposit_step', None)
+                return
+            
             keyboard = []
-            for pm in settings.get('payment_methods', []):
-                if pm.get('active', True):
-                    keyboard.append([InlineKeyboardButton(
-                        pm['name'],
-                        callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
-                    )])
+            for pm in active_methods:
+                # Add emoji based on payment type
+                name = pm['name']
+                if 'bkash' in name.lower():
+                    emoji = "📱"
+                elif 'nagad' in name.lower():
+                    emoji = "💳"
+                elif 'crypto' in name.lower() or 'usdt' in name.lower() or 'btc' in name.lower():
+                    emoji = "🪙"
+                elif 'bank' in name.lower():
+                    emoji = "🏦"
+                else:
+                    emoji = "💵"
+                
+                keyboard.append([InlineKeyboardButton(
+                    f"{emoji} {name}",
+                    callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
+                )])
+            
+            user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
             
             await update.message.reply_text(
-                f"Amount: *{amount:.2f}*\n\nSelect payment method:",
+                f"""
+💰 *Amount: {amount:.2f} {user['currency']}*
+
+━━━━━━━━━━━━━━━━━━━━
+Select your payment method:
+""",
                 reply_markup=InlineKeyboardMarkup(keyboard),
                 parse_mode='Markdown'
             )
+            context.user_data['deposit_step'] = 'method'
+            
         except:
-            await update.message.reply_text("Please enter a valid amount (numbers only):")
+            await update.message.reply_text("⚠️ Please enter a valid amount (numbers only):")
             
     elif deposit_step == 'proof':
         # Save transaction ID
         context.user_data['deposit_data']['transaction_id'] = text
+        context.user_data['deposit_data']['proof_type'] = 'transaction_id'
         
-        deposit_data = context.user_data.get('deposit_data', {})
-        user_data = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        # Show confirmation
+        await show_deposit_confirmation(update, telegram_id, context)
+
+async def handle_deposit_photo(update, context, telegram_id):
+    """Handle screenshot upload during deposit flow"""
+    deposit_step = context.user_data.get('deposit_step')
+    
+    if deposit_step == 'proof':
+        # Get the largest photo
+        photo = update.message.photo[-1]
+        file = await context.bot.get_file(photo.file_id)
         
-        confirm_text = f"""
-📋 *Confirm Deposit Details*
+        # Download and encode as base64
+        import io
+        photo_bytes = await file.download_as_bytearray()
+        screenshot_base64 = base64.b64encode(photo_bytes).decode()
+        
+        context.user_data['deposit_data']['screenshot'] = screenshot_base64
+        context.user_data['deposit_data']['proof_type'] = 'screenshot'
+        
+        # Show confirmation
+        await show_deposit_confirmation(update, telegram_id, context)
 
-Amount: *{deposit_data.get('amount', 0):.2f} {user_data['currency']}*
-Method: *{deposit_data.get('method', 'N/A')}*
-Transaction ID: `{text}`
+async def show_deposit_confirmation(update, telegram_id, context):
+    """Show deposit confirmation with all details"""
+    deposit_data = context.user_data.get('deposit_data', {})
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    
+    proof_type = deposit_data.get('proof_type', 'transaction_id')
+    proof_display = ""
+    if proof_type == 'screenshot':
+        proof_display = "📸 Screenshot attached"
+    else:
+        proof_display = f"🔢 `{deposit_data.get('transaction_id', 'N/A')}`"
+    
+    confirm_text = f"""
+📋 *Confirm Your Deposit Request*
 
-Please confirm to submit your deposit request:
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
+💳 Method: *{deposit_data.get('method', 'N/A').replace('_', ' ').title()}*
+📝 Proof: {proof_display}
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Please verify all details are correct.
+By confirming, your request will be sent for approval.
 """
-        
-        keyboard = [
-            [InlineKeyboardButton("✅ Confirm", callback_data="confirm_deposit")],
+    
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Confirm & Submit", callback_data="confirm_deposit"),
+            InlineKeyboardButton("❌ Cancel", callback_data="cancel_deposit")
         ]
-        
+    ]
+    
+    if hasattr(update, 'message'):
         await update.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    else:
+        await update.callback_query.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def handle_deposit_method(query, telegram_id, data, context):
-    """Handle deposit method selection"""
+    """Handle deposit method selection - Show invoice"""
     method = data.replace("deposit_method_", "")
     context.user_data['deposit_data']['method'] = method
     
@@ -1692,30 +1768,62 @@ async def handle_deposit_method(query, telegram_id, data, context):
     
     # Get payment address/number
     address = payment_info.get('number') or payment_info.get('address') or payment_info.get('id') or 'Contact admin'
+    method_name = payment_info['name']
     
-    text = f"""
-📋 *Deposit Invoice*
+    # Get emoji based on payment type
+    if 'bkash' in method_name.lower():
+        emoji = "📱"
+        payment_type = "bKash Number"
+    elif 'nagad' in method_name.lower():
+        emoji = "💳"
+        payment_type = "Nagad Number"
+    elif 'crypto' in method_name.lower() or 'usdt' in method_name.lower():
+        emoji = "🪙"
+        payment_type = "Wallet Address"
+    elif 'btc' in method_name.lower() or 'bitcoin' in method_name.lower():
+        emoji = "₿"
+        payment_type = "BTC Address"
+    elif 'bank' in method_name.lower():
+        emoji = "🏦"
+        payment_type = "Account Number"
+    else:
+        emoji = "💵"
+        payment_type = "Payment Address"
+    
+    invoice_text = f"""
+{emoji} *DEPOSIT INVOICE*
 
 ━━━━━━━━━━━━━━━━━━━━
-Amount: *{amount:.2f} {user['currency']}*
-Payment Method: *{payment_info['name']}*
+💰 Amount: *{amount:.2f} {user['currency']}*
+💳 Method: *{method_name}*
 ━━━━━━━━━━━━━━━━━━━━
 
-💳 *Send to:*
-`{address}`
+📍 *{payment_type}:*
+╔══════════════════╗
+   `{address}`
+╚══════════════════╝
 
 ━━━━━━━━━━━━━━━━━━━━
-📝 *Instructions:*
-1. Send the exact amount to the above address
-2. After payment, send us the Transaction ID or Screenshot
-3. Your balance will be updated within 2-3 minutes
+📋 *Instructions:*
 ━━━━━━━━━━━━━━━━━━━━
 
-⚠️ Please send your Transaction ID or Screenshot now:
+1️⃣ Send *{amount:.2f} {user['currency']}* to the above address
+
+2️⃣ After sending, submit your proof below:
+   • Transaction ID (TxID) or
+   • Payment Screenshot
+
+3️⃣ Your balance will be updated within *2-3 minutes* after verification
+
+━━━━━━━━━━━━━━━━━━━━
+⚠️ *Important:* Send exact amount to avoid delays
+━━━━━━━━━━━━━━━━━━━━
+
+📤 *Send your Transaction ID or Screenshot now:*
 """
     
     context.user_data['deposit_step'] = 'proof'
-    await query.message.reply_text(text, parse_mode='Markdown')
+    await query.message.reply_text(invoice_text, parse_mode='Markdown')
 
 async def confirm_deposit(query, telegram_id, context):
     """Confirm and submit deposit request"""
@@ -1732,13 +1840,21 @@ async def confirm_deposit(query, telegram_id, context):
         "payment_method": deposit_data.get('method', ''),
         "transaction_id": deposit_data.get('transaction_id'),
         "screenshot_base64": deposit_data.get('screenshot'),
+        "proof_type": deposit_data.get('proof_type', 'transaction_id'),
         "status": "pending",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.deposits.insert_one(deposit_record)
     
-    # Notify admin
+    # Prepare admin notification
+    proof_type = deposit_data.get('proof_type', 'transaction_id')
+    proof_info = ""
+    if proof_type == 'screenshot':
+        proof_info = "📸 Screenshot attached below"
+    else:
+        proof_info = f"🔢 TxID: `{deposit_data.get('transaction_id', 'N/A')}`"
+    
     admin_keyboard = [
         [
             InlineKeyboardButton("✅ Approve", callback_data=f"admin_deposit_approve_{deposit_id}"),
@@ -1747,17 +1863,50 @@ async def confirm_deposit(query, telegram_id, context):
     ]
     
     admin_msg = f"""
-🔔 *New Deposit Request*
+🔔 *NEW DEPOSIT REQUEST*
 
-User: @{user.get('username', 'N/A')} ({telegram_id})
-Amount: {deposit_data.get('amount', 0):.2f} {user['currency']}
-Method: {deposit_data.get('method', 'N/A')}
-Transaction ID: {deposit_data.get('transaction_id', 'Screenshot provided')}
+━━━━━━━━━━━━━━━━━━━━
+👤 User: @{user.get('username', 'N/A')}
+🆔 ID: `{telegram_id}`
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
+💳 Method: *{deposit_data.get('method', 'N/A').replace('_', ' ').title()}*
+📝 Proof: {proof_info}
+━━━━━━━━━━━━━━━━━━━━
+🕐 Time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
+━━━━━━━━━━━━━━━━━━━━
 """
     
+    # Send to admin Telegram - @OGM010 (ID: 1517013110)
+    ADMIN_TELEGRAM_ID = 1517013110
+    
+    try:
+        # Send text message
+        await bot.send_message(
+            chat_id=ADMIN_TELEGRAM_ID,
+            text=admin_msg,
+            reply_markup=InlineKeyboardMarkup(admin_keyboard),
+            parse_mode='Markdown'
+        )
+        
+        # If screenshot, send it too
+        if proof_type == 'screenshot' and deposit_data.get('screenshot'):
+            import io
+            screenshot_bytes = base64.b64decode(deposit_data['screenshot'])
+            photo_buffer = io.BytesIO(screenshot_bytes)
+            photo_buffer.name = 'payment_proof.jpg'
+            await bot.send_photo(
+                chat_id=ADMIN_TELEGRAM_ID,
+                photo=photo_buffer,
+                caption=f"📸 Payment proof for deposit #{deposit_id[:8]}"
+            )
+    except Exception as e:
+        logger.error(f"Failed to notify admin on Telegram: {e}")
+    
+    # Also try environment variable admin
     try:
         admin_chat_id = os.environ.get('ADMIN_CHAT_ID')
-        if admin_chat_id:
+        if admin_chat_id and int(admin_chat_id) != ADMIN_TELEGRAM_ID:
             await bot.send_message(
                 chat_id=admin_chat_id,
                 text=admin_msg,
@@ -1765,21 +1914,22 @@ Transaction ID: {deposit_data.get('transaction_id', 'Screenshot provided')}
                 parse_mode='Markdown'
             )
     except Exception as e:
-        logger.error(f"Failed to notify admin: {e}")
+        logger.error(f"Failed to notify env admin: {e}")
     
     success_msg = f"""
 ✅ *Deposit Request Submitted!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📋 *Details:*
-Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
-Method: *{deposit_data.get('method', 'N/A')}*
-Status: ⏳ Pending
+📋 *Request Details:*
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{deposit_data.get('amount', 0):.2f} {user['currency']}*
+💳 Method: *{deposit_data.get('method', 'N/A').replace('_', ' ').title()}*
+📊 Status: ⏳ *Pending Verification*
 ━━━━━━━━━━━━━━━━━━━━
 
-Your balance will be updated within 2-3 minutes after verification.
+Your balance will be updated within *2-3 minutes* after admin verification.
 
-Thank you for your patience! 🙏
+Thank you! 🙏
 """
     
     await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
@@ -1787,6 +1937,16 @@ Thank you for your patience! 🙏
     # Clear deposit data
     context.user_data.pop('deposit_step', None)
     context.user_data.pop('deposit_data', None)
+
+async def cancel_deposit(query, telegram_id, context):
+    """Cancel deposit request"""
+    context.user_data.pop('deposit_step', None)
+    context.user_data.pop('deposit_data', None)
+    
+    await query.message.reply_text(
+        "❌ Deposit cancelled.\n\nUse the menu below to continue.",
+        reply_markup=get_main_keyboard()
+    )
 
 async def handle_admin_deposit_action(query, data):
     """Handle admin deposit approval/rejection"""
@@ -1814,19 +1974,32 @@ async def handle_admin_deposit_action(query, data):
             {"$inc": {"balance": deposit['amount']}}
         )
         
+        # Notify user
         try:
             await bot.send_message(
                 chat_id=int(deposit['user_telegram_id']),
-                text=f"✅ Your deposit of {deposit['amount']:.2f} {deposit['currency']} has been approved!\n\nYour balance has been updated. 🎉",
+                text=f"""
+✅ *Deposit Approved!*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{deposit['amount']:.2f} {deposit['currency']}*
+📊 Status: ✅ *Approved*
+━━━━━━━━━━━━━━━━━━━━
+
+Your balance has been updated! 🎉
+
+Thank you for using our service!
+""",
                 parse_mode='Markdown'
             )
         except:
             pass
         
         await query.message.edit_text(
-            query.message.text + "\n\n✅ *APPROVED*",
+            query.message.text + "\n\n✅ *APPROVED* ✅",
             parse_mode='Markdown'
         )
+        await query.answer("✅ Deposit approved!", show_alert=True)
         
     elif action == "reject":
         await db.deposits.update_one(
@@ -1834,19 +2007,33 @@ async def handle_admin_deposit_action(query, data):
             {"$set": {"status": "rejected", "processed_at": datetime.now(timezone.utc).isoformat()}}
         )
         
+        # Notify user
         try:
             await bot.send_message(
                 chat_id=int(deposit['user_telegram_id']),
-                text=f"❌ Your deposit request of {deposit['amount']:.2f} {deposit['currency']} has been rejected.\n\nPlease contact support if you believe this is an error.",
+                text=f"""
+❌ *Deposit Rejected*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{deposit['amount']:.2f} {deposit['currency']}*
+📊 Status: ❌ *Rejected*
+━━━━━━━━━━━━━━━━━━━━
+
+Your deposit request was not approved.
+Please contact support if you believe this is an error.
+
+Support: @OGM010
+""",
                 parse_mode='Markdown'
             )
         except:
             pass
         
         await query.message.edit_text(
-            query.message.text + "\n\n❌ *REJECTED*",
+            query.message.text + "\n\n❌ *REJECTED* ❌",
             parse_mode='Markdown'
         )
+        await query.answer("❌ Deposit rejected!", show_alert=True)
 
 async def show_profile(update, telegram_id):
     """Show user profile"""
