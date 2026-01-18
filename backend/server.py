@@ -416,6 +416,28 @@ async def handle_callback(update: Update, context):
     elif data.startswith("buy_"):
         await process_buy(query, telegram_id, data, context)
         
+    elif data.startswith("support_channel_"):
+        await handle_support_channel(query, data)
+        
+    elif data == "back_support":
+        # Show support menu again
+        settings = await get_settings()
+        support_channels = settings.get('support_channels', {})
+        keyboard = [
+            [InlineKeyboardButton("📱 Telegram", callback_data="support_channel_telegram")],
+            [InlineKeyboardButton("💬 WhatsApp", callback_data="support_channel_whatsapp")],
+            [InlineKeyboardButton("📘 Facebook", callback_data="support_channel_facebook")],
+        ]
+        text = """
+🆘 *Support Center*
+
+━━━━━━━━━━━━━━━━━━━━
+Need help? We're here for you!
+
+Please select your preferred contact method:
+"""
+        await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+        
     elif data.startswith("support_"):
         await handle_support_option(query, telegram_id, data)
         
