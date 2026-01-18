@@ -33,6 +33,8 @@ export default function Settings() {
     reseller_price_per_account: 150,
     download_cookies_price: 599,
     deposit_agent_username: "OGM010",
+    bot_token: "",
+    cryptopay_token: "",
     payment_methods: [],
     support_channels: {
       telegram: { enabled: true, username: "@OGM010" },
@@ -49,6 +51,9 @@ export default function Settings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [activeTab, setActiveTab] = useState("general");
+  const [showBotToken, setShowBotToken] = useState(false);
+  const [showCryptoToken, setShowCryptoToken] = useState(false);
+  const [restartingBot, setRestartingBot] = useState(false);
 
   const fetchSettings = async () => {
     try {
