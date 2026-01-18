@@ -1493,11 +1493,14 @@ We will notify you once it's approved or if we need more information.
         ]
     ]
     
+    # Escape underscores in username for Markdown
+    username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+    
     admin_message = f"""
 🆕 *New Reseller Application!*
 
 ━━━━━━━━━━━━━━━━━━━━
-👤 *Applicant:* @{user.get('username', 'N/A')}
+👤 *Applicant:* @{username_safe}
 🆔 *Telegram ID:* `{telegram_id}`
 💰 *Current Balance:* {user.get('balance', 0):.2f} {user.get('currency', 'BDT')}
 🛒 *Total Purchases:* {user.get('total_purchases', 0)}
