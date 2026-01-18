@@ -1428,7 +1428,7 @@ We will notify you once it's approved!
 ━━━━━━━━━━━━━━━━━━━━
 Great! Let's get started with your application.
 
-📌 *Please send your platform link:*
+📌 *Please send your platform link Where You Sell Product:*
 _(Facebook Page, Telegram Channel, Website, etc.)_
 
 Example:
@@ -1437,7 +1437,7 @@ Example:
 • https://yourwebsite.com
 
 ━━━━━━━━━━━━━━━━━━━━
-📩 Send your link now...
+📩 Send your link where you selling products now...
 """,
         parse_mode='Markdown'
     )
