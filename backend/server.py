@@ -795,9 +795,14 @@ Select a cookie (100 downloads each):
     nav_buttons.append(InlineKeyboardButton(f"📄 {page+1}/{total_pages}", callback_data="ignore"))
     
     if page < total_pages - 1:
-        nav_buttons.append(InlineKeyboardButton("Next ▶️", callback_data=f"download_page_{page+1}"))
+        nav_buttons.append(InlineKeyboardButton("Next ➡️", callback_data=f"download_page_{page+1}"))
     
     keyboard.append(nav_buttons)
+    
+    text += f"""
+━━━━━━━━━━━━━━━━━━━━
+🛡️ *30 Days Warranty*
+"""
     
     if edit:
         await message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
