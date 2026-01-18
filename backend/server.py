@@ -1100,7 +1100,8 @@ async def get_products():
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.products.insert_one(default_product)
-        products = [default_product]
+        # Return the product without MongoDB ObjectId
+        return [default_product]
     return products
 
 @api_router.post("/admin/products")
