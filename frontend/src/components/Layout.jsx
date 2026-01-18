@@ -1,0 +1,121 @@
+import { Link, useLocation } from "react-router-dom";
+import { 
+  LayoutDashboard, 
+  Package, 
+  ShoppingBag, 
+  Users, 
+  Wallet, 
+  MessageSquare, 
+  Settings,
+  LogOut,
+  Bot,
+  Menu,
+  X
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { useState } from "react";
+import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
+
+const navItems = [
+  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/stock", label: "Stock", icon: Package },
+  { path: "/products", label: "Products", icon: ShoppingBag },
+  { path: "/users", label: "Users", icon: Users },
+  { path: "/deposits", label: "Deposits", icon: Wallet },
+  { path: "/support", label: "Support", icon: MessageSquare },
+  { path: "/settings", label: "Settings", icon: Settings },
+];
+
+export default function Layout({ children, onLogout }) {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const NavContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-6 border-b border-zinc-800">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
+            <Bot className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="font-mono font-bold text-zinc-100 tracking-tight">AI Cookies</h1>
+            <p className="text-xs text-zinc-500">Admin Panel</p>
+          </div>
+        </div>
+      </div>
+
+      <nav className="flex-1 p-4 space-y-1">
+        {navItems.map((item) => {
+          const isActive = location.pathname === item.path;
+          const Icon = item.icon;
+          
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                isActive
+                  ? "bg-indigo-600/20 text-indigo-400 border border-indigo-500/30"
+                  : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+              }`}
+              data-testid={`nav-${item.label.toLowerCase()}`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="font-medium">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 border-t border-zinc-800">
+        <Button
+          variant="ghost"
+          onClick={onLogout}
+          className="w-full justify-start text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
+          data-testid="logout-button"
+        >
+          <LogOut className="w-5 h-5 mr-3" />
+          Logout
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-zinc-950">
+      {/* Desktop Sidebar */}
+      <aside className="fixed left-0 top-0 h-full w-64 border-r border-zinc-800 bg-zinc-950/50 backdrop-blur-xl hidden lg:block">
+        <NavContent />
+      </aside>
+
+      {/* Mobile Header */}
+      <header className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-zinc-950/90 backdrop-blur-xl border-b border-zinc-800 z-40 flex items-center justify-between px-4">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
+            <Bot className="w-4 h-4 text-white" />
+          </div>
+          <span className="font-mono font-bold text-zinc-100">AI Cookies</span>
+        </div>
+        
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="text-zinc-400">
+              <Menu className="w-6 h-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64 p-0 bg-zinc-950 border-zinc-800">
+            <NavContent />
+          </SheetContent>
+        </Sheet>
+      </header>
+
+      {/* Main Content */}
+      <main className="lg:ml-64 min-h-screen pt-16 lg:pt-0">
+        <div className="p-6 lg:p-8">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

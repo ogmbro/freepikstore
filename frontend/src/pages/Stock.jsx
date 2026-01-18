@@ -1,0 +1,299 @@
+import { useEffect, useState, useRef } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
+import { 
+  Upload, 
+  Trash2, 
+  Package, 
+  FileText,
+  RefreshCw,
+  AlertCircle
+} from "lucide-react";
+import { toast } from "sonner";
+import axios from "axios";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../components/ui/alert-dialog";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+export default function Stock() {
+  const [stock, setStock] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const fetchStock = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/stock`);
+      setStock(response.data);
+    } catch (error) {
+      toast.error("Failed to fetch stock");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStock();
+  }, []);
+
+  const handleUpload = async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append("files", files[i]);
+    }
+    formData.append("product_id", "freepik");
+
+    try {
+      const response = await axios.post(`${API}/admin/stock/upload`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      toast.success(`Uploaded ${response.data.uploaded} files`);
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to upload files");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    
+    try {
+      await axios.delete(`${API}/admin/stock/${deleteId}`);
+      toast.success("Stock item deleted");
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to delete stock item");
+    } finally {
+      setDeleteId(null);
+    }
+  };
+
+  const availableStock = stock.filter(s => !s.sold);
+  const soldStock = stock.filter(s => s.sold);
+
+  return (
+    <div className="space-y-8" data-testid="stock-page">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-mono font-bold text-zinc-100 tracking-tight">Stock Management</h1>
+          <p className="text-zinc-500 mt-1">Upload and manage cookie files</p>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchStock}
+            className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Refresh
+          </Button>
+          
+          <div className="relative">
+            <Input
+              type="file"
+              multiple
+              accept=".txt,.json"
+              onChange={handleUpload}
+              ref={fileInputRef}
+              className="hidden"
+              id="file-upload"
+              data-testid="file-upload-input"
+            />
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="bg-indigo-600 hover:bg-indigo-700"
+              data-testid="upload-button"
+            >
+              {uploading ? (
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4 mr-2" />
+              )}
+              Upload Cookies
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+              <Package className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-sm">Available</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">{availableStock.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <FileText className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-sm">Sold</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">{soldStock.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-zinc-900/50 border-zinc-800">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
+              <Package className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-sm">Total</p>
+              <p className="text-2xl font-mono font-bold text-zinc-100">{stock.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Upload Instructions */}
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardContent className="p-6">
+          <div className="flex items-start gap-4">
+            <AlertCircle className="w-5 h-5 text-indigo-400 mt-0.5" />
+            <div>
+              <h3 className="font-medium text-zinc-100">File Naming Convention</h3>
+              <p className="text-sm text-zinc-400 mt-1">
+                Upload files with the format: <code className="text-indigo-400 bg-zinc-800 px-2 py-0.5 rounded">[email@domain.com] Credits[123456] Plan[Premium+].txt</code>
+              </p>
+              <p className="text-sm text-zinc-500 mt-1">
+                The system will automatically parse email, credits, and plan type from the filename.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Stock Table */}
+      <Card className="bg-zinc-900/50 border-zinc-800">
+        <CardHeader>
+          <CardTitle className="text-lg font-mono text-zinc-100">Stock Inventory</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-center py-8 text-zinc-500">Loading...</div>
+          ) : stock.length === 0 ? (
+            <div className="text-center py-8 text-zinc-500">
+              <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>No stock items yet. Upload some cookie files!</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-zinc-800 hover:bg-transparent">
+                    <TableHead className="text-zinc-500">Email</TableHead>
+                    <TableHead className="text-zinc-500">Plan</TableHead>
+                    <TableHead className="text-zinc-500">Credits</TableHead>
+                    <TableHead className="text-zinc-500">Status</TableHead>
+                    <TableHead className="text-zinc-500">Date</TableHead>
+                    <TableHead className="text-zinc-500 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stock.map((item) => (
+                    <TableRow key={item.id} className="border-zinc-800/50 hover:bg-zinc-800/30">
+                      <TableCell className="font-mono text-sm text-zinc-300">{item.email || "N/A"}</TableCell>
+                      <TableCell>
+                        <span className="badge-info px-2 py-1 rounded text-xs">
+                          {item.plan || "Unknown"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-mono text-sm text-zinc-300">
+                        {item.credits?.toLocaleString() || 0}
+                      </TableCell>
+                      <TableCell>
+                        <span className={`px-2 py-1 rounded text-xs ${
+                          item.sold ? "badge-error" : "badge-success"
+                        }`}>
+                          {item.sold ? "Sold" : "Available"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-zinc-500">
+                        {item.created_at?.slice(0, 10)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteId(item.id)}
+                          className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
+                          data-testid={`delete-stock-${item.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-zinc-100">Delete Stock Item</AlertDialogTitle>
+            <AlertDialogDescription className="text-zinc-400">
+              Are you sure you want to delete this stock item? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-rose-600 hover:bg-rose-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
