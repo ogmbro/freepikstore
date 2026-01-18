@@ -2925,7 +2925,14 @@ async def handle_admin_callback(query, telegram_id, data, context):
     # Membership actions
     elif data == "admin_give_membership":
         context.user_data['admin_action'] = 'give_membership'
-        await query.message.reply_text("🎁 *Give FREE Membership*\n\nFormat: `user_id days`\nExample: `1234567890 7`", parse_mode='Markdown')
+        await query.message.reply_text(
+            "🎫 *Give Membership (Duo Plan)*\n\n"
+            "Format: `user_id days amount repay_days`\n\n"
+            "Example: `1234567890 7 3000 3`\n"
+            "_(7 days access, ৳3000 due, pay within 3 days)_\n\n"
+            "Or for FREE: `user_id days 0 0`",
+            parse_mode='Markdown'
+        )
     
     elif data == "admin_remove_membership":
         context.user_data['admin_action'] = 'remove_membership'
