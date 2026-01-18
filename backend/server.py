@@ -2390,19 +2390,19 @@ async def create_cryptopay_invoice(query, telegram_id, data, context):
             "asset": asset,
             "status": "pending",
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "pay_url": invoice.pay_url
+            "pay_url": pay_url
         }
         await db.crypto_invoices.insert_one(invoice_record)
         
         # Store invoice ID for checking
-        context.user_data['cryptopay_invoice_id'] = invoice.invoice_id
+        context.user_data['cryptopay_invoice_id'] = invoice_id
         
         text = f"""
 ⚡ *CryptoPay Invoice Created*
 
 ━━━━━━━━━━━━━━━━━━━━
 💰 Amount: *${amount_usd:.2f} {asset}*
-🆔 Invoice ID: `{invoice.invoice_id}`
+🆔 Invoice ID: `{invoice_id}`
 ━━━━━━━━━━━━━━━━━━━━
 
 📱 *How to pay:*
@@ -2416,7 +2416,7 @@ async def create_cryptopay_invoice(query, telegram_id, data, context):
 """
         
         keyboard = [
-            [InlineKeyboardButton("💳 Pay Now", url=invoice.pay_url)],
+            [InlineKeyboardButton("💳 Pay Now", url=pay_url)],
             [InlineKeyboardButton("✅ Check Payment", callback_data="check_cryptopay_payment")],
             [InlineKeyboardButton("❌ Cancel", callback_data="cancel_deposit")]
         ]
