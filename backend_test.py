@@ -158,6 +158,30 @@ class TelegramBotAPITester:
             200
         )
 
+    def test_admin_user_reseller_status(self):
+        """Test admin user reseller status update endpoint"""
+        # First get users to find a valid telegram_id
+        success, users_data = self.run_test(
+            "Get Users for Reseller Test",
+            "GET",
+            "admin/users",
+            200
+        )
+        
+        if success and users_data and len(users_data) > 0:
+            telegram_id = users_data[0].get('telegram_id')
+            if telegram_id:
+                # Test updating reseller status
+                return self.run_test(
+                    "Update User Reseller Status",
+                    "PUT",
+                    f"admin/users/{telegram_id}/reseller?is_reseller=true",
+                    200
+                )
+        
+        print("⚠️  No users found to test reseller status update")
+        return False, {}
+
     def test_admin_deposits(self):
         """Test admin deposits endpoint"""
         return self.run_test(
