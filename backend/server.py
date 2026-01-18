@@ -1765,6 +1765,58 @@ By confirming, your request will be sent for approval.
     else:
         await update.callback_query.message.reply_text(confirm_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+async def handle_deposit_via_agent(query, telegram_id, context):
+    """Handle deposit via agent - redirect to agent with pre-filled message"""
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount = deposit_data.get('amount', 0)
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    settings = await get_settings()
+    
+    agent_username = settings.get('deposit_agent_username', 'OGM010')
+    
+    # Create the message for the agent
+    message_text = f"Hello, I want to deposit {amount:.2f} {user['currency']} on Freepik Store Bot"
+    
+    # URL encode the message
+    import urllib.parse
+    encoded_message = urllib.parse.quote(message_text)
+    
+    # Create Telegram deep link
+    agent_link = f"https://t.me/{agent_username}?text={encoded_message}"
+    
+    text = f"""
+👤 *Deposit via Agent*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *{amount:.2f} {user['currency']}*
+━━━━━━━━━━━━━━━━━━━━
+
+Click the button below to contact our deposit agent directly.
+
+A message will be pre-filled for you:
+_"{message_text}"_
+
+━━━━━━━━━━━━━━━━━━━━
+📝 *Instructions:*
+1️⃣ Click "Contact Agent" button
+2️⃣ Send the pre-filled message
+3️⃣ Agent will guide you through the deposit process
+4️⃣ Your balance will be updated after confirmation
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    keyboard = [
+        [InlineKeyboardButton("👤 Contact Agent", url=agent_link)],
+        [InlineKeyboardButton("🔙 Back to Payment Methods", callback_data="back_to_deposit_methods")]
+    ]
+    
+    # Clear deposit flow state
+    context.user_data.pop('deposit_step', None)
+    context.user_data.pop('deposit_data', None)
+    
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
 async def handle_deposit_method(query, telegram_id, data, context):
     """Handle deposit method selection - Show invoice"""
     method = data.replace("deposit_method_", "")
