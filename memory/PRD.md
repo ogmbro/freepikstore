@@ -125,11 +125,24 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - Configure daily limits, membership prices, max members per base
 - View all bases and their member counts
 
+## Reseller Application System (NEW - Jan 2026)
+**Flow:**
+1. Non-reseller clicks "🏪 Reseller Panel"
+2. Bot shows benefits and "📝 Apply for Reseller" button
+3. User clicks Apply → Bot prompts for platform link (Facebook/Telegram/Website)
+4. User sends link → Application saved with "pending" status
+5. Admin (ID: 1517013110) receives notification with user info + Approve/Reject buttons
+6. Admin clicks Approve → User becomes reseller, gets notification
+7. Admin clicks Reject → Application rejected, user notified
+8. Users with pending application see "⏳ Application Pending" message
+
+**Database Collection:** `reseller_applications`
+- Fields: `id`, `user_telegram_id`, `username`, `platform_link`, `status`, `created_at`, `approved_at`/`rejected_at`
+
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
 3. Upload initial cookie stock
-4. Approve resellers via admin panel
 
 ## Key Files
 - `/app/backend/server.py` - Main backend with API + Telegram bot
