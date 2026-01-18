@@ -392,7 +392,11 @@ def main():
         tester.test_admin_user_reseller_status,
         tester.test_admin_deposits,
         tester.test_admin_tickets,
-        tester.test_admin_purchases
+        tester.test_admin_purchases,
+        # NEW TESTS FOR FREEPIK UPDATES
+        tester.test_custom_ai_credit_filtering,
+        tester.test_download_cookies_pricing,
+        tester.test_freepik_plan_pricing
     ]
 
     for test_method in test_methods:
