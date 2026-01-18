@@ -844,13 +844,25 @@ Use 💰 Deposit to add funds.
         )
         return
     
-    stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
+    # Check if cookie is still available (download_count < 100)
+    stock_item = await db.stock.find_one({
+        "id": item_id, 
+        "sold": False,
+        "$or": [
+            {"download_count": {"$lt": 100}},
+            {"download_count": {"$exists": False}}
+        ]
+    }, {"_id": 0})
     if not stock_item:
         await query.message.reply_text(
-            "❌ This cookie is no longer available!",
+            "❌ This cookie is no longer available (reached 100 downloads or sold)!",
             reply_markup=get_main_keyboard()
         )
         return
+    
+    # Get current download count
+    current_downloads = stock_item.get('download_count', 0)
+    new_download_count = current_downloads + 1
     
     # Process purchase
     await db.users.update_one(
@@ -858,16 +870,25 @@ Use 💰 Deposit to add funds.
         {"$inc": {"balance": -price, "total_purchases": 1}}
     )
     
-    await db.stock.update_one(
-        {"id": stock_item['id']},
-        {
-            "$set": {
-                "sold": True,
-                "sold_to": telegram_id,
-                "sold_at": datetime.now(timezone.utc).isoformat()
+    # Increment download count, mark as sold if reaches 100
+    update_data = {
+        "$inc": {"download_count": 1},
+        "$push": {
+            "download_history": {
+                "user_telegram_id": telegram_id,
+                "downloaded_at": datetime.now(timezone.utc).isoformat()
             }
         }
-    )
+    }
+    
+    # Mark as sold if this is the 100th download
+    if new_download_count >= 100:
+        update_data["$set"] = {
+            "sold": True,
+            "sold_at": datetime.now(timezone.utc).isoformat()
+        }
+    
+    await db.stock.update_one({"id": stock_item['id']}, update_data)
     
     await db.purchases.insert_one({
         "id": generate_id(),
