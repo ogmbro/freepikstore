@@ -469,6 +469,12 @@ async def handle_text_message(update: Update, context):
             await show_support_menu(update)
         return
     
+    # Handle admin actions (only for admin)
+    if telegram_id == ADMIN_TELEGRAM_ID and context.user_data.get('admin_action'):
+        handled = await handle_admin_text_input(update, context, text, telegram_id)
+        if handled:
+            return
+    
     # Handle deposit flow states (only if not a menu button)
     deposit_step = context.user_data.get('deposit_step')
     if deposit_step:
