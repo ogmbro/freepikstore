@@ -3761,7 +3761,8 @@ async def handle_admin_text_input(update, context, text, telegram_id):
             user = await db.users.find_one({"$or": [{"telegram_id": search}, {"username": {"$regex": search, "$options": "i"}}]}, {"_id": 0})
             if user:
                 membership = await get_user_membership(user['telegram_id'])
-                text = f"👤 *User Found*\n\n🆔 `{user['telegram_id']}`\n👤 @{user.get('username', 'N/A')}\n💰 {user['balance']:.2f} {user['currency']}\n🏪 Reseller: {'✅' if user.get('is_reseller') else '❌'}\n🎫 Member: {'✅' if membership else '❌'}"
+                username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+                text = f"👤 *User Found*\n\n🆔 `{user['telegram_id']}`\n👤 @{username_safe}\n💰 {user['balance']:.2f} {user['currency']}\n🏪 Reseller: {'✅' if user.get('is_reseller') else '❌'}\n🎫 Member: {'✅' if membership else '❌'}"
             else:
                 text = "❌ User not found."
             await update.message.reply_text(text, parse_mode='Markdown')
