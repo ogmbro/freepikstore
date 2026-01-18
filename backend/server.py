@@ -307,7 +307,7 @@ def get_main_keyboard():
     keyboard = [
         [KeyboardButton("💎 Buy AI Credit"), KeyboardButton("📥 Download Cookies")],
         [KeyboardButton("🏪 Reseller Panel"), KeyboardButton("💰 Deposit")],
-        [KeyboardButton("👤 Profile"), KeyboardButton("📦 Stock Status")],
+        [KeyboardButton("👤 Profile"), KeyboardButton("🎫 Membership")],
         [KeyboardButton("🆘 Support")]
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
