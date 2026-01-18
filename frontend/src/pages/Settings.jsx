@@ -268,8 +268,40 @@ export default function Settings() {
             </CardContent>
           </Card>
 
+          {/* Download Cookies Pricing */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-cyan-400" />
+                Download Cookies
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Price per Cookie (BDT)</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">৳</span>
+                  <Input
+                    type="number"
+                    value={settings.download_cookies_price || 599}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      download_cookies_price: parseFloat(e.target.value) || 0
+                    }))}
+                    className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="download-price-input"
+                  />
+                  <span className="text-zinc-500">per cookie</span>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  For cookies with credits &lt; 15k (100 download limit, 30 days warranty)
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Change Password */}
-          <Card className="bg-zinc-900/50 border-zinc-800 lg:col-span-2">
+          <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader>
               <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
                 <Lock className="w-5 h-5 text-amber-400" />
@@ -277,37 +309,38 @@ export default function Settings() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-zinc-400">New Password</Label>
-                  <Input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter new password"
-                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-zinc-400">Confirm Password</Label>
-                  <Input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm new password"
-                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                  />
-                </div>
-                <div className="flex items-end">
-                  <Button
-                    onClick={handlePasswordChange}
-                    disabled={!newPassword || !confirmPassword || saving}
-                    variant="outline"
-                    className="w-full border-zinc-700 text-zinc-300 hover:bg-zinc-800"
-                  >
-                    Change Password
-                  </Button>
-                </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">New Password</Label>
+                <Input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Confirm Password</Label>
+                <Input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                />
+              </div>
+              <Button
+                onClick={handlePasswordChange}
+                disabled={!newPassword || !confirmPassword || saving}
+                variant="outline"
+                className="w-full border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+              >
+                Change Password
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
               </div>
             </CardContent>
           </Card>
