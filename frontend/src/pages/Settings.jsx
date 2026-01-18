@@ -171,6 +171,7 @@ export default function Settings() {
 
   const tabs = [
     { id: "general", label: "General", icon: DollarSign },
+    { id: "bot", label: "Bot Config", icon: Bot },
     { id: "support", label: "Support", icon: MessageSquare },
     { id: "messages", label: "Messages", icon: FileText },
     { id: "payment", label: "Payment", icon: CreditCard },
