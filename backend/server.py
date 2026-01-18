@@ -1561,13 +1561,16 @@ async def handle_reseller_approval(query, data, approved: bool):
             {"$set": {"is_reseller": True}}
         )
         
+        # Escape underscores in username for Markdown
+        app_username_safe = (application.get('username') or 'N/A').replace('_', '\\_')
+        
         # Notify admin
         await query.message.edit_text(
             f"""
 ✅ *Reseller Approved!*
 
 ━━━━━━━━━━━━━━━━━━━━
-👤 *User:* @{application.get('username', 'N/A')}
+👤 *User:* @{app_username_safe}
 🆔 *ID:* `{applicant_telegram_id}`
 
 🔗 *Platform:* {application.get('platform_link', 'N/A')}
@@ -1610,13 +1613,16 @@ Welcome to the team! 🚀
             {"$set": {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}}
         )
         
+        # Escape underscores in username for Markdown
+        app_username_safe = (application.get('username') or 'N/A').replace('_', '\\_')
+        
         # Notify admin
         await query.message.edit_text(
             f"""
 ❌ *Reseller Rejected*
 
 ━━━━━━━━━━━━━━━━━━━━
-👤 *User:* @{application.get('username', 'N/A')}
+👤 *User:* @{app_username_safe}
 🆔 *ID:* `{applicant_telegram_id}`
 
 🔗 *Platform:* {application.get('platform_link', 'N/A')}
