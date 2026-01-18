@@ -567,6 +567,15 @@ Please select your preferred contact method:
     elif data == "deposit_via_agent":
         await handle_deposit_via_agent(query, telegram_id, context)
     
+    elif data == "deposit_cryptopay":
+        await handle_cryptopay_deposit(query, telegram_id, context)
+    
+    elif data.startswith("cryptopay_asset_"):
+        await create_cryptopay_invoice(query, telegram_id, data, context)
+    
+    elif data == "check_cryptopay_payment":
+        await check_cryptopay_payment(query, telegram_id, context)
+    
     elif data == "back_to_deposit_methods":
         # Restart deposit flow
         await query.message.reply_text(
