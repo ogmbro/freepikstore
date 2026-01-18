@@ -32,9 +32,9 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Telegram Bot Token
-TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '8106008102:AAHVo8N6QcsT96s2_lcnG2UoZYpw2d6p5aQ')
-ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '@OGM010')
+# Telegram Bot Token - Must be set in environment
+TELEGRAM_BOT_TOKEN = os.environ['TELEGRAM_BOT_TOKEN']
+ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
 ADMIN_PASSWORD_HASH = None
 
 # Configure logging
