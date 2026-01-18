@@ -2938,8 +2938,23 @@ async def handle_admin_callback(query, telegram_id, data, context):
         await check_stock_status(query)
     
     elif data == "admin_set_price":
+        await show_stock_list_for_pricing(query, context, 0)
+    
+    elif data.startswith("admin_stock_page_"):
+        page = int(data.split("_")[3])
+        await show_stock_list_for_pricing(query, context, page)
+    
+    elif data.startswith("admin_price_"):
+        stock_id = data.replace("admin_price_", "")
         context.user_data['admin_action'] = 'set_stock_price'
-        await query.message.reply_text("💲 *Set Stock Price*\n\nFormat: `stock_id price_bdt`\nOr send `list` to see stocks", parse_mode='Markdown')
+        context.user_data['admin_stock_id'] = stock_id
+        stock = await db.stock.find_one({"id": stock_id}, {"_id": 0, "file_content": 0})
+        if stock:
+            current_price = stock.get('custom_price_bdt', 'Auto')
+            await query.message.reply_text(
+                f"💲 *Set Price*\n\n📧 {stock.get('email', 'N/A')}\n💎 {stock.get('credits', 0):,} credits\n📋 {stock.get('plan', 'N/A')}\n💰 Current: *{current_price}*\n\nEnter new price in BDT:",
+                parse_mode='Markdown'
+            )
     
     elif data == "admin_cloud_stock":
         await check_cloud_stock(query)
