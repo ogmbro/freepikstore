@@ -3930,6 +3930,7 @@ async def start_bot():
         
         # Add handlers
         telegram_app.add_handler(CommandHandler("start", start_command))
+        telegram_app.add_handler(CommandHandler("admin", admin_command))
         telegram_app.add_handler(CallbackQueryHandler(handle_callback))
         telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
         telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
