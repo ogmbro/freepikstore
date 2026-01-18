@@ -3302,9 +3302,25 @@ async def list_members(query):
     members = await db.memberships.find({"is_active": True}, {"_id": 0}).to_list(50)
     text = "🎫 *Active Members*\n\n"
     for m in members:
-        text += f"• `{m['user_telegram_id']}` Base #{m.get('base_id', 1)} - {m.get('end_date', '')[:10]}\n"
+        # Payment status
+        duo_amount = m.get('duo_amount', 0)
+        payment_status = m.get('payment_status', 'paid')
+        on_hold = m.get('on_hold', False)
+        
+        if on_hold:
+            status_icon = "⏸️"
+        elif payment_status == 'pending':
+            status_icon = "💳"
+        else:
+            status_icon = "✅"
+        
+        due_info = f" | ৳{duo_amount}" if duo_amount > 0 else ""
+        text += f"{status_icon} `{m['user_telegram_id']}` B#{m.get('base_id', 1)}{due_info}\n"
+    
     if not members:
         text = "No active members."
+    
+    text += "\n_✅=Paid 💳=Pending ⏸️=On Hold_"
     keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]]
     await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
