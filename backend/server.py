@@ -3601,11 +3601,14 @@ async def show_admin_support_menu(query, context):
         [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
     ]
     
+    # Escape underscores in telegram username for Markdown
+    tg_username_safe = (tg.get('username') or 'Not set').replace('_', '\\_')
+    
     text = f"""
 🆘 *Support Information*
 
 ━━━━━━━━━━━━━━━━━━━━
-📱 *Telegram:* @{tg.get('username', 'Not set')}
+📱 *Telegram:* @{tg_username_safe}
 {'✅ Enabled' if tg.get('enabled') else '❌ Disabled'}
 
 📞 *WhatsApp:* {wa.get('number', 'Not set')}
