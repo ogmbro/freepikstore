@@ -241,12 +241,15 @@ export default function Stock() {
           <div className="flex items-start gap-4">
             <AlertCircle className="w-5 h-5 text-indigo-400 mt-0.5" />
             <div>
-              <h3 className="font-medium text-zinc-100">File Naming Convention</h3>
+              <h3 className="font-medium text-zinc-100">📤 Upload Instructions</h3>
               <p className="text-sm text-zinc-400 mt-1">
-                Upload files with the format: <code className="text-indigo-400 bg-zinc-800 px-2 py-0.5 rounded">[email@domain.com] Credits[123456] Plan[Premium+].txt</code>
+                <strong>Single files:</strong> Upload .txt files with the format: <code className="text-indigo-400 bg-zinc-800 px-2 py-0.5 rounded">[email@domain.com] Credits[123456] Plan[Premium+].txt</code>
               </p>
-              <p className="text-sm text-zinc-500 mt-1">
-                The system will automatically parse email, credits, plan type and calculate pricing.
+              <p className="text-sm text-zinc-400 mt-2">
+                <strong>Bulk upload:</strong> Upload a .zip file containing multiple cookie .txt files. The system will extract and process all files automatically.
+              </p>
+              <p className="text-sm text-zinc-500 mt-2">
+                ℹ️ The system will automatically parse email, credits, plan type and calculate pricing.
               </p>
             </div>
           </div>
