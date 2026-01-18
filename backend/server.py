@@ -1033,7 +1033,7 @@ async def show_reseller_panel(update, telegram_id, context):
 
 You are not an approved reseller.
 
-To become a reseller, please contact our support team.
+To become a reseller, please contact support.
 Resellers get special wholesale pricing!
 
 Contact: @OGM010
@@ -1050,6 +1050,9 @@ Contact: @OGM010
     # Convert to user's currency
     if user['currency'] == 'USD':
         reseller_price = reseller_price / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
+    else:
+        currency_symbol = "Tk"
     
     # Get stock count
     stock_count = await db.stock.count_documents({"sold": False})
@@ -1057,27 +1060,33 @@ Contact: @OGM010
     text = f"""
 🏪 *Reseller Panel*
 
-Welcome, Reseller! 🎉
+💰 Balance: *{user['balance']:.2f} {user['currency']}*
+📦 Stock: *{stock_count}* accounts
+💵 Price: *{currency_symbol} {reseller_price:.0f}* each
 
-━━━━━━━━━━━━━━━━━━━━
-💰 Your Balance: *{user['balance']:.2f} {user['currency']}*
-📦 Available Stock: *{stock_count} accounts*
-💵 Price per Account: *{reseller_price:.2f} {user['currency']}*
-━━━━━━━━━━━━━━━━━━━━
-
-*How many accounts do you want to buy?*
-
-Select quantity below:
+How many accounts do you want?
 """
     
     keyboard = [
         [
-            InlineKeyboardButton("1️⃣", callback_data="reseller_buy_1"),
-            InlineKeyboardButton("2️⃣", callback_data="reseller_buy_2"),
-            InlineKeyboardButton("3️⃣", callback_data="reseller_buy_3"),
+            InlineKeyboardButton(f"1️⃣ | {currency_symbol} {reseller_price:.0f}", callback_data="reseller_buy_1"),
+            InlineKeyboardButton(f"2️⃣ | {currency_symbol} {reseller_price*2:.0f}", callback_data="reseller_buy_2"),
         ],
         [
-            InlineKeyboardButton("5️⃣", callback_data="reseller_buy_5"),
+            InlineKeyboardButton(f"3️⃣ | {currency_symbol} {reseller_price*3:.0f}", callback_data="reseller_buy_3"),
+            InlineKeyboardButton(f"5️⃣ | {currency_symbol} {reseller_price*5:.0f}", callback_data="reseller_buy_5"),
+        ],
+        [
+            InlineKeyboardButton(f"🔟 | {currency_symbol} {reseller_price*10:.0f}", callback_data="reseller_buy_10"),
+        ]
+    ]
+    
+    text += f"""
+━━━━━━━━━━━━━━━━━━━━
+🛡️ *18 Hours Warranty*
+"""
+    
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
             InlineKeyboardButton("🔟", callback_data="reseller_buy_10"),
         ]
     ]
