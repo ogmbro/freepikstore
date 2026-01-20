@@ -4569,41 +4569,48 @@ async def handle_admin_text_input(update, context, text, telegram_id):
                 await update.message.reply_text("❌ User not found.")
                 return True
             
+            # Check for existing active membership
             existing = await get_user_membership(user_id)
             if existing:
-                new_end = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00')) + timedelta(days=days)
-                await db.memberships.update_one(
-                    {"user_telegram_id": user_id, "is_active": True}, 
-                    {"$set": {
-                        "end_date": new_end.isoformat(),
-                        "duo_amount": duo_amount,
-                        "repay_days": repay_days,
-                        "repay_deadline": (datetime.now(timezone.utc) + timedelta(days=repay_days)).isoformat() if repay_days > 0 else None,
-                        "payment_status": "pending" if duo_amount > 0 else "paid",
-                        "on_hold": False
-                    }}
-                )
-                base_id = existing['base_id']
-            else:
-                base_id = await assign_user_to_base(user_id)
-                repay_deadline = (datetime.now(timezone.utc) + timedelta(days=repay_days)).isoformat() if repay_days > 0 else None
+                days_left = 0
+                if existing.get('end_date'):
+                    try:
+                        end_date = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00'))
+                        days_left = max(0, (end_date - datetime.now(timezone.utc)).days)
+                    except:
+                        pass
                 
-                await db.memberships.insert_one({
-                    "id": generate_id(), 
-                    "user_telegram_id": user_id, 
-                    "username": user.get('username'),
-                    "base_id": base_id, 
-                    "plan": f"{days} Days",
-                    "start_date": datetime.now(timezone.utc).isoformat(),
-                    "end_date": (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(),
-                    "duo_amount": duo_amount,
-                    "repay_days": repay_days,
-                    "repay_deadline": repay_deadline,
-                    "payment_status": "pending" if duo_amount > 0 else "paid",
-                    "on_hold": False,
-                    "is_active": True, 
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
+                await update.message.reply_text(
+                    f"❌ *User already has active membership!*\n\n"
+                    f"👤 `{user_id}`\n"
+                    f"📋 Plan: {existing.get('plan', 'N/A')}\n"
+                    f"🏷️ Base: #{existing.get('base_id', 1)}\n"
+                    f"⏳ Days Left: {days_left}\n\n"
+                    f"_Remove their membership first to give a new one._",
+                    parse_mode='Markdown'
+                )
+                return True
+            
+            # Assign to base and create new membership
+            base_id = await assign_user_to_base(user_id)
+            repay_deadline = (datetime.now(timezone.utc) + timedelta(days=repay_days)).isoformat() if repay_days > 0 else None
+            
+            await db.memberships.insert_one({
+                "id": generate_id(), 
+                "user_telegram_id": user_id, 
+                "username": user.get('username'),
+                "base_id": base_id, 
+                "plan": f"{days} Days",
+                "start_date": datetime.now(timezone.utc).isoformat(),
+                "end_date": (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(),
+                "duo_amount": duo_amount,
+                "repay_days": repay_days,
+                "repay_deadline": repay_deadline,
+                "payment_status": "pending" if duo_amount > 0 else "paid",
+                "on_hold": False,
+                "is_active": True, 
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
             
             await update.message.reply_text(
                 f"✅ Membership given!\n\n👤 `{user_id}`\n📅 {days} days\n💰 Due: ৳{duo_amount:.0f}\n⏰ Pay in: {repay_days} days\n🏷️ Base #{base_id}",
