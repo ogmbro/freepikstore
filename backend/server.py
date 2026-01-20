@@ -429,7 +429,18 @@ To check a cookie file:
         document = update.message.reply_to_message.document
         file = await context.bot.get_file(document.file_id)
         file_bytes = await file.download_as_bytearray()
-        cookie_content = file_bytes.decode('utf-8', errors='ignore')
+        
+        # Try multiple encodings
+        cookie_content = None
+        for encoding in ['utf-8', 'utf-8-sig', 'latin-1', 'cp1252', 'iso-8859-1']:
+            try:
+                cookie_content = bytes(file_bytes).decode(encoding)
+                break
+            except:
+                continue
+        
+        if not cookie_content:
+            cookie_content = bytes(file_bytes).decode('utf-8', errors='ignore')
         
         # Parse cookies from various formats
         cookies = parse_netscape_cookies(cookie_content)
