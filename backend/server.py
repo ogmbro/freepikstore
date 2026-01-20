@@ -4783,6 +4783,25 @@ Click "🎫 Membership" to collect daily accounts!
             await db.users.update_one({"telegram_id": text.strip()}, {"$set": {"is_reseller": new_status}})
             await update.message.reply_text(f"✅ `{text}` is now {'✅ Reseller' if new_status else '❌ Not Reseller'}", parse_mode='Markdown')
         
+        elif action == 'move_member':
+            member_id = context.user_data.pop('move_member_id', None)
+            if not member_id:
+                await update.message.reply_text("❌ No member selected.")
+                return True
+            
+            try:
+                new_base = int(text.strip())
+                if new_base < 1:
+                    raise ValueError("Base must be positive")
+                
+                success, message = await move_member_to_base(member_id, new_base)
+                if success:
+                    await update.message.reply_text(f"✅ {message}", parse_mode='Markdown')
+                else:
+                    await update.message.reply_text(f"❌ {message}")
+            except ValueError:
+                await update.message.reply_text("❌ Please enter a valid base number (e.g., 1, 2, 3...)")
+        
         return True
     except Exception as e:
         await update.message.reply_text(f"❌ Error: {e}")
