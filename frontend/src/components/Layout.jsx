@@ -11,7 +11,8 @@ import {
   Bot,
   Menu,
   X,
-  Cloud
+  Cloud,
+  Hash
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
@@ -21,6 +22,7 @@ const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/stock", label: "Stock", icon: Package },
   { path: "/cloud-upload", label: "Cloud Upload", icon: Cloud },
+  { path: "/bases", label: "Base Management", icon: Hash },
   { path: "/products", label: "Products", icon: ShoppingBag },
   { path: "/users", label: "Users", icon: Users },
   { path: "/deposits", label: "Deposits", icon: Wallet },
