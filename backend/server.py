@@ -3373,7 +3373,41 @@ async def show_membership_menu(update, telegram_id, context):
 async def process_membership_buy(query, telegram_id, data, context):
     """Process membership purchase"""
     if data == "membership_buy_menu":
-        # Show buy menu again
+        # Check if user already has active membership
+        existing = await db.memberships.find_one({
+            "user_telegram_id": telegram_id,
+            "is_active": True
+        })
+        
+        if existing:
+            days_left = 0
+            if existing.get('end_date'):
+                try:
+                    end_date = datetime.fromisoformat(existing['end_date'].replace('Z', '+00:00'))
+                    days_left = max(0, (end_date - datetime.now(timezone.utc)).days)
+                except:
+                    pass
+            
+            await query.message.reply_text(
+                f"""
+⚠️ *Already a Member!*
+
+━━━━━━━━━━━━━━━━━━━━
+You already have an active membership.
+
+📋 Plan: *{existing.get('plan', 'N/A')}*
+🏷️ Base: *#{existing.get('base_id', 1)}*
+⏳ Days Left: *{days_left}*
+━━━━━━━━━━━━━━━━━━━━
+
+Please wait until your current membership expires or contact admin to cancel it.
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Show buy menu
         user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
         settings = await get_settings()
         prices = settings.get('membership_prices', {"7_days": 25, "30_days": 55})
@@ -3402,6 +3436,19 @@ async def process_membership_buy(query, telegram_id, data, context):
     
     plan_type = data.replace("membership_buy_", "")
     days = 7 if plan_type == "7" else 30
+    
+    # Check if user already has active membership (double check)
+    existing = await db.memberships.find_one({
+        "user_telegram_id": telegram_id,
+        "is_active": True
+    })
+    
+    if existing:
+        await query.message.reply_text(
+            "⚠️ You already have an active membership! Please wait until it expires.",
+            reply_markup=get_main_keyboard()
+        )
+        return
     
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     settings = await get_settings()
