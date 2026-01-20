@@ -585,6 +585,9 @@ def parse_netscape_cookies(content: str) -> dict:
     cookies = {}
     content = content.strip()
     
+    # Normalize line endings
+    content = content.replace('\r\n', '\n').replace('\r', '\n')
+    
     # Try JSON format first (EditThisCookie export or array format)
     if content.startswith('[') or content.startswith('{'):
         try:
@@ -625,16 +628,30 @@ def parse_netscape_cookies(content: str) -> dict:
     lines = content.split('\n')
     for line in lines:
         line = line.strip()
-        if not line or line.startswith('#'):
+        
+        # Skip empty lines and comments
+        if not line or line.startswith('#') or line.startswith('//'):
             continue
         
+        # Try tab-separated (Netscape format)
         parts = line.split('\t')
         if len(parts) >= 7:
             # Netscape format: domain, flag, path, secure, expiration, name, value
             name = parts[5].strip()
-            value = parts[6].strip()
+            value = parts[6].strip() if len(parts) > 6 else ''
             if name:
                 cookies[name] = value
+                continue
+        
+        # Try with multiple spaces as separator (some exports use spaces)
+        if '\t' not in line and '  ' in line:
+            parts = [p for p in line.split() if p]  # Split by whitespace
+            if len(parts) >= 7:
+                name = parts[5].strip()
+                value = parts[6].strip() if len(parts) > 6 else ''
+                if name:
+                    cookies[name] = value
+                    continue
     
     if cookies:
         logger.info(f"Parsed {len(cookies)} cookies from Netscape format")
@@ -673,7 +690,7 @@ def parse_netscape_cookies(content: str) -> dict:
     if cookies:
         logger.info(f"Parsed {len(cookies)} cookies from simple format")
     else:
-        logger.warning(f"Could not parse cookies. Content preview: {content[:200]}")
+        logger.warning(f"Could not parse cookies. Content preview: {content[:300]}")
     
     return cookies
 
