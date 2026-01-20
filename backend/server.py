@@ -2108,6 +2108,44 @@ Support: @OGM010
         document=file_buffer,
         caption=f"🍪 Your {stock_item['plan']} Cookie File\nCredits: {stock_item['credits']:,}"
     )
+    
+    # Notify admin about purchase
+    await notify_admin_purchase(
+        user=user,
+        purchase_type="AI Credit",
+        items_count=1,
+        total_price=price,
+        credits=stock_item['credits']
+    )
+
+
+async def notify_admin_purchase(user, purchase_type, items_count, total_price, credits=0):
+    """Send notification to admin about new purchase"""
+    try:
+        username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+        
+        notification = f"""
+🛒 *NEW PURCHASE!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *Buyer:* @{username_safe}
+🆔 *ID:* `{user['telegram_id']}`
+━━━━━━━━━━━━━━━━━━━━
+📦 *Type:* {purchase_type}
+🔢 *Quantity:* {items_count}
+💎 *Credits:* {credits:,}
+💰 *Amount:* {total_price:.2f} {user['currency']}
+━━━━━━━━━━━━━━━━━━━━
+🕐 *Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
+"""
+        
+        await bot.send_message(
+            chat_id=int(ADMIN_TELEGRAM_ID),
+            text=notification,
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify admin about purchase: {e}")
 
 async def start_deposit_flow(update, telegram_id, context):
     """Start deposit flow - Step 1: Ask for amount"""
