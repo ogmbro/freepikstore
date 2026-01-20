@@ -3513,6 +3513,15 @@ Thank you! 🙏
 """
     
     await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    # Notify admin about purchase
+    await notify_admin_purchase(
+        user=user,
+        purchase_type=f"Membership {days} Days",
+        items_count=1,
+        total_price=price,
+        credits=0
+    )
 
 async def collect_membership_accounts(query, telegram_id, context):
     """Collect daily membership accounts"""
