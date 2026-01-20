@@ -5198,14 +5198,141 @@ async def get_memberships():
 @api_router.get("/admin/bases")
 async def get_bases():
     """Get all bases with member counts"""
-    bases = await db.bases.find({}, {"_id": 0}).to_list(100)
+    # Get all active memberships grouped by base
+    pipeline = [
+        {"$match": {"is_active": True}},
+        {"$group": {"_id": "$base_id", "count": {"$sum": 1}, "members": {"$push": "$$ROOT"}}},
+        {"$sort": {"_id": 1}}
+    ]
+    
+    bases_data = await db.memberships.aggregate(pipeline).to_list(100)
+    
     settings = await get_settings()
     max_per_base = settings.get('max_members_per_base', 5)
     
-    for base in bases:
-        base['max_members'] = max_per_base
+    bases = []
+    for base in bases_data:
+        base_id = base['_id'] or 1
+        members_list = []
+        
+        for member in base.get('members', []):
+            user = await db.users.find_one({"telegram_id": member['user_telegram_id']}, {"_id": 0})
+            
+            days_left = 0
+            if member.get('end_date'):
+                try:
+                    end_date = datetime.fromisoformat(member['end_date'].replace('Z', '+00:00'))
+                    days_left = max(0, (end_date - datetime.now(timezone.utc)).days)
+                except:
+                    pass
+            
+            members_list.append({
+                "telegram_id": member['user_telegram_id'],
+                "username": user.get('username', 'N/A') if user else 'N/A',
+                "plan": member.get('plan', 'N/A'),
+                "days_left": days_left,
+                "on_hold": member.get('on_hold', False),
+                "base_id": base_id
+            })
+        
+        bases.append({
+            "base_id": base_id,
+            "member_count": base['count'],
+            "max_members": max_per_base,
+            "members": members_list
+        })
     
     return bases
+
+@api_router.post("/admin/bases/move-member")
+async def move_member_api(data: dict):
+    """Move a member to a different base"""
+    user_id = data.get('user_id')
+    new_base_id = data.get('new_base_id')
+    
+    if not user_id or not new_base_id:
+        raise HTTPException(status_code=400, detail="user_id and new_base_id required")
+    
+    membership = await db.memberships.find_one({"user_telegram_id": str(user_id), "is_active": True})
+    
+    if not membership:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    old_base_id = membership.get('base_id', 0)
+    
+    # Update membership with new base
+    await db.memberships.update_one(
+        {"user_telegram_id": str(user_id), "is_active": True},
+        {"$set": {"base_id": int(new_base_id)}}
+    )
+    
+    # Notify user
+    try:
+        await bot.send_message(
+            chat_id=int(user_id),
+            text=f"""
+🔄 *Base Update*
+
+━━━━━━━━━━━━━━━━━━━━
+You have been moved to a new base!
+
+🏷️ Old Base: *#{old_base_id}*
+🏷️ New Base: *#{new_base_id}*
+
+Your membership continues as normal.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify user about base change: {e}")
+    
+    return {"success": True, "message": f"Moved from Base #{old_base_id} to Base #{new_base_id}"}
+
+@api_router.post("/admin/bases/remove-member")
+async def remove_member_api(data: dict):
+    """Remove a member from base and cancel membership"""
+    user_id = data.get('user_id')
+    
+    if not user_id:
+        raise HTTPException(status_code=400, detail="user_id required")
+    
+    membership = await db.memberships.find_one({"user_telegram_id": str(user_id), "is_active": True})
+    
+    if not membership:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    base_id = membership.get('base_id', 0)
+    
+    # Deactivate membership
+    await db.memberships.update_one(
+        {"user_telegram_id": str(user_id), "is_active": True},
+        {"$set": {
+            "is_active": False,
+            "cancelled_at": datetime.now(timezone.utc).isoformat(),
+            "cancelled_reason": "Removed by admin"
+        }}
+    )
+    
+    # Notify user
+    try:
+        await bot.send_message(
+            chat_id=int(user_id),
+            text=f"""
+⚠️ *Membership Update*
+
+━━━━━━━━━━━━━━━━━━━━
+Your membership has been *cancelled* by admin.
+
+If you have any questions, please contact support.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify user about membership cancellation: {e}")
+    
+    return {"success": True, "message": f"Removed user {user_id} from Base #{base_id}"}
 
 @api_router.put("/admin/membership-settings")
 async def update_membership_settings(data: dict):
