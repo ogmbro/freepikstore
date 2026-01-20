@@ -3943,6 +3943,7 @@ async def show_admin_membership_menu(query, context):
         [InlineKeyboardButton("⏸️ Hold/Unhold", callback_data="admin_hold_membership")],
         [InlineKeyboardButton("❌ Remove Membership", callback_data="admin_remove_membership")],
         [InlineKeyboardButton("📋 List Members", callback_data="admin_list_members")],
+        [InlineKeyboardButton("🏷️ Manage Bases", callback_data="admin_manage_bases")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
     ]
     await query.message.edit_text("🎫 *Membership Management*\n\n_Duo = Pay Later Plan_", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
