@@ -1903,6 +1903,16 @@ Support: @OGM010
             document=file_buffer,
             caption=f"🍪 Account File\n📧 {item['email']}"
         )
+    
+    # Notify admin about purchase
+    total_credits = sum(item.get('credits', 0) for item in purchased_items)
+    await notify_admin_purchase(
+        user=user,
+        purchase_type="Reseller Bulk",
+        items_count=quantity,
+        total_price=total_price,
+        credits=total_credits
+    )
 
 async def show_buy_confirmation(query, telegram_id, data, context):
     """Show confirmation with T&C before Custom AI Credit purchase"""
