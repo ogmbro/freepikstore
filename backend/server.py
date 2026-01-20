@@ -431,11 +431,22 @@ To check a cookie file:
         file_bytes = await file.download_as_bytearray()
         cookie_content = file_bytes.decode('utf-8', errors='ignore')
         
-        # Parse cookies from Netscape format
+        # Parse cookies from various formats
         cookies = parse_netscape_cookies(cookie_content)
         
         if not cookies:
-            await checking_msg.edit_text("❌ *Invalid cookie format!*\n\nCould not parse cookies from file.", parse_mode='Markdown')
+            # Show content preview for debugging
+            preview = cookie_content[:200].replace('\n', '\\n')
+            await checking_msg.edit_text(
+                f"❌ *Invalid cookie format!*\n\n"
+                f"Could not parse cookies from file.\n\n"
+                f"*Supported formats:*\n"
+                f"• JSON (EditThisCookie export)\n"
+                f"• Netscape (cookies.txt)\n"
+                f"• Simple (name=value)\n\n"
+                f"_File preview: {preview[:100]}..._",
+                parse_mode='Markdown'
+            )
             return
         
         # Check for GR_TOKEN (required for Freepik)
