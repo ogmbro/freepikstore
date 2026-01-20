@@ -10,6 +10,7 @@ import Deposits from "./pages/Deposits";
 import Support from "./pages/Support";
 import Settings from "./pages/Settings";
 import CloudUpload from "./pages/CloudUpload";
+import BaseManagement from "./pages/BaseManagement";
 import Layout from "./components/Layout";
 import "@/App.css";
 
@@ -59,6 +60,7 @@ function App() {
                     <Route path="/users" element={<Users />} />
                     <Route path="/deposits" element={<Deposits />} />
                     <Route path="/cloud-upload" element={<CloudUpload />} />
+                    <Route path="/bases" element={<BaseManagement />} />
                     <Route path="/support" element={<Support />} />
                     <Route path="/settings" element={<Settings />} />
                   </Routes>
