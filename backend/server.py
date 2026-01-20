@@ -399,6 +399,217 @@ Select an option below:
     
     await update.message.reply_text(text, reply_markup=get_admin_keyboard(), parse_mode='Markdown')
 
+
+async def check_cookie_command(update: Update, context):
+    """Handle /ck command - Check cookie validity and credits"""
+    
+    # Check if this is a reply to a document
+    if not update.message.reply_to_message or not update.message.reply_to_message.document:
+        await update.message.reply_text(
+            """
+🍪 *Cookie Checker*
+
+━━━━━━━━━━━━━━━━━━━━
+To check a cookie file:
+
+1️⃣ Send/forward the cookie file
+2️⃣ Reply to that file with /ck
+
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Send checking message
+    checking_msg = await update.message.reply_text("🔄 *Checking cookie...*", parse_mode='Markdown')
+    
+    try:
+        # Download the file
+        document = update.message.reply_to_message.document
+        file = await context.bot.get_file(document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        cookie_content = file_bytes.decode('utf-8', errors='ignore')
+        
+        # Parse cookies from Netscape format
+        cookies = parse_netscape_cookies(cookie_content)
+        
+        if not cookies:
+            await checking_msg.edit_text("❌ *Invalid cookie format!*\n\nCould not parse cookies from file.", parse_mode='Markdown')
+            return
+        
+        # Check for GR_TOKEN (required for Freepik)
+        if 'GR_TOKEN' not in cookie_content:
+            await checking_msg.edit_text("❌ *Invalid Freepik Cookie!*\n\nMissing GR_TOKEN.", parse_mode='Markdown')
+            return
+        
+        # Build cookie string for requests
+        cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
+        
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+            "Accept": "*/*",
+            "sec-ch-ua-platform": '"Windows"',
+            "sec-ch-ua": '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+            "sec-ch-ua-mobile": "?0",
+            "sec-fetch-site": "same-origin",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-dest": "empty",
+            "referer": "https://www.freepik.com/user/my-subscriptions",
+            "accept-encoding": "gzip, deflate, br",
+            "accept-language": "en-GB,en;q=0.9",
+            "Cookie": cookie_string
+        }
+        
+        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+            # Step 1: Check session
+            session_resp = await client.get("https://www.freepik.com/api/user/session", headers=headers)
+            
+            if session_resp.status_code != 200:
+                await checking_msg.edit_text(
+                    f"❌ *Cookie Invalid!*\n\n"
+                    f"Status: {session_resp.status_code}\n"
+                    f"The cookie is expired or invalid.",
+                    parse_mode='Markdown'
+                )
+                return
+            
+            session_data = session_resp.json()
+            
+            # Check if premium
+            is_premium = session_data.get('premium', False)
+            wallet_id = session_data.get('wallet_id')
+            
+            if not is_premium:
+                await checking_msg.edit_text(
+                    """
+❌ *Not Premium!*
+
+━━━━━━━━━━━━━━━━━━━━
+This account is not a premium account.
+━━━━━━━━━━━━━━━━━━━━
+""",
+                    parse_mode='Markdown'
+                )
+                return
+            
+            # Step 2: Get subscription info
+            subs_resp = await client.get("https://www.freepik.com/user/api/my-subscriptions", headers=headers)
+            
+            customer_name = "Unknown"
+            plan_name = "Unknown"
+            status = "Unknown"
+            country = "Unknown"
+            next_renew = "Unknown"
+            
+            if subs_resp.status_code == 200:
+                subs_data = subs_resp.json()
+                if isinstance(subs_data, list) and len(subs_data) > 0:
+                    sub = subs_data[0]
+                    customer_name = sub.get('customerName', 'Unknown')
+                    plan_name = sub.get('productName', 'Unknown')
+                    status = sub.get('purchaseStatus', 'Unknown')
+                    country_code = sub.get('customerCountryCode', '')
+                    next_renew = sub.get('purchaseNextBillingDate', 'Unknown')
+                    if next_renew and 'T' in str(next_renew):
+                        next_renew = str(next_renew).split('T')[0]
+                    
+                    # Get country name
+                    country = get_country_name(country_code)
+            
+            # Step 3: Get wallet/credits info
+            credits_available = 0
+            credits_total = 0
+            
+            if wallet_id:
+                wallet_resp = await client.get(
+                    f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                    headers=headers
+                )
+                
+                if wallet_resp.status_code == 200:
+                    wallet_data = wallet_resp.json()
+                    credits_available = wallet_data.get('totalCreditsAvailable', 0)
+                    credits_total = wallet_data.get('totalCreditsOfPlan', 0)
+            
+            # Build result message
+            status_emoji = "✅" if status.lower() == "active" else "⚠️"
+            
+            result_text = f"""
+✅ *COOKIE VALID!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *Name:* {customer_name}
+📋 *Plan:* {plan_name}
+{status_emoji} *Status:* {status.upper()}
+🌍 *Country:* {country}
+━━━━━━━━━━━━━━━━━━━━
+💎 *Credits:* {credits_available:,} / {credits_total:,}
+📅 *Renew Date:* {next_renew}
+━━━━━━━━━━━━━━━━━━━━
+"""
+            
+            await checking_msg.edit_text(result_text, parse_mode='Markdown')
+            
+    except httpx.TimeoutException:
+        await checking_msg.edit_text("❌ *Timeout!*\n\nConnection timed out. Try again later.", parse_mode='Markdown')
+    except Exception as e:
+        logger.error(f"Cookie check error: {e}")
+        await checking_msg.edit_text(f"❌ *Error!*\n\n{str(e)[:100]}", parse_mode='Markdown')
+
+
+def parse_netscape_cookies(content: str) -> dict:
+    """Parse Netscape format cookies to dict"""
+    cookies = {}
+    lines = content.strip().split('\n')
+    
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        
+        parts = line.split('\t')
+        if len(parts) >= 7:
+            # Netscape format: domain, flag, path, secure, expiration, name, value
+            name = parts[5]
+            value = parts[6]
+            cookies[name] = value
+        elif '=' in line and not line.startswith('#'):
+            # Simple name=value format
+            try:
+                name, value = line.split('=', 1)
+                cookies[name.strip()] = value.strip()
+            except:
+                pass
+    
+    return cookies
+
+
+def get_country_name(code: str) -> str:
+    """Get country name with flag from country code"""
+    countries = {
+        "AF": "Afghanistan 🇦🇫", "AL": "Albania 🇦🇱", "DZ": "Algeria 🇩🇿",
+        "AR": "Argentina 🇦🇷", "AU": "Australia 🇦🇺", "AT": "Austria 🇦🇹",
+        "BD": "Bangladesh 🇧🇩", "BE": "Belgium 🇧🇪", "BR": "Brazil 🇧🇷",
+        "CA": "Canada 🇨🇦", "CN": "China 🇨🇳", "CO": "Colombia 🇨🇴",
+        "CZ": "Czech Republic 🇨🇿", "DK": "Denmark 🇩🇰", "EG": "Egypt 🇪🇬",
+        "FI": "Finland 🇫🇮", "FR": "France 🇫🇷", "DE": "Germany 🇩🇪",
+        "GR": "Greece 🇬🇷", "HK": "Hong Kong 🇭🇰", "HU": "Hungary 🇭🇺",
+        "IN": "India 🇮🇳", "ID": "Indonesia 🇮🇩", "IE": "Ireland 🇮🇪",
+        "IL": "Israel 🇮🇱", "IT": "Italy 🇮🇹", "JP": "Japan 🇯🇵",
+        "KR": "Korea 🇰🇷", "MY": "Malaysia 🇲🇾", "MX": "Mexico 🇲🇽",
+        "NL": "Netherlands 🇳🇱", "NZ": "New Zealand 🇳🇿", "NG": "Nigeria 🇳🇬",
+        "NO": "Norway 🇳🇴", "PK": "Pakistan 🇵🇰", "PH": "Philippines 🇵🇭",
+        "PL": "Poland 🇵🇱", "PT": "Portugal 🇵🇹", "RO": "Romania 🇷🇴",
+        "RU": "Russia 🇷🇺", "SA": "Saudi Arabia 🇸🇦", "SG": "Singapore 🇸🇬",
+        "ZA": "South Africa 🇿🇦", "ES": "Spain 🇪🇸", "SE": "Sweden 🇸🇪",
+        "CH": "Switzerland 🇨🇭", "TW": "Taiwan 🇹🇼", "TH": "Thailand 🇹🇭",
+        "TR": "Turkey 🇹🇷", "UA": "Ukraine 🇺🇦", "AE": "UAE 🇦🇪",
+        "GB": "United Kingdom 🇬🇧", "US": "United States 🇺🇸", "VN": "Vietnam 🇻🇳"
+    }
+    return countries.get(code.upper(), f"{code} 🌍")
+
+
 async def start_command(update: Update, context):
     """Handle /start command"""
     user = update.effective_user
