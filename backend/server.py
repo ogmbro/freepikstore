@@ -559,10 +559,48 @@ This account is not a premium account.
 
 
 def parse_netscape_cookies(content: str) -> dict:
-    """Parse Netscape format cookies to dict"""
+    """Parse cookies from various formats to dict"""
     cookies = {}
-    lines = content.strip().split('\n')
+    content = content.strip()
     
+    # Try JSON format first (EditThisCookie export or array format)
+    if content.startswith('[') or content.startswith('{'):
+        try:
+            import json
+            data = json.loads(content)
+            
+            # Array of cookie objects
+            if isinstance(data, list):
+                for cookie in data:
+                    if isinstance(cookie, dict):
+                        name = cookie.get('name') or cookie.get('Name') or cookie.get('key')
+                        value = cookie.get('value') or cookie.get('Value')
+                        if name and value:
+                            cookies[name] = value
+            # Single object with cookies
+            elif isinstance(data, dict):
+                # Check if it's a single cookie object
+                if 'name' in data or 'Name' in data:
+                    name = data.get('name') or data.get('Name')
+                    value = data.get('value') or data.get('Value')
+                    if name and value:
+                        cookies[name] = value
+                else:
+                    # Direct key-value pairs
+                    for k, v in data.items():
+                        if isinstance(v, str):
+                            cookies[k] = v
+                        elif isinstance(v, dict) and 'value' in v:
+                            cookies[k] = v['value']
+            
+            if cookies:
+                logger.info(f"Parsed {len(cookies)} cookies from JSON format")
+                return cookies
+        except json.JSONDecodeError:
+            pass
+    
+    # Try Netscape format (tab-separated)
+    lines = content.split('\n')
     for line in lines:
         line = line.strip()
         if not line or line.startswith('#'):
@@ -571,16 +609,49 @@ def parse_netscape_cookies(content: str) -> dict:
         parts = line.split('\t')
         if len(parts) >= 7:
             # Netscape format: domain, flag, path, secure, expiration, name, value
-            name = parts[5]
-            value = parts[6]
-            cookies[name] = value
-        elif '=' in line and not line.startswith('#'):
-            # Simple name=value format
-            try:
-                name, value = line.split('=', 1)
-                cookies[name.strip()] = value.strip()
-            except:
-                pass
+            name = parts[5].strip()
+            value = parts[6].strip()
+            if name:
+                cookies[name] = value
+    
+    if cookies:
+        logger.info(f"Parsed {len(cookies)} cookies from Netscape format")
+        return cookies
+    
+    # Try simple name=value format (one per line or semicolon separated)
+    # First try semicolon separated
+    if ';' in content and '=' in content:
+        parts = content.split(';')
+        for part in parts:
+            part = part.strip()
+            if '=' in part:
+                try:
+                    name, value = part.split('=', 1)
+                    name = name.strip()
+                    value = value.strip()
+                    if name and not name.startswith('#'):
+                        cookies[name] = value
+                except:
+                    pass
+    
+    # Then try line by line
+    if not cookies:
+        for line in lines:
+            line = line.strip()
+            if '=' in line and not line.startswith('#'):
+                try:
+                    name, value = line.split('=', 1)
+                    name = name.strip()
+                    value = value.strip()
+                    if name:
+                        cookies[name] = value
+                except:
+                    pass
+    
+    if cookies:
+        logger.info(f"Parsed {len(cookies)} cookies from simple format")
+    else:
+        logger.warning(f"Could not parse cookies. Content preview: {content[:200]}")
     
     return cookies
 
