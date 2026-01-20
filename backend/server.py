@@ -3214,30 +3214,35 @@ async def get_user_membership(telegram_id: str):
     return membership
 
 async def assign_user_to_base(telegram_id: str):
-    """Assign user to a base with available slots"""
+    """Assign user to a base - fills Base 1 first, then Base 2, etc."""
     settings = await get_settings()
     max_per_base = settings.get('max_members_per_base', 5)
     
-    # Find base with available slots
-    bases = await db.bases.find({}).to_list(100)
+    # Count active members in each base from memberships collection
+    pipeline = [
+        {"$match": {"is_active": True}},
+        {"$group": {"_id": "$base_id", "count": {"$sum": 1}}},
+        {"$sort": {"_id": 1}}
+    ]
     
-    for base in bases:
-        if base.get('member_count', 0) < max_per_base:
-            # Add user to this base
-            await db.bases.update_one(
-                {"base_id": base['base_id']},
-                {"$inc": {"member_count": 1}}
-            )
-            return base['base_id']
+    base_counts = await db.memberships.aggregate(pipeline).to_list(100)
     
-    # Create new base
-    new_base_id = len(bases) + 1
-    await db.bases.insert_one({
-        "base_id": new_base_id,
-        "member_count": 1,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    })
-    return new_base_id
+    # Create a dict of base_id -> member_count
+    base_member_counts = {b['_id']: b['count'] for b in base_counts}
+    
+    # Find the first base (starting from 1) that has available slots
+    base_id = 1
+    while True:
+        current_count = base_member_counts.get(base_id, 0)
+        if current_count < max_per_base:
+            # This base has space, use it
+            return base_id
+        else:
+            # This base is full, try next one
+            base_id += 1
+            # Safety limit
+            if base_id > 1000:
+                return base_id
 
 async def show_membership_menu(update, telegram_id, context):
     """Show membership menu"""
