@@ -3966,6 +3966,176 @@ async def show_admin_membership_menu(query, context):
     ]
     await query.message.edit_text("🎫 *Membership Management*\n\n_Duo = Pay Later Plan_", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
+
+async def show_admin_bases_menu(query, context):
+    """Show all bases with member counts"""
+    # Get all active memberships grouped by base
+    pipeline = [
+        {"$match": {"is_active": True}},
+        {"$group": {"_id": "$base_id", "count": {"$sum": 1}}},
+        {"$sort": {"_id": 1}}
+    ]
+    
+    bases = await db.memberships.aggregate(pipeline).to_list(100)
+    
+    if not bases:
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]]
+        await query.message.edit_text(
+            "🏷️ *Base Management*\n\n_No active bases found._",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode='Markdown'
+        )
+        return
+    
+    text = """
+🏷️ *BASE MANAGEMENT*
+
+━━━━━━━━━━━━━━━━━━━━
+Select a base to view members:
+━━━━━━━━━━━━━━━━━━━━
+
+"""
+    
+    keyboard = []
+    for base in bases:
+        base_id = base['_id'] or 1
+        count = base['count']
+        keyboard.append([InlineKeyboardButton(f"🏷️ Base #{base_id} ({count} members)", callback_data=f"admin_view_base_{base_id}")])
+        text += f"• *Base #{base_id}:* {count} members\n"
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="admin_membership")])
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def show_base_members(query, context, base_id):
+    """Show all members in a specific base"""
+    members = await db.memberships.find({"base_id": base_id, "is_active": True}, {"_id": 0}).to_list(100)
+    
+    if not members:
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_manage_bases")]]
+        await query.message.edit_text(
+            f"🏷️ *Base #{base_id}*\n\n_No members in this base._",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode='Markdown'
+        )
+        return
+    
+    text = f"""
+🏷️ *BASE #{base_id} MEMBERS*
+
+━━━━━━━━━━━━━━━━━━━━
+Total Members: *{len(members)}*
+━━━━━━━━━━━━━━━━━━━━
+
+"""
+    
+    keyboard = []
+    for member in members:
+        user_id = member['user_telegram_id']
+        user = await db.users.find_one({"telegram_id": user_id}, {"_id": 0})
+        username = user.get('username', 'N/A') if user else 'N/A'
+        username_safe = username.replace('_', '\\_')
+        
+        days_left = 0
+        if member.get('end_date'):
+            end_date = datetime.fromisoformat(member['end_date'].replace('Z', '+00:00'))
+            days_left = max(0, (end_date - datetime.now(timezone.utc)).days)
+        
+        text += f"• @{username_safe} (`{user_id}`) - {days_left}d left\n"
+        
+        keyboard.append([
+            InlineKeyboardButton(f"🔄 Move @{username[:10]}", callback_data=f"admin_move_member_{user_id}"),
+            InlineKeyboardButton(f"❌ Remove", callback_data=f"admin_remove_member_{user_id}")
+        ])
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="admin_manage_bases")])
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def remove_member_from_base(query, user_id):
+    """Remove a member from their base and cancel membership"""
+    membership = await db.memberships.find_one({"user_telegram_id": user_id, "is_active": True})
+    
+    if not membership:
+        await query.answer("❌ Member not found!", show_alert=True)
+        return
+    
+    base_id = membership.get('base_id', 0)
+    
+    # Deactivate membership
+    await db.memberships.update_one(
+        {"user_telegram_id": user_id, "is_active": True},
+        {"$set": {
+            "is_active": False,
+            "cancelled_at": datetime.now(timezone.utc).isoformat(),
+            "cancelled_reason": "Removed by admin"
+        }}
+    )
+    
+    # Notify user
+    try:
+        await bot.send_message(
+            chat_id=int(user_id),
+            text=f"""
+⚠️ *Membership Update*
+
+━━━━━━━━━━━━━━━━━━━━
+Your membership has been *cancelled* by admin.
+
+If you have any questions, please contact support.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify user about membership cancellation: {e}")
+    
+    await query.answer(f"✅ Removed user {user_id} from Base #{base_id}", show_alert=True)
+    
+    # Refresh base view
+    await show_base_members(query, None, base_id)
+
+
+async def move_member_to_base(user_id, new_base_id):
+    """Move a member to a different base"""
+    membership = await db.memberships.find_one({"user_telegram_id": user_id, "is_active": True})
+    
+    if not membership:
+        return False, "Member not found"
+    
+    old_base_id = membership.get('base_id', 0)
+    
+    # Update membership with new base
+    await db.memberships.update_one(
+        {"user_telegram_id": user_id, "is_active": True},
+        {"$set": {"base_id": new_base_id}}
+    )
+    
+    # Notify user
+    try:
+        await bot.send_message(
+            chat_id=int(user_id),
+            text=f"""
+🔄 *Base Update*
+
+━━━━━━━━━━━━━━━━━━━━
+You have been moved to a new base!
+
+🏷️ Old Base: *#{old_base_id}*
+🏷️ New Base: *#{new_base_id}*
+
+Your membership continues as normal.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify user about base change: {e}")
+    
+    return True, f"Moved from Base #{old_base_id} to Base #{new_base_id}"
+
 async def show_admin_stock_menu(query, context):
     keyboard = [
         [InlineKeyboardButton("📊 Check Stock", callback_data="admin_check_stock")],
