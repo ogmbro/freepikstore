@@ -1197,6 +1197,15 @@ Support: @OGM010
         document=file_buffer,
         caption=f"🍪 {stock_item['plan']} Cookie\n📥 Daily Limit: 100 downloads"
     )
+    
+    # Notify admin about purchase
+    await notify_admin_purchase(
+        user=user,
+        purchase_type="Download Cookie",
+        items_count=1,
+        total_price=price,
+        credits=stock_item.get('credits', 0)
+    )
 
 async def process_download_buy(query, telegram_id, data, context):
     """Process download cookies purchase - legacy function"""
