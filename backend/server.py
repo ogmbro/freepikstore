@@ -3756,6 +3756,24 @@ async def handle_admin_callback(query, telegram_id, data, context):
     elif data == "admin_membership":
         await show_admin_membership_menu(query, context)
     
+    elif data == "admin_manage_bases":
+        await show_admin_bases_menu(query, context)
+    
+    elif data.startswith("admin_view_base_"):
+        base_id = int(data.replace("admin_view_base_", ""))
+        await show_base_members(query, context, base_id)
+    
+    elif data.startswith("admin_move_member_"):
+        parts = data.replace("admin_move_member_", "").split("_")
+        user_id = parts[0]
+        context.user_data['admin_action'] = 'move_member'
+        context.user_data['move_member_id'] = user_id
+        await query.message.reply_text(f"🔄 *Move Member*\n\nEnter new base number for user `{user_id}`:\n\n_(e.g., 1, 2, 3...)_", parse_mode='Markdown')
+    
+    elif data.startswith("admin_remove_member_"):
+        user_id = data.replace("admin_remove_member_", "")
+        await remove_member_from_base(query, user_id)
+    
     elif data == "admin_stock":
         await show_admin_stock_menu(query, context)
     
