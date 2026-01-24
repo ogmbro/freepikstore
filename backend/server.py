@@ -4280,6 +4280,13 @@ async def assign_user_to_base(telegram_id: str):
 async def show_membership_menu(update, telegram_id, context):
     """Show membership menu"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    
+    # Check if user is a Private VIP member first
+    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if vip_member:
+        await show_private_vip_menu(update, telegram_id, context)
+        return
+    
     membership = await get_user_membership(telegram_id)
     settings = await get_settings()
     
