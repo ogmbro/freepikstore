@@ -81,7 +81,7 @@ export default function Stock() {
       formData.append("files", files[i]);
     }
     formData.append("product_id", "freepik");
-    formData.append("validate", "true");
+    formData.append("check_validity", "true");
 
     try {
       const response = await axios.post(`${API}/admin/stock/upload`, formData, {
