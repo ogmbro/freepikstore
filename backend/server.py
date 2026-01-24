@@ -1632,6 +1632,11 @@ async def handle_text_message(update: Update, context):
         await process_reseller_application(update, telegram_id, text, context)
         return
     
+    # Handle reseller custom amount input
+    if context.user_data.get('reseller_custom_amount'):
+        await process_reseller_custom_amount(update, telegram_id, text, context)
+        return
+    
     # Unknown text - show menu
     await update.message.reply_text("Please use the menu buttons below.", reply_markup=get_main_keyboard())
 
