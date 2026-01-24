@@ -6105,12 +6105,18 @@ async def show_private_base_menu(query, context):
     # Get private base members
     private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
     
-    # Get settings for VIP daily limit
+    # Get settings for VIP daily limit and price
     settings = await get_settings()
     vip_daily_limit = settings.get('vip_daily_limit', 5)
+    vip_price = settings.get('vip_membership_price', 10000)
     
     # Get available cloud stock count
     available_stock = await db.cloud_stock.count_documents({"distributed": {"$ne": True}})
+    
+    # Check today's VIP distribution
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    vip_dist = await db.vip_distributions.find_one({"date": today}, {"_id": 0})
+    today_accounts = len(vip_dist.get('accounts', [])) if vip_dist else 0
     
     text = f"""
 👑 *PRIVATE VIP BASE*
@@ -6118,8 +6124,10 @@ async def show_private_base_menu(query, context):
 ━━━━━━━━━━━━━━━━━━━━
 📊 *Stats:*
 • Members: *{len(private_members)}*
-• Daily Limit: *{vip_daily_limit}* accounts/member
-• Available Stock: *{available_stock}*
+• Daily Limit: *{vip_daily_limit}* accounts
+• Price: *৳{vip_price:,}*
+• Cloud Stock: *{available_stock}*
+• Today's Dist: *{today_accounts}* accounts
 ━━━━━━━━━━━━━━━━━━━━
 
 """
@@ -6129,15 +6137,18 @@ async def show_private_base_menu(query, context):
         for i, member in enumerate(private_members[:10], 1):
             user = await db.users.find_one({"telegram_id": member['telegram_id']}, {"_id": 0})
             username = user.get('username', 'Unknown') if user else 'Unknown'
-            text += f"{i}. @{username} (`{member['telegram_id']}`)\n"
+            added_by = "💰" if member.get('added_by') == 'purchase' else "👤"
+            text += f"{i}. {added_by} @{username} (`{member['telegram_id']}`)\n"
         if len(private_members) > 10:
             text += f"_...and {len(private_members) - 10} more_\n"
+        text += "\n_💰 = Purchased, 👤 = Added by admin_"
     else:
-        text += "_No private members yet._\n"
+        text += "_No VIP members yet._\n"
     
     keyboard = [
         [InlineKeyboardButton("➕ Add Member", callback_data="admin_add_private_member")],
-        [InlineKeyboardButton(f"📦 Set Daily Limit ({vip_daily_limit})", callback_data="admin_set_vip_limit")],
+        [InlineKeyboardButton(f"📦 Daily Limit ({vip_daily_limit})", callback_data="admin_set_vip_limit"),
+         InlineKeyboardButton(f"💰 Price (৳{vip_price:,})", callback_data="admin_set_vip_price")],
         [InlineKeyboardButton("👥 View All Members", callback_data="admin_list_private_members")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]
     ]
