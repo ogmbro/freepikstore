@@ -249,35 +249,39 @@ async def get_settings():
                 "whatsapp": {"enabled": True, "number": "+880XXXXXXXXXX"},
                 "facebook": {"enabled": False, "link": "https://facebook.com/"}
             },
-            "welcome_message": """🌟 *Welcome to Premium AI Store!* 🌟
+            "welcome_message": """✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
+
+    🎨 𝐅𝐑𝐄𝐄𝐏𝐈𝐊 𝐏𝐑𝐄𝐌𝐈𝐔𝐌 𝐒𝐇𝐎𝐏 🎨
+
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
+
+Hey there! 👋 Welcome to the #1 Freepik Premium Cookie Store!
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-       🎁 *PREMIUM AI ACCOUNTS* 🎁
-━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Hey there! 👋 Welcome to the #1 destination for premium AI tool accounts!
+🎨 *WHAT WE OFFER:*
 
-🔥 *HOT PRODUCTS:*
-┣ 🎨 Freepik Premium
-┣ 🤖 ChatGPT Premium
-┣ ✂️ Capcut Pro
-┣ 🎙️ ElevenLabs Premium
-┗ 📦 And much more!
+┏━━━━━━━━━━━━━━━━━━━━━━┓
+┃  🍪 Freepik Premium Cookies  ┃
+┃  💎 High Credit Accounts      ┃
+┃  🔄 Daily Fresh Stock         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━┛
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 💎 *WHY CHOOSE US?*
-✅ Instant Delivery
-✅ 24/7 Support
-✅ Best Prices
-✅ 100% Genuine Accounts
-✅ Replacement Warranty
+
+   ✅ Instant Cookie Delivery
+   ✅ 24/7 Support (@OGM010)
+   ✅ Best Prices in Market
+   ✅ Verified Premium Accounts
+   ✅ Replacement Warranty
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 🛡️ *Your satisfaction is our priority!*
 
-📌 Select your currency below to start shopping:""",
+📌 *Select your currency to start:*""",
             "terms_reseller": """📋 *Terms for Resellers Account:*
 ━━━━━━━━━━━━━━━━━━━━
 • Wholesale accounts have AI Credits (Minimum 18k - Maximum 20000k)
