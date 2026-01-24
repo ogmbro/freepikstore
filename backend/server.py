@@ -4986,8 +4986,10 @@ async def show_private_vip_menu(update, telegram_id, context):
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     
-    # Get VIP member info
-    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    # Get VIP member info (handle both int and string telegram_id)
+    vip_member = await db.private_base.find_one({
+        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}]
+    }, {"_id": 0})
     
     if not vip_member:
         # User is not VIP - show VIP purchase option
