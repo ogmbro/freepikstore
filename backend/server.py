@@ -562,9 +562,11 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
             
             # Step 2: Get subscription details
-            sub_resp = await http_client.get(
+            sub_resp = requests.get(
                 "https://www.freepik.com/user/api/my-subscriptions",
-                headers=headers
+                cookies=cookies,
+                headers=headers,
+                timeout=15
             )
             
             result = {
@@ -586,13 +588,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             
             if sub_resp.status_code == 200:
                 try:
-                    # Parse JSON with encoding fallback
-                    try:
-                        sub_data = sub_resp.json()
-                    except:
-                        response_text = sub_resp.content.decode('utf-8', errors='replace')
-                        sub_data = json.loads(response_text)
-                    
+                    sub_data = sub_resp.json()
                     logger.info(f"Subscription API response: {json.dumps(sub_data)[:500]}")
                     
                     # Extract billing info
