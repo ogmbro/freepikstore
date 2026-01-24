@@ -4764,8 +4764,8 @@ async def show_membership_menu(update, telegram_id, context):
 👑 *VIP Membership*
 ━━━━━━━━━━━━━━━━━━━━
 
-🌟 *Lifetime* → {currency_symbol} {vip_price_display:,.0f}
-   ├─ All VIP members get same accounts
+🌟 *Private VIP Base* → {currency_symbol} {vip_price_display:,.0f}
+   ├─ Super High Quality Private Accounts
    ├─ Exclusive VIP-only stock
    └─ Priority support
 
@@ -4775,7 +4775,7 @@ async def show_membership_menu(update, telegram_id, context):
         keyboard = [
             [InlineKeyboardButton(f"🗓️ 7 Days - {currency_symbol} {price_7d:.0f}", callback_data="membership_buy_7")],
             [InlineKeyboardButton(f"🗓️ 30 Days - {currency_symbol} {price_30d:.0f}", callback_data="membership_buy_30")],
-            [InlineKeyboardButton(f"👑 VIP Lifetime - {currency_symbol} {vip_price_display:,.0f}", callback_data="buy_vip_membership")]
+            [InlineKeyboardButton(f"👑 Private VIP Base - {currency_symbol} {vip_price_display:,.0f}", callback_data="buy_vip_membership")]
         ]
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
