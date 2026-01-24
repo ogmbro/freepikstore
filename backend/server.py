@@ -4615,6 +4615,311 @@ Thank you! 🙏
         credits=0
     )
 
+
+async def show_private_vip_menu(update, telegram_id, context):
+    """Show Private VIP member menu"""
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    
+    # Get VIP member info
+    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    joined_at = vip_member.get('joined_at', 'N/A')[:10] if vip_member else 'N/A'
+    
+    # Check if user has distributed accounts for today
+    distributed_accounts = await db.cloud_stock.find({
+        "distributed_to": "private_base",
+        "private_member_id": telegram_id,
+        "distributed_date": today
+    }, {"_id": 0}).to_list(100)
+    
+    # Check if already collected today
+    last_claim = await db.private_vip_claims.find_one({
+        "user_telegram_id": telegram_id
+    }, sort=[("claimed_at", -1)])
+    
+    can_collect = True
+    next_collect_time = None
+    if last_claim:
+        last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
+        time_since_claim = datetime.now(timezone.utc) - last_claim_time
+        if time_since_claim.total_seconds() < 24 * 3600:
+            can_collect = False
+            next_collect_time = last_claim_time + timedelta(hours=24)
+    
+    text = f"""
+👑 *PRIVATE VIP MEMBERSHIP*
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Exclusive VIP Member*
+━━━━━━━━━━━━━━━━━━━━
+
+📅 Member Since: *{joined_at}*
+📦 Today's Accounts: *{len(distributed_accounts)}* available
+
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    keyboard = []
+    if len(distributed_accounts) > 0:
+        if can_collect:
+            text += "\n✅ _You have accounts ready to collect!_\n"
+            keyboard.append([InlineKeyboardButton("📥 Collect VIP Accounts", callback_data="vip_collect")])
+        else:
+            hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
+            mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
+            text += f"""
+✅ _Already collected today!_
+⏰ _Next collection in {hours_left}h {mins_left}m_
+"""
+    else:
+        text += "\n⏳ _No accounts distributed yet. Please wait for admin._\n"
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back to Menu", callback_data="back_to_menu")])
+    
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def collect_private_vip_accounts(query, telegram_id, context):
+    """Collect VIP member's daily accounts from private base"""
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    
+    # Verify user is still a VIP member
+    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not vip_member:
+        await query.message.reply_text(
+            "❌ You're not a Private VIP member!",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Check if already collected today
+    last_claim = await db.private_vip_claims.find_one({
+        "user_telegram_id": telegram_id
+    }, sort=[("claimed_at", -1)])
+    
+    if last_claim:
+        last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
+        time_since_claim = datetime.now(timezone.utc) - last_claim_time
+        if time_since_claim.total_seconds() < 24 * 3600:
+            hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
+            mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
+            
+            await query.message.reply_text(
+                f"""
+⏰ *Already Collected Today!*
+
+━━━━━━━━━━━━━━━━━━━━
+You've already collected your VIP accounts.
+
+🕐 *Next collection in:* {hours_left}h {mins_left}m
+
+Come back later! 👑
+━━━━━━━━━━━━━━━━━━━━
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+    
+    # Get accounts distributed to this VIP member for today
+    accounts = await db.cloud_stock.find({
+        "distributed_to": "private_base",
+        "private_member_id": telegram_id,
+        "distributed_date": today
+    }, {"_id": 0}).to_list(100)
+    
+    if not accounts:
+        await query.message.reply_text(
+            """
+📦 *No Accounts Available*
+
+━━━━━━━━━━━━━━━━━━━━
+No accounts have been distributed to you today.
+
+Please wait for admin to distribute accounts.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Validate accounts and collect with progress
+    progress_msg = await query.message.reply_text(
+        f"🔄 *Checking {len(accounts)} VIP accounts...*\n\n"
+        f"✅ Valid: 0\n"
+        f"❌ Invalid: 0",
+        parse_mode='Markdown'
+    )
+    
+    all_accounts = []
+    valid_count = 0
+    invalid_count = 0
+    validations = {}
+    
+    for i, acc in enumerate(accounts):
+        try:
+            file_content = base64.b64decode(acc['file_content'])
+            cookie_text = file_content.decode('utf-8', errors='replace')
+            
+            validation = await validate_cookie_for_purchase(cookie_text)
+            validations[acc['id']] = validation
+            all_accounts.append(acc)
+            
+            if validation['valid']:
+                valid_count += 1
+            else:
+                invalid_count += 1
+            
+            # Update progress
+            if (i + 1) % 2 == 0 or i == len(accounts) - 1:
+                try:
+                    await progress_msg.edit_text(
+                        f"🔄 *Checking VIP accounts...*\n\n"
+                        f"✅ Valid: {valid_count}\n"
+                        f"❌ Invalid: {invalid_count}\n"
+                        f"📊 Progress: {i + 1}/{len(accounts)}",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
+        except Exception as e:
+            logger.error(f"Error validating VIP account: {e}")
+            all_accounts.append(acc)
+            validations[acc['id']] = {'valid': False, 'error': str(e)[:30]}
+            invalid_count += 1
+    
+    # Delete progress message
+    try:
+        await progress_msg.delete()
+    except:
+        pass
+    
+    # Record VIP claim
+    await db.private_vip_claims.insert_one({
+        "id": generate_id(),
+        "user_telegram_id": telegram_id,
+        "accounts_count": len(all_accounts),
+        "account_ids": [acc['id'] for acc in all_accounts],
+        "valid_count": valid_count,
+        "invalid_count": invalid_count,
+        "claimed_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Mark accounts as collected
+    for acc in all_accounts:
+        await db.cloud_stock.update_one(
+            {"id": acc['id']},
+            {"$set": {"collected": True, "collected_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    # Calculate total credits
+    total_credits = sum(validations.get(acc['id'], {}).get('credits', acc.get('credits', 0)) for acc in all_accounts)
+    
+    # Send success message
+    invalid_percentage = (invalid_count / len(all_accounts) * 100) if len(all_accounts) > 0 else 0
+    status_msg = ""
+    if invalid_count > 0:
+        if invalid_count == len(all_accounts):
+            status_msg = "\n\n⚠️ _All accounts may be expired. Admin has been notified._"
+        elif invalid_percentage >= 50:
+            status_msg = f"\n\n⚠️ _{invalid_count}/{len(all_accounts)} accounts may be expired._"
+    
+    success_text = f"""
+👑 *VIP Accounts Collected!*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Accounts: *{len(all_accounts)}*
+✅ Valid: *{valid_count}*
+❌ Invalid: *{invalid_count}*
+💎 Total Credits: *{total_credits:,}*
+📅 Date: *{today}*
+━━━━━━━━━━━━━━━━━━━━
+
+Your cookie files are being sent...
+
+⏰ Next collection in *24 hours*{status_msg}
+"""
+    
+    await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    # Send all accounts as files with full capture
+    import io
+    for acc in all_accounts:
+        try:
+            file_content = base64.b64decode(acc['file_content'])
+            cookie_text = file_content.decode('utf-8', errors='replace')
+            file_buffer = io.BytesIO(file_content)
+            file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
+            
+            validation = validations.get(acc['id'], {})
+            
+            if not validation.get('valid'):
+                capture_caption = f"""
+⚠️ *Account May Be Expired*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: {acc.get('email', 'N/A')}
+🎯 Plan: {acc.get('plan', 'N/A')}
+💎 Credits: {acc.get('credits', 0):,}
+━━━━━━━━━━━━━━━━━━━━
+❌ Status: *{validation.get('error', 'Unknown error')}*
+
+_Please try the cookie. If not working, contact support._
+"""
+            else:
+                capture_caption = format_capture_message(validation, acc)
+            
+            await context.bot.send_document(
+                chat_id=query.message.chat_id,
+                document=file_buffer,
+                caption=capture_caption,
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to send VIP account: {e}")
+    
+    # IMPORTANT: Notify admin about VIP collection
+    try:
+        admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+        user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        username = user.get('username', 'Unknown') if user else 'Unknown'
+        
+        # Build account details for admin
+        account_details = ""
+        for acc in all_accounts[:5]:  # Show first 5 accounts
+            validation = validations.get(acc['id'], {})
+            status = "✅" if validation.get('valid') else "❌"
+            account_details += f"\n{status} {acc.get('email', 'N/A')[:20]} | {validation.get('credits', 0):,} credits"
+        
+        if len(all_accounts) > 5:
+            account_details += f"\n_...and {len(all_accounts) - 5} more_"
+        
+        admin_notification = f"""
+👑 *VIP COLLECTION NOTIFICATION*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 VIP Member: @{username}
+🆔 ID: `{telegram_id}`
+📅 Date: {today}
+━━━━━━━━━━━━━━━━━━━━
+📦 Total: *{len(all_accounts)}* accounts
+✅ Valid: *{valid_count}*
+❌ Invalid: *{invalid_count}*
+💎 Credits: *{total_credits:,}*
+━━━━━━━━━━━━━━━━━━━━
+*Accounts:*{account_details}
+"""
+        
+        await context.bot.send_message(
+            chat_id=admin_id,
+            text=admin_notification,
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to send VIP admin notification: {e}")
+
+
 async def collect_membership_accounts(query, telegram_id, context):
     """Collect daily membership accounts"""
     membership = await get_user_membership(telegram_id)
