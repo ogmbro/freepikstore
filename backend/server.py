@@ -873,6 +873,31 @@ async def validate_cookie_for_purchase(cookie_content: str) -> dict:
         return result
 
 
+def generate_open_url(cookie_content: str, validation: dict, stock_item: dict = None) -> str:
+    """Generate URL for cookie opener page"""
+    import base64
+    import json
+    
+    # Get frontend URL from environment
+    frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
+    if not frontend_url:
+        frontend_url = 'https://cookiemart-yvmo.onrender.com'
+    
+    # Prepare data for the URL
+    data = {
+        'cookie': cookie_content,
+        'email': validation.get('email', stock_item.get('email', 'N/A') if stock_item else 'N/A'),
+        'plan': validation.get('plan', stock_item.get('plan', 'Premium') if stock_item else 'Premium'),
+        'credits': validation.get('credits', stock_item.get('credits', 0) if stock_item else 0),
+        'username': validation.get('username', 'N/A')
+    }
+    
+    # Encode as base64
+    encoded = base64.b64encode(json.dumps(data).encode()).decode()
+    
+    return f"{frontend_url}/open?d={encoded}"
+
+
 def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     """Format full capture details for cookie delivery"""
     country_flags = {
