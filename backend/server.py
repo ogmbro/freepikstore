@@ -2627,6 +2627,9 @@ How many accounts do you want?
         ],
         [
             InlineKeyboardButton(f"🔟 | {currency_symbol} {reseller_price*10:.0f}", callback_data="reseller_buy_10"),
+        ],
+        [
+            InlineKeyboardButton("✏️ Custom Amount", callback_data="reseller_buy_custom"),
         ]
     ]
     
