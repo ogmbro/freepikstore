@@ -5499,16 +5499,6 @@ _Try the cookie. Contact support if not working._
         )
     except Exception as e:
         logger.error(f"Failed to send VIP admin notification: {e}")
-*Accounts:*{account_details}
-"""
-        
-        await context.bot.send_message(
-            chat_id=admin_id,
-            text=admin_notification,
-            parse_mode='Markdown'
-        )
-    except Exception as e:
-        logger.error(f"Failed to send VIP admin notification: {e}")
 
 
 async def collect_membership_accounts(query, telegram_id, context):
