@@ -1676,16 +1676,14 @@ async def start_command(update: Update, context):
     
     # Get custom welcome message
     welcome_msg = settings.get('welcome_message', f"""
-🎉 *Welcome to Premium AI Store!*
+✨ *Welcome to Freepik Premium Shop!* ✨
 
-Hello {user.first_name}! 
+Hello {user.first_name}! 👋
 
-We offer premium AI tools cookies including:
-• Freepik Premium
-• ChatGPT
-• Capcut
-• Elevenlabs
-• And more coming soon!
+🎨 We offer premium Freepik cookies:
+• 🍪 Premium Cookie Files
+• 💎 High Credit Accounts
+• 🔄 Fresh Daily Stock
 
 Please select your preferred currency to continue:
 """)
