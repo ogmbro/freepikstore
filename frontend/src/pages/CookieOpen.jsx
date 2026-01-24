@@ -3,24 +3,53 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Check, Copy, ExternalLink, Cookie, Shield, Chrome } from "lucide-react";
 
+const API = process.env.REACT_APP_BACKEND_URL || "";
+
 export default function CookieOpen() {
   const [searchParams] = useSearchParams();
   const [cookieData, setCookieData] = useState(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const data = searchParams.get("d");
-    if (data) {
-      try {
-        const decoded = JSON.parse(atob(data));
-        setCookieData(decoded);
-      } catch (e) {
-        setError("Invalid cookie data");
+    const fetchData = async () => {
+      // Check for ID-based URL first (new method)
+      const openId = searchParams.get("id");
+      if (openId) {
+        try {
+          const response = await fetch(`${API}/cookie-open/${openId}`);
+          if (response.ok) {
+            const result = await response.json();
+            setCookieData(result.data);
+          } else if (response.status === 410) {
+            setError("This link has expired. Please request a new one.");
+          } else {
+            setError("Cookie not found or invalid link");
+          }
+        } catch (e) {
+          setError("Failed to load cookie data");
+        }
+        setLoading(false);
+        return;
       }
-    } else {
-      setError("No cookie data provided");
-    }
+      
+      // Fallback to base64 encoded data (old method)
+      const data = searchParams.get("d");
+      if (data) {
+        try {
+          const decoded = JSON.parse(atob(data));
+          setCookieData(decoded);
+        } catch (e) {
+          setError("Invalid cookie data");
+        }
+      } else {
+        setError("No cookie data provided");
+      }
+      setLoading(false);
+    };
+    
+    fetchData();
   }, [searchParams]);
 
   const handleCopy = async () => {
