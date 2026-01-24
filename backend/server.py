@@ -4602,12 +4602,12 @@ async def show_private_vip_menu(update, telegram_id, context):
     vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
     joined_at = vip_member.get('joined_at', 'N/A')[:10] if vip_member else 'N/A'
     
-    # Check if user has distributed accounts for today
-    distributed_accounts = await db.cloud_stock.find({
-        "distributed_to": "private_base",
-        "private_member_id": telegram_id,
-        "distributed_date": today
-    }, {"_id": 0}).to_list(100)
+    # Get settings for VIP daily limit
+    settings = await get_settings()
+    vip_daily_limit = settings.get('vip_daily_limit', 5)
+    
+    # Check available cloud stock
+    available_stock = await db.cloud_stock.count_documents({"distributed": {"$ne": True}})
     
     # Check if already collected today
     last_claim = await db.private_vip_claims.find_one({
@@ -4631,25 +4631,27 @@ async def show_private_vip_menu(update, telegram_id, context):
 ━━━━━━━━━━━━━━━━━━━━
 
 📅 Member Since: *{joined_at}*
-📦 Today's Accounts: *{len(distributed_accounts)}* available
+📦 Daily Limit: *{vip_daily_limit}* accounts
+☁️ Available Stock: *{available_stock}*
 
 ━━━━━━━━━━━━━━━━━━━━
 """
     
     keyboard = []
-    if len(distributed_accounts) > 0:
-        if can_collect:
-            text += "\n✅ _You have accounts ready to collect!_\n"
+    if can_collect:
+        if available_stock > 0:
+            accounts_to_get = min(vip_daily_limit, available_stock)
+            text += f"\n✅ _You can collect {accounts_to_get} accounts today!_\n"
             keyboard.append([InlineKeyboardButton("📥 Collect VIP Accounts", callback_data="vip_collect")])
         else:
-            hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
-            mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
-            text += f"""
+            text += "\n⏳ _Cloud Stock is empty. Please wait for admin to upload._\n"
+    else:
+        hours_left = int((next_collect_time - datetime.now(timezone.utc)).total_seconds() / 3600)
+        mins_left = int(((next_collect_time - datetime.now(timezone.utc)).total_seconds() % 3600) / 60)
+        text += f"""
 ✅ _Already collected today!_
 ⏰ _Next collection in {hours_left}h {mins_left}m_
 """
-    else:
-        text += "\n⏳ _No accounts distributed yet. Please wait for admin._\n"
     
     keyboard.append([InlineKeyboardButton("🔙 Back to Menu", callback_data="back_to_menu")])
     
