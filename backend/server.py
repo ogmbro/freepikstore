@@ -1660,6 +1660,9 @@ async def handle_callback(update: Update, context):
             f"✅ Currency set to {currency}!\n\nWelcome to our store!",
             reply_markup=get_main_keyboard()
         )
+    
+    elif data == "buy_vip_membership":
+        await process_vip_purchase(query, telegram_id, context)
         
     elif data.startswith("buy_"):
         await show_buy_confirmation(query, telegram_id, data, context)
