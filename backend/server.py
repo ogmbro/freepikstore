@@ -873,32 +873,6 @@ async def validate_cookie_for_purchase(cookie_content: str) -> dict:
         return result
 
 
-async def generate_open_url(cookie_content: str, validation: dict, stock_item: dict = None) -> str:
-    """Generate URL for cookie opener page by storing data in DB"""
-    import base64
-    
-    # Get frontend URL from environment
-    frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
-    if not frontend_url:
-        frontend_url = 'https://cookiemart-yvmo.onrender.com'
-    
-    # Generate a short unique ID
-    open_id = generate_id()[:12]
-    
-    # Store cookie data in database
-    await db.cookie_opens.insert_one({
-        "id": open_id,
-        "cookie": cookie_content,
-        "email": validation.get('email', stock_item.get('email', 'N/A') if stock_item else 'N/A'),
-        "plan": validation.get('plan', stock_item.get('plan', 'Premium') if stock_item else 'Premium'),
-        "credits": validation.get('credits', stock_item.get('credits', 0) if stock_item else 0),
-        "username": validation.get('username', 'N/A'),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
-    })
-    
-    return f"{frontend_url}/open?id={open_id}"
-
 
 def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     """Format full capture details for cookie delivery"""
