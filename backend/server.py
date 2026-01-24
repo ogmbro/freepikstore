@@ -2879,7 +2879,7 @@ Support: @OGM010
         capture_caption = format_capture_message(item_validation, item)
         
         # Generate open URL
-        open_url = generate_open_url(cookie_text, item_validation, item)
+        open_url = await generate_open_url(cookie_text, item_validation, item)
         
         # Create inline keyboard with Open Account button
         open_keyboard = InlineKeyboardMarkup([
