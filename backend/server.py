@@ -5188,8 +5188,8 @@ Use 💰 Deposit to add funds.
 📦 *ITEM*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-   👑 VIP Lifetime Membership
-   ├─ Daily Premium Accounts
+   👑 Private VIP Base Membership
+   ├─ Super High Quality Accounts
    ├─ Exclusive VIP Stock
    └─ Priority Support
 
@@ -5205,7 +5205,7 @@ Use 💰 Deposit to add funds.
 💵 New Balance: *{updated_user['balance']:.2f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-🎉 *Welcome to the VIP Club!*
+🎉 *Welcome to Private VIP Base!*
 
 Click "🎫 Membership" to collect
 your daily accounts!
@@ -5218,7 +5218,7 @@ Thank you for your purchase! 💎
     # Notify admin
     await notify_admin_purchase(
         user=user,
-        purchase_type="VIP Membership (Lifetime)",
+        purchase_type="Private VIP Base Membership",
         items_count=1,
         total_price=price,
         credits=0
