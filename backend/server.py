@@ -642,16 +642,14 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             # Step 3: Get wallet/credits info
             if wallet_id:
                 try:
-                    wallet_resp = await http_client.get(
+                    wallet_resp = requests.get(
                         f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                        headers=headers
+                        cookies=cookies,
+                        headers=headers,
+                        timeout=15
                     )
                     if wallet_resp.status_code == 200:
-                        try:
-                            wallet_data = wallet_resp.json()
-                        except:
-                            response_text = wallet_resp.content.decode('utf-8', errors='replace')
-                            wallet_data = json.loads(response_text)
+                        wallet_data = wallet_resp.json()
                         logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
                         result['credits_available'] = wallet_data.get('totalCreditsAvailable', 0)
                         result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
@@ -669,12 +667,12 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             # Format and send the result
             await send_cookie_check_result(checking_msg, result)
             
-    except httpx.TimeoutException:
-        await checking_msg.edit_text("❌ *Timeout\\!*\n\nConnection timed out\\. Try again later\\.", parse_mode='MarkdownV2')
-    except Exception as e:
-        logger.error(f"Cookie check error: {e}", exc_info=True)
-        error_msg = str(e)[:80].replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]')
-        await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
+        except requests.exceptions.Timeout:
+            await checking_msg.edit_text("❌ *Timeout\\!*\n\nConnection timed out\\. Try again later\\.", parse_mode='MarkdownV2')
+        except Exception as e:
+            logger.error(f"Cookie check error: {e}", exc_info=True)
+            error_msg = str(e)[:80].replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]').replace('.', '\\.')
+            await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
 
 
 async def send_cookie_check_result(checking_msg, result: dict):
