@@ -509,23 +509,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             )
             return
         
-        # Sanitize cookie values - remove/replace non-ASCII characters
-        sanitized_cookies = {}
-        for k, v in cookies.items():
-            # Encode to latin-1 then decode back - this handles byte 0xa1 and similar
-            try:
-                # Try to keep the value as-is if it's ASCII-safe
-                v.encode('ascii')
-                sanitized_cookies[k] = v
-            except UnicodeEncodeError:
-                # Replace non-ASCII with empty or use latin-1 encoding
-                sanitized_v = v.encode('latin-1', errors='replace').decode('latin-1')
-                sanitized_cookies[k] = sanitized_v
+        # Use requests library (sync) as it handles cookies better
+        import requests
         
-        # Build cookie header string manually for better compatibility
-        cookie_header = '; '.join([f"{k}={v}" for k, v in sanitized_cookies.items()])
-        
-        # Make API requests to Freepik
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
             'Accept': '*/*',
@@ -537,16 +523,19 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'sec-fetch-dest': 'empty',
             'referer': 'https://www.freepik.com/user/my-subscriptions',
             'accept-encoding': 'gzip, deflate, br, zstd',
-            'accept-language': 'en-GB,en;q=0.9,it;q=0.8',
-            'Cookie': cookie_header
+            'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as http_client:
-            # Step 1: Check session
-            session_resp = await http_client.get(
+        try:
+            # Step 1: Check session (using requests library like the working script)
+            session_resp = requests.get(
                 "https://www.freepik.com/api/user/session",
-                headers=headers
+                cookies=cookies,
+                headers=headers,
+                timeout=15
             )
+            
+            logger.info(f"Session API status: {session_resp.status_code}")
             
             if session_resp.status_code in [401, 500, 204]:
                 await checking_msg.edit_text(
@@ -562,22 +551,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 )
                 return
             
-            # Parse JSON response with encoding fallback
-            try:
-                session_data = session_resp.json()
-            except Exception as json_err:
-                # Try to decode with different encoding
-                try:
-                    response_text = session_resp.content.decode('utf-8', errors='replace')
-                    session_data = json.loads(response_text)
-                except:
-                    logger.error(f"Failed to parse session response: {json_err}")
-                    await checking_msg.edit_text(
-                        "❌ *Error parsing response\\!*\n\nCould not read Freepik API response\\.",
-                        parse_mode='MarkdownV2'
-                    )
-                    return
-            
+            session_data = session_resp.json()
             logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
             
             # Extract from nested 'data' structure if present
