@@ -1247,15 +1247,15 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     country_code = validation.get('country', 'N/A')
     country_flag = country_flags.get(country_code.upper() if country_code else '', '🌍')
     
-    username = validation.get('username', 'N/A')
-    email = validation.get('email', stock_item.get('email', 'N/A') if stock_item else 'N/A')
-    plan = validation.get('plan', stock_item.get('plan', 'N/A') if stock_item else 'N/A')
+    username = str(validation.get('username', 'N/A'))
+    email = str(validation.get('email', stock_item.get('email', 'N/A') if stock_item else 'N/A'))
+    plan = str(validation.get('plan', stock_item.get('plan', 'N/A') if stock_item else 'N/A'))
     credits = validation.get('credits', stock_item.get('credits', 0) if stock_item else 0)
     credits_total = validation.get('credits_total', 0)
-    status = validation.get('status', 'N/A')
-    next_billing = validation.get('next_billing', 'N/A')
-    payment_brand = validation.get('payment_brand', 'N/A')
-    card_last4 = validation.get('card_last4', '')
+    status = str(validation.get('status', 'N/A'))
+    next_billing = str(validation.get('next_billing', 'N/A'))
+    payment_brand = str(validation.get('payment_brand', 'N/A'))
+    card_last4 = str(validation.get('card_last4', ''))
     
     # Format credits
     if credits_total > 0:
@@ -1274,19 +1274,20 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     # Status emoji
     status_emoji = "✅" if status.lower() == 'active' else "⚠️"
     
-    caption = f"""🍪 *Premium Cookie File*
+    # Use HTML parsing to avoid Markdown escape issues
+    caption = f"""🍪 Premium Cookie File
 
 ━━━━━━━━━━━━━━━━━━━━
-{status_emoji} Status: *{status.upper()}*
+{status_emoji} Status: {status.upper()}
 👤 User: {username}
 📧 Email: {email}
-🎯 Plan: *{plan}*
+🎯 Plan: {plan}
 {country_flag} Country: {country_code}
 ━━━━━━━━━━━━━━━━━━━━
-💎 Credits: *{credits_str}*
+💎 Credits: {credits_str}
 📅 Next Billing: {next_billing}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
-✅ *Verified Premium Account*"""
+✅ Verified Premium Account"""
     
     return caption
 
