@@ -674,7 +674,6 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 try:
                     wallet_resp = await http_client.get(
                         f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                        cookies=cookies,
                         headers=headers
                     )
                     if wallet_resp.status_code == 200:
