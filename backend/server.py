@@ -5146,9 +5146,6 @@ Select your preferred cryptocurrency:
     
     keyboard = [
         [InlineKeyboardButton("💵 USDT", callback_data="cryptopay_asset_USDT")],
-        [InlineKeyboardButton("💎 TON", callback_data="cryptopay_asset_TON")],
-        [InlineKeyboardButton("₿ BTC", callback_data="cryptopay_asset_BTC")],
-        [InlineKeyboardButton("⟠ ETH", callback_data="cryptopay_asset_ETH")],
         [InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")]
     ]
     
