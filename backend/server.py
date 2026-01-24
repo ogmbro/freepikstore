@@ -597,7 +597,13 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             
             if sub_resp.status_code == 200:
                 try:
-                    sub_data = sub_resp.json()
+                    # Parse JSON with encoding fallback
+                    try:
+                        sub_data = sub_resp.json()
+                    except:
+                        response_text = sub_resp.content.decode('utf-8', errors='replace')
+                        sub_data = json.loads(response_text)
+                    
                     logger.info(f"Subscription API response: {json.dumps(sub_data)[:500]}")
                     
                     # Extract billing info
