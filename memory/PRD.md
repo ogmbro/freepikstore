@@ -189,6 +189,30 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - `private_vip_claims`: VIP collection history
 - Cloud Stock marked with `distributed_to: "private_vip"` when collected by VIP
 
+## Refund System (NEW - Jan 2026)
+**How it works:**
+1. User replies to their purchased cookie file with `/refund`
+2. Bot checks warranty period based on purchase type
+3. Bot validates the cookie - if invalid within warranty → Auto refund!
+
+**Warranty Periods:**
+- Reseller accounts: **18 hours**
+- Custom AI Credit: **24 hours**
+- Download Cookies: **30 days**
+
+**Refund Flow:**
+1. `/refund` → Reply to purchased cookie file
+2. Bot finds the purchase record
+3. Checks if within warranty period
+4. Validates cookie with Freepik API
+5. If INVALID within warranty → Refund to balance automatically
+6. If VALID → Refund denied (cookie still works)
+7. If warranty expired → Refund denied
+8. Admin receives notification of all refunds
+
+**Database Collections:**
+- `refunds`: Refund history (`user_telegram_id`, `stock_id`, `amount`, `reason`, `created_at`)
+
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
