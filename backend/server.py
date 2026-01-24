@@ -492,12 +492,23 @@ async def refund_command(update: Update, context):
     - Download Cookies: 30 days
     """
     telegram_id = update.message.from_user.id
+    username = update.message.from_user.username or update.message.from_user.first_name or "Unknown"
     
-    # Check if user exists
+    # Get or create user
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
-        await update.message.reply_text("❌ Please /start first!", reply_markup=get_main_keyboard())
-        return
+        # Auto-create user
+        user = {
+            "id": generate_id(),
+            "telegram_id": telegram_id,
+            "username": username,
+            "balance": 0.0,
+            "currency": "BDT",
+            "total_purchases": 0,
+            "is_reseller": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user)
     
     # Must be a reply to a document
     if not update.message.reply_to_message or not update.message.reply_to_message.document:
