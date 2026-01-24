@@ -1772,6 +1772,9 @@ Please select your preferred contact method:
     elif data == "vip_collect":
         await collect_private_vip_accounts(query, telegram_id, context)
     
+    elif data == "buy_vip_membership":
+        await process_vip_purchase(query, telegram_id, context)
+    
     # Admin panel callbacks
     elif data.startswith("admin_"):
         if telegram_id != ADMIN_TELEGRAM_ID:
