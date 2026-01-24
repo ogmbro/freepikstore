@@ -2313,7 +2313,9 @@ _Reason: {validation['error']}_
             "$set": {
                 "sold": True,
                 "sold_to": telegram_id,
-                "sold_at": datetime.now(timezone.utc).isoformat()
+                "sold_at": datetime.now(timezone.utc).isoformat(),
+                "sold_via": "download",
+                "price_at_sale": price
             }
         }
     )
@@ -2321,6 +2323,8 @@ _Reason: {validation['error']}_
     await db.purchases.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
+        "stock_id": stock_item['id'],
+        "email": stock_item.get('email'),
         "product_name": "Freepik Download Cookie",
         "plan": stock_item['plan'],
         "credits": stock_item.get('credits', 0),
