@@ -5841,14 +5841,18 @@ async def validate_cookie_fast(cookie_content: str) -> dict:
         # Parse cookies
         cookies = parse_cookie_content(cookie_content)
         
+        logger.info(f"Parsed {len(cookies) if cookies else 0} cookies")
+        
         if not cookies:
             result['error'] = 'Could not parse cookies'
+            logger.info(f"Validation failed: {result['error']}")
             return result
         
         # Check for GR_TOKEN
         cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
         if 'GR_TOKEN' not in cookie_str:
             result['error'] = 'Missing GR_TOKEN'
+            logger.info(f"Validation failed: {result['error']}, cookies: {list(cookies.keys())}")
             return result
         
         headers = {
@@ -5868,35 +5872,46 @@ async def validate_cookie_fast(cookie_content: str) -> dict:
         
         session_resp = await asyncio.to_thread(check_session)
         
+        logger.info(f"Session API status: {session_resp.status_code}")
+        
         if session_resp.status_code != 200:
             result['error'] = f'Invalid (status {session_resp.status_code})'
+            logger.info(f"Validation failed: {result['error']}")
             return result
         
         response_text = session_resp.text.strip()
         if not response_text:
             result['error'] = 'Empty response - invalid cookie'
+            logger.info(f"Validation failed: {result['error']}")
             return result
         
         try:
             session_data = session_resp.json()
-        except:
+            logger.info(f"Session data keys: {list(session_data.keys())}")
+        except Exception as json_err:
             result['error'] = 'Invalid API response'
+            logger.info(f"Validation failed: {result['error']}, json error: {json_err}")
             return result
         
         data = session_data.get('data', session_data)
         is_premium = data.get('premium', False)
         
+        logger.info(f"Premium status: {is_premium}")
+        
         result['is_premium'] = is_premium
         
         if not is_premium:
             result['error'] = 'Not premium'
+            logger.info(f"Validation failed: {result['error']}")
             return result
         
         result['valid'] = True
+        logger.info(f"Validation SUCCESS - cookie is valid and premium")
         return result
         
     except Exception as e:
         result['error'] = str(e)[:30]
+        logger.error(f"Validation exception: {e}")
         return result
 
 
