@@ -260,7 +260,7 @@ export default function Settings() {
             <CardHeader>
               <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
                 <Store className="w-5 h-5 text-emerald-400" />
-                Reseller Pricing
+                Reseller Settings
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -280,6 +280,27 @@ export default function Settings() {
                   />
                   <span className="text-zinc-500">per account</span>
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Reseller Discount (%)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={settings.reseller_discount_percent || 10}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      reseller_discount_percent: parseFloat(e.target.value) || 0
+                    }))}
+                    className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="reseller-discount-input"
+                  />
+                  <span className="text-zinc-500">% OFF on Buy AI Credit & Download Cookies</span>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Discount applied when user has Reseller status enabled
+                </p>
               </div>
             </CardContent>
           </Card>
