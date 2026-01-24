@@ -546,7 +546,22 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 )
                 return
             
-            session_data = session_resp.json()
+            # Parse JSON response with encoding fallback
+            try:
+                session_data = session_resp.json()
+            except Exception as json_err:
+                # Try to decode with different encoding
+                try:
+                    response_text = session_resp.content.decode('utf-8', errors='replace')
+                    session_data = json.loads(response_text)
+                except:
+                    logger.error(f"Failed to parse session response: {json_err}")
+                    await checking_msg.edit_text(
+                        "❌ *Error parsing response\\!*\n\nCould not read Freepik API response\\.",
+                        parse_mode='MarkdownV2'
+                    )
+                    return
+            
             logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
             
             # Extract from nested 'data' structure if present
