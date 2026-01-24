@@ -177,20 +177,44 @@ class PurchaseRecord(BaseModel):
 # ============== HELPER FUNCTIONS ==============
 
 def parse_filename(filename: str) -> dict:
-    """Parse filename like [admin@umine.com] Credits[545783] Plan[Premium+].txt"""
-    result = {"email": "", "credits": 0, "plan": ""}
+    """Parse filename patterns:
+    Pattern 1: [admin@umine.com] Credits[545783] Plan[Premium+].txt
+    Pattern 2: Credits [7425] [info@oxibloom.com] [Premium] [monthly]
+    Pattern 3: Credits[7425] [info@oxibloom.com] [Premium] [monthly]
+    """
+    result = {"email": "", "credits": 0, "plan": "", "billing": ""}
     
+    # Find email - any [text@text] pattern
     email_match = re.search(r'\[([^\]]+@[^\]]+)\]', filename)
     if email_match:
-        result["email"] = email_match.group(1)
+        result["email"] = email_match.group(1).strip()
     
-    credits_match = re.search(r'Credits\[(\d+)\]', filename)
+    # Find credits - multiple patterns
+    # Pattern: Credits[number] or Credits [number]
+    credits_match = re.search(r'Credits\s*\[(\d+)\]', filename, re.IGNORECASE)
     if credits_match:
         result["credits"] = int(credits_match.group(1))
     
-    plan_match = re.search(r'Plan\[([^\]]+)\]', filename)
+    # Find plan - Pattern: Plan[text] or after email in [text] format
+    plan_match = re.search(r'Plan\[([^\]]+)\]', filename, re.IGNORECASE)
     if plan_match:
-        result["plan"] = plan_match.group(1)
+        result["plan"] = plan_match.group(1).strip()
+    else:
+        # For pattern 2: Credits [num] [email] [Plan] [billing]
+        # Find all bracketed values
+        all_brackets = re.findall(r'\[([^\]]+)\]', filename)
+        
+        for item in all_brackets:
+            item_lower = item.lower().strip()
+            # Skip if it's email or number
+            if '@' in item or item.isdigit():
+                continue
+            # Check if it's a known plan type
+            if any(plan_type in item_lower for plan_type in ['premium', 'essential', 'pro', 'team', 'free']):
+                result["plan"] = item.strip()
+            # Check if it's billing type
+            elif any(billing in item_lower for billing in ['monthly', 'yearly', 'annual', 'lifetime']):
+                result["billing"] = item.strip()
     
     return result
 
