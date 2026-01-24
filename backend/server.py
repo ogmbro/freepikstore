@@ -1236,6 +1236,230 @@ async def clear_stock_command(update: Update, context):
         )
 
 
+async def add_cloud_command(update: Update, context):
+    """Handle /addcloud command - Admin adds stock from ZIP/RAR without validation
+    Usage: Reply to a ZIP/RAR file with /addcloud
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    # Check if replying to a document
+    replied_msg = update.message.reply_to_message
+    if not replied_msg or not replied_msg.document:
+        await update.message.reply_text(
+            "📁 *Add Cloud Stock*\n\n"
+            "Reply to a ZIP or RAR file with `/addcloud` to add all files to stock.\n\n"
+            "_No validation - files are added directly._",
+            parse_mode='Markdown'
+        )
+        return
+    
+    filename = replied_msg.document.file_name or "archive.zip"
+    
+    if not filename.lower().endswith(('.zip', '.rar')):
+        await update.message.reply_text(
+            "❌ Please reply to a ZIP or RAR file.",
+            parse_mode='Markdown'
+        )
+        return
+    
+    processing_msg = await update.message.reply_text(
+        "🔄 *Downloading archive...*",
+        parse_mode='Markdown'
+    )
+    
+    try:
+        # Download the file
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        
+        # Create temp directory
+        temp_dir = tempfile.mkdtemp()
+        archive_path = os.path.join(temp_dir, filename)
+        
+        # Save archive
+        with open(archive_path, 'wb') as f:
+            f.write(raw_bytes)
+        
+        await processing_msg.edit_text(
+            "🔄 *Extracting files...*",
+            parse_mode='Markdown'
+        )
+        
+        # Extract files
+        extracted_files = []
+        
+        if filename.lower().endswith('.zip'):
+            with zipfile.ZipFile(archive_path, 'r') as zf:
+                all_files = zf.namelist()
+                logger.info(f"[addcloud] ZIP contains {len(all_files)} items")
+                for name in all_files:
+                    # Skip directories and macOS metadata
+                    if name.endswith('/') or '__MACOSX' in name:
+                        continue
+                    basename = os.path.basename(name)
+                    if not basename:
+                        basename = name
+                    # Accept .txt files
+                    if basename.lower().endswith('.txt') and not basename.startswith('.'):
+                        try:
+                            content = zf.read(name)
+                            extracted_files.append({
+                                'filename': basename,
+                                'content': content
+                            })
+                        except Exception as e:
+                            logger.error(f"Error reading {name}: {e}")
+        
+        elif filename.lower().endswith('.rar'):
+            try:
+                with rarfile.RarFile(archive_path, 'r') as rf:
+                    all_files = rf.namelist()
+                    logger.info(f"[addcloud] RAR contains {len(all_files)} items")
+                    for name in all_files:
+                        if name.endswith('/'):
+                            continue
+                        basename = os.path.basename(name)
+                        if not basename:
+                            basename = name
+                        if basename.lower().endswith('.txt') and not basename.startswith('.'):
+                            try:
+                                content = rf.read(name)
+                                extracted_files.append({
+                                    'filename': basename,
+                                    'content': content
+                                })
+                            except Exception as e:
+                                logger.error(f"Error reading {name}: {e}")
+            except Exception as e:
+                logger.error(f"RAR error: {e}")
+                await processing_msg.edit_text(
+                    f"❌ *Error reading RAR:*\n\n{str(e)[:200]}",
+                    parse_mode='Markdown'
+                )
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                return
+        
+        # Cleanup temp
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        
+        if not extracted_files:
+            await processing_msg.edit_text(
+                "❌ *No .txt files found in archive!*",
+                parse_mode='Markdown'
+            )
+            return
+        
+        await processing_msg.edit_text(
+            f"🔄 *Adding {len(extracted_files)} files to cloud stock...*",
+            parse_mode='Markdown'
+        )
+        
+        # Get default product
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        product_id = product['id'] if product else None
+        
+        added_count = 0
+        duplicate_count = 0
+        
+        for file_data in extracted_files:
+            try:
+                file_name = file_data['filename']
+                file_content = file_data['content']
+                
+                # Parse filename for details (try to extract email and credits)
+                email = None
+                credits = 0
+                plan = "Cloud"
+                
+                # Try pattern: [email] Credits[number] Plan[type].txt
+                import re
+                pattern1 = r'\[([^\]]+@[^\]]+)\]\s*Credits\[(\d+)\]\s*Plan\[([^\]]+)\]'
+                match = re.search(pattern1, file_name)
+                if match:
+                    email = match.group(1)
+                    credits = int(match.group(2))
+                    plan = match.group(3)
+                else:
+                    # Try pattern: Credits [number] [email] [plan]
+                    pattern2 = r'Credits\s*\[(\d+)\]\s*\[([^\]]+@[^\]]+)\]\s*\[([^\]]+)\]'
+                    match = re.search(pattern2, file_name)
+                    if match:
+                        credits = int(match.group(1))
+                        email = match.group(2)
+                        plan = match.group(3)
+                
+                # Check for duplicates by content hash
+                content_hash = hashlib.md5(file_content).hexdigest()
+                existing = await db.stock.find_one({"content_hash": content_hash})
+                if existing:
+                    duplicate_count += 1
+                    continue
+                
+                # Auto-set price for 18k-20k credits
+                custom_price = None
+                if 18000 <= credits <= 20000:
+                    custom_price = 150
+                
+                # Add to stock
+                stock_data = {
+                    "id": generate_id(),
+                    "file_content": base64.b64encode(file_content).decode('utf-8'),
+                    "content_hash": content_hash,
+                    "filename": file_name,
+                    "email": email,
+                    "plan": plan,
+                    "credits": credits,
+                    "product_id": product_id,
+                    "sold": False,
+                    "stock_type": "cloud",
+                    "added_by": "admin_cloud_upload",
+                    "added_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                if custom_price:
+                    stock_data["custom_price_bdt"] = custom_price
+                
+                await db.stock.insert_one(stock_data)
+                added_count += 1
+                
+                # Update progress every 20 files
+                if added_count % 20 == 0:
+                    try:
+                        await processing_msg.edit_text(
+                            f"🔄 *Adding files...*\n\n"
+                            f"✅ Added: {added_count}/{len(extracted_files)}",
+                            parse_mode='Markdown'
+                        )
+                    except:
+                        pass
+                
+            except Exception as e:
+                logger.error(f"Error adding cloud file {file_data.get('filename', 'unknown')}: {e}")
+        
+        # Final summary
+        await processing_msg.edit_text(
+            f"☁️ *Cloud Stock Added!*\n\n"
+            f"✅ Added: *{added_count}* files\n"
+            f"🔄 Duplicates skipped: *{duplicate_count}*\n"
+            f"📦 Total in archive: *{len(extracted_files)}*",
+            parse_mode='Markdown'
+        )
+        
+    except Exception as e:
+        logger.error(f"Add cloud error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error:*\n\n{str(e)[:300]}",
+            parse_mode='Markdown'
+        )
+
+
 async def bonus_command(update: Update, context):
     """Handle /bonus command - Admin gives bonus accounts to all membership users
     Usage: /bonus 2 or /bonus 3 (number of extra accounts)
