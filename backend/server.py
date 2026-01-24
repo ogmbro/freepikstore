@@ -4534,6 +4534,10 @@ async def show_buy_confirmation(query, telegram_id, data, context):
     
     settings = await get_settings()
     
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
     if "product_" in data:
         # Random account purchase
         stock_item = await db.stock.find_one({"sold": False}, {"_id": 0})
@@ -4562,12 +4566,20 @@ async def show_buy_confirmation(query, telegram_id, data, context):
     if not product:
         product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
     
-    price = get_item_price(stock_item, product)
+    price_bdt = get_item_price(stock_item, product)
+    original_price_bdt = price_bdt
+    
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        price_bdt = price_bdt * (1 - discount_percent / 100)
     
     if user['currency'] == 'USD':
-        price = price / settings.get('exchange_rate', 120)
+        price = price_bdt / settings.get('exchange_rate', 120)
+        original_price = original_price_bdt / settings.get('exchange_rate', 120)
         currency_symbol = "$"
     else:
+        price = price_bdt
+        original_price = original_price_bdt
         currency_symbol = "Tk"
     
     # Check balance
@@ -4590,6 +4602,14 @@ Use 💰 Deposit to add funds.
     terms = settings.get('terms_messages', {}).get('ai_credit', 
         "All accounts have 24 hours replacement warranty.\nIf your account gets invalid within 24 hours after purchase, we will refund your balance.")
     
+    # Build price display with discount
+    if is_reseller and discount_percent > 0:
+        price_text = f"~{currency_symbol} {original_price:.2f}~ → *{currency_symbol} {price:.2f}*"
+        discount_text = f"\n🏷️ *Reseller Discount: {discount_percent:.0f}% OFF*"
+    else:
+        price_text = f"*{currency_symbol} {price:.2f}*"
+        discount_text = ""
+    
     confirmation_text = f"""
 🛒 *Confirm Purchase*
 
@@ -4597,7 +4617,7 @@ Use 💰 Deposit to add funds.
 📧 Account: `{stock_item['email']}`
 💎 Credits: *{stock_item['credits']:,}*
 📋 Plan: *{stock_item['plan']}*
-💰 Price: *{currency_symbol} {price:.2f}*
+💰 Price: {price_text}{discount_text}
 💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
@@ -4607,6 +4627,10 @@ Use 💰 Deposit to add funds.
 ━━━━━━━━━━━━━━━━━━━━
 ⚠️ By confirming, you agree to the terms above.
 """
+    
+    # Store the actual price to charge (with discount applied)
+    context.user_data['purchase_price'] = price
+    context.user_data['purchase_price_bdt'] = price_bdt
     
     keyboard = [
         [
