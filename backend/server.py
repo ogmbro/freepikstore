@@ -527,139 +527,139 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         # Step 1: Check session (using requests library like the working script)
         session_resp = requests.get(
             "https://www.freepik.com/api/user/session",
-                cookies=cookies,
-                headers=headers,
-                timeout=15
+            cookies=cookies,
+            headers=headers,
+            timeout=15
+        )
+        
+        logger.info(f"Session API status: {session_resp.status_code}")
+        
+        if session_resp.status_code in [401, 500, 204]:
+            await checking_msg.edit_text(
+                f"❌ *Cookie Invalid\\!*\n\nStatus: {session_resp.status_code}\nThe cookie is expired or invalid\\.",
+                parse_mode='MarkdownV2'
             )
-            
-            logger.info(f"Session API status: {session_resp.status_code}")
-            
-            if session_resp.status_code in [401, 500, 204]:
-                await checking_msg.edit_text(
-                    f"❌ *Cookie Invalid\\!*\n\nStatus: {session_resp.status_code}\nThe cookie is expired or invalid\\.",
-                    parse_mode='MarkdownV2'
-                )
-                return
-            
-            if session_resp.status_code != 200:
-                await checking_msg.edit_text(
-                    f"❌ *Request Failed\\!*\n\nStatus: {session_resp.status_code}",
-                    parse_mode='MarkdownV2'
-                )
-                return
-            
-            session_data = session_resp.json()
-            logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
-            
-            # Extract from nested 'data' structure if present
-            data = session_data.get('data', session_data)
-            is_premium = data.get('premium', False)
-            wallet_id = data.get('wallet_id', '')
-            
-            logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
-            
-            # Step 2: Get subscription details
-            sub_resp = requests.get(
-                "https://www.freepik.com/user/api/my-subscriptions",
-                cookies=cookies,
-                headers=headers,
-                timeout=15
+            return
+        
+        if session_resp.status_code != 200:
+            await checking_msg.edit_text(
+                f"❌ *Request Failed\\!*\n\nStatus: {session_resp.status_code}",
+                parse_mode='MarkdownV2'
             )
-            
-            result = {
-                'valid': True,
-                'premium': is_premium,
-                'username': 'N/A',
-                'email': 'N/A',
-                'status': 'N/A',
-                'plan': 'N/A',
-                'country': 'N/A',
-                'next_billing': 'N/A',
-                'payment_brand': 'N/A',
-                'card_last4': 'N/A',
-                'credits_available': 0,
-                'credits_total': 0,
-                'payment_failed': False,
-                'expired': False
-            }
-            
-            if sub_resp.status_code == 200:
-                try:
-                    sub_data = sub_resp.json()
-                    logger.info(f"Subscription API response: {json.dumps(sub_data)[:500]}")
+            return
+        
+        session_data = session_resp.json()
+        logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
+        
+        # Extract from nested 'data' structure if present
+        data = session_data.get('data', session_data)
+        is_premium = data.get('premium', False)
+        wallet_id = data.get('wallet_id', '')
+        
+        logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
+        
+        # Step 2: Get subscription details
+        sub_resp = requests.get(
+            "https://www.freepik.com/user/api/my-subscriptions",
+            cookies=cookies,
+            headers=headers,
+            timeout=15
+        )
+        
+        result = {
+            'valid': True,
+            'premium': is_premium,
+            'username': 'N/A',
+            'email': 'N/A',
+            'status': 'N/A',
+            'plan': 'N/A',
+            'country': 'N/A',
+            'next_billing': 'N/A',
+            'payment_brand': 'N/A',
+            'card_last4': 'N/A',
+            'credits_available': 0,
+            'credits_total': 0,
+            'payment_failed': False,
+            'expired': False
+        }
+        
+        if sub_resp.status_code == 200:
+            try:
+                sub_data = sub_resp.json()
+                logger.info(f"Subscription API response: {json.dumps(sub_data)[:500]}")
+                
+                # Extract billing info
+                billing = sub_data.get('billing', {})
+                result['username'] = billing.get('customerName', 'N/A')
+                result['country'] = billing.get('customerCountryCode', 'N/A')
+                result['email'] = billing.get('customerBillingEmail', 'N/A')
+                
+                # Extract payment method info
+                payment_method = sub_data.get('paymentMethod', {})
+                result['payment_brand'] = payment_method.get('brand') or payment_method.get('humanReadableTypeField', 'N/A')
+                
+                masked_number = payment_method.get('maskedNumber')
+                if masked_number:
+                    result['card_last4'] = masked_number.replace('*', '')
+                else:
+                    result['card_last4'] = payment_method.get('humanReadableValueField', 'N/A')
+                
+                # Check payment method status
+                if payment_method.get('status') == 'invalid':
+                    result['payment_failed'] = True
+                
+                # Extract purchase/subscription info
+                purchases = sub_data.get('purchases', [])
+                if purchases and len(purchases) > 0:
+                    purchase = purchases[0]
+                    result['status'] = purchase.get('purchaseStatus', 'N/A')
                     
-                    # Extract billing info
-                    billing = sub_data.get('billing', {})
-                    result['username'] = billing.get('customerName', 'N/A')
-                    result['country'] = billing.get('customerCountryCode', 'N/A')
-                    result['email'] = billing.get('customerBillingEmail', 'N/A')
+                    # Get product info
+                    product = purchase.get('purchaseProduct', {})
+                    result['plan'] = product.get('productName', 'N/A')
                     
-                    # Extract payment method info
-                    payment_method = sub_data.get('paymentMethod', {})
-                    result['payment_brand'] = payment_method.get('brand') or payment_method.get('humanReadableTypeField', 'N/A')
-                    
-                    masked_number = payment_method.get('maskedNumber')
-                    if masked_number:
-                        result['card_last4'] = masked_number.replace('*', '')
-                    else:
-                        result['card_last4'] = payment_method.get('humanReadableValueField', 'N/A')
-                    
-                    # Check payment method status
-                    if payment_method.get('status') == 'invalid':
-                        result['payment_failed'] = True
-                    
-                    # Extract purchase/subscription info
-                    purchases = sub_data.get('purchases', [])
-                    if purchases and len(purchases) > 0:
-                        purchase = purchases[0]
-                        result['status'] = purchase.get('purchaseStatus', 'N/A')
-                        
-                        # Get product info
-                        product = purchase.get('purchaseProduct', {})
-                        result['plan'] = product.get('productName', 'N/A')
-                        
-                        # Check premium based on purchase status
-                        if result['status'] == 'active' and result['plan'] != 'N/A':
-                            result['premium'] = True
-                        
-                        next_billing = purchase.get('purchaseNextBillingDate', '')
-                        if next_billing:
-                            result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
-                    
-                    # Check permissions
-                    permissions = sub_data.get('permissions', {})
-                    if not permissions.get('isFree', True):
+                    # Check premium based on purchase status
+                    if result['status'] == 'active' and result['plan'] != 'N/A':
                         result['premium'] = True
                     
-                    result['has_pending_payments'] = permissions.get('hasPendingPayments', False)
-                    
-                except Exception as e:
-                    logger.error(f"Error parsing subscription data: {e}")
-            
-            # Step 3: Get wallet/credits info
-            if wallet_id:
-                try:
-                    wallet_resp = requests.get(
-                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                        cookies=cookies,
-                        headers=headers,
-                        timeout=15
-                    )
-                    if wallet_resp.status_code == 200:
-                        wallet_data = wallet_resp.json()
-                        logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
-                        result['credits_available'] = wallet_data.get('totalCreditsAvailable', 0)
-                        result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
-                except Exception as e:
-                    logger.error(f"Error fetching wallet info: {e}")
-            
-            # Check if expired
-            if result['next_billing'] and result['next_billing'] != 'N/A':
-                try:
-                    next_date = datetime.strptime(result['next_billing'], '%Y-%m-%d')
-                    result['expired'] = next_date < datetime.now()
-                except:
-                    pass
+                    next_billing = purchase.get('purchaseNextBillingDate', '')
+                    if next_billing:
+                        result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
+                
+                # Check permissions
+                permissions = sub_data.get('permissions', {})
+                if not permissions.get('isFree', True):
+                    result['premium'] = True
+                
+                result['has_pending_payments'] = permissions.get('hasPendingPayments', False)
+                
+            except Exception as e:
+                logger.error(f"Error parsing subscription data: {e}")
+        
+        # Step 3: Get wallet/credits info
+        if wallet_id:
+            try:
+                wallet_resp = requests.get(
+                    f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                    cookies=cookies,
+                    headers=headers,
+                    timeout=15
+                )
+                if wallet_resp.status_code == 200:
+                    wallet_data = wallet_resp.json()
+                    logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
+                    result['credits_available'] = wallet_data.get('totalCreditsAvailable', 0)
+                    result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
+            except Exception as e:
+                logger.error(f"Error fetching wallet info: {e}")
+        
+        # Check if expired
+        if result['next_billing'] and result['next_billing'] != 'N/A':
+            try:
+                next_date = datetime.strptime(result['next_billing'], '%Y-%m-%d')
+                result['expired'] = next_date < datetime.now()
+            except:
+                pass
         
         # Format and send the result
         await send_cookie_check_result(checking_msg, result)
