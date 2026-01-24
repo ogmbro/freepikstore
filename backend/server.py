@@ -2430,7 +2430,7 @@ Please deposit more funds to continue.
     await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def process_reseller_buy(query, telegram_id, data, context):
-    """Process reseller bulk purchase"""
+    """Process reseller bulk purchase with cookie validation"""
     quantity = int(data.split("_")[2])
     
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
@@ -2466,8 +2466,8 @@ Please deposit more funds to continue.
         )
         return
     
-    # Check available stock
-    available_stock = await db.stock.find({"sold": False}, {"_id": 0}).to_list(quantity)
+    # Check available stock - get more than needed in case some are invalid
+    available_stock = await db.stock.find({"sold": False}, {"_id": 0}).to_list(quantity * 2)
     
     if len(available_stock) < quantity:
         await query.message.reply_text(
@@ -2476,15 +2476,67 @@ Please deposit more funds to continue.
         )
         return
     
-    # Process purchase
+    # Validate and collect valid items
+    await query.message.reply_text(f"🔄 *Validating {quantity} accounts...*\nThis may take a moment.", parse_mode='Markdown')
+    
+    valid_items = []
+    invalid_count = 0
+    
+    for item in available_stock:
+        if len(valid_items) >= quantity:
+            break
+            
+        # Validate this cookie
+        file_content = base64.b64decode(item['file_content'])
+        cookie_text = file_content.decode('utf-8', errors='replace')
+        
+        validation = await validate_cookie_for_purchase(cookie_text)
+        
+        if validation['valid']:
+            valid_items.append(item)
+        else:
+            invalid_count += 1
+            # Mark invalid item as sold/removed
+            await db.stock.update_one(
+                {"id": item['id']},
+                {
+                    "$set": {
+                        "sold": True,
+                        "sold_to": "INVALID_REMOVED",
+                        "sold_at": datetime.now(timezone.utc).isoformat(),
+                        "invalid_reason": validation['error']
+                    }
+                }
+            )
+    
+    # Check if we found enough valid items
+    if len(valid_items) < quantity:
+        await query.message.reply_text(
+            f"""
+❌ *Not enough valid stock!*
+
+Requested: {quantity} accounts
+Valid available: {len(valid_items)} accounts
+Invalid removed: {invalid_count} accounts
+
+Please try again with a smaller quantity or wait for new stock.
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Process purchase with valid items only
+    actual_price = (reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)) * len(valid_items)
+    
     await db.users.update_one(
         {"telegram_id": telegram_id},
-        {"$inc": {"balance": -total_price, "total_purchases": quantity}}
+        {"$inc": {"balance": -actual_price, "total_purchases": len(valid_items)}}
     )
     
-    # Mark items as sold and collect files
+    # Mark valid items as sold and collect files
     purchased_items = []
-    for item in available_stock:
+    for item in valid_items:
         await db.stock.update_one(
             {"id": item['id']},
             {
@@ -2514,7 +2566,23 @@ Please deposit more funds to continue.
     terms = settings.get('terms_messages', {}).get('reseller', 
         "Wholesale accounts have AI Credits (Min 18k - Max 20000k).\nIf account is invalid or damaged within 18 hours, we will refund your balance.")
     
+    # Notify admin if invalid stock was found
+    if invalid_count > 0:
+        try:
+            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+            await context.bot.send_message(
+                chat_id=admin_id,
+                text=f"⚠️ *Invalid Stock Found During Reseller Purchase*\n\n"
+                     f"User: @{user.get('username', 'N/A')}\n"
+                     f"Invalid accounts removed: {invalid_count}\n"
+                     f"Valid accounts delivered: {len(valid_items)}",
+                parse_mode='Markdown'
+            )
+        except:
+            pass
+    
     # Send summary message
+    updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     summary_text = f"""
 ✅ *Purchase Successful!*
 
@@ -2522,9 +2590,9 @@ Please deposit more funds to continue.
 🛍️ *Order Summary*
 ━━━━━━━━━━━━━━━━━━━━
 
-📦 Accounts Purchased: *{quantity}*
-💰 Total Paid: *{total_price:.2f} {user['currency']}*
-💵 New Balance: *{user['balance'] - total_price:.2f} {user['currency']}*
+📦 Accounts Purchased: *{len(valid_items)}*
+💰 Total Paid: *{actual_price:.2f} {user['currency']}*
+💵 New Balance: *{updated_user['balance']:.2f} {user['currency']}*
 
 ━━━━━━━━━━━━━━━━━━━━
 📋 *Terms & Conditions:*
