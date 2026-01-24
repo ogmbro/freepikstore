@@ -9495,6 +9495,7 @@ async def start_bot():
         telegram_app.add_handler(CommandHandler("bonus", bonus_command))
         telegram_app.add_handler(CommandHandler("madd", mass_add_stock_command))
         telegram_app.add_handler(CommandHandler("clears", clear_stock_command))
+        telegram_app.add_handler(CommandHandler("addcloud", add_cloud_command))
         telegram_app.add_handler(CallbackQueryHandler(handle_callback))
         telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
         telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
