@@ -566,9 +566,17 @@ _You can also send multiple files and reply to each with /add_
         product = await db.products.find_one({"active": True}, {"_id": 0})
         product_id = product['id'] if product else None
         
+        # Auto-set price based on credits
+        # If credits between 18k-20k, set price to 150 BDT (reseller price)
+        custom_price = None
+        price_note = ""
+        if 18000 <= credits <= 20000:
+            custom_price = 150
+            price_note = f"\n💰 Auto Price: *৳{custom_price}* (18k-20k range)"
+        
         # Add to stock
         stock_id = generate_id()
-        await db.stock.insert_one({
+        stock_data = {
             "id": stock_id,
             "file_content": base64.b64encode(raw_bytes).decode('utf-8'),
             "filename": filename,
@@ -579,7 +587,12 @@ _You can also send multiple files and reply to each with /add_
             "sold": False,
             "added_by": "admin_command",
             "added_at": datetime.now(timezone.utc).isoformat()
-        })
+        }
+        
+        if custom_price:
+            stock_data["custom_price_bdt"] = custom_price
+        
+        await db.stock.insert_one(stock_data)
         
         # Get updated stock count
         total_stock = await db.stock.count_documents({"sold": {"$ne": True}})
@@ -595,7 +608,7 @@ _You can also send multiple files and reply to each with /add_
 📧 Email: `{email}`
 🎯 Plan: *{plan}*
 💎 Credits: *{credits:,}*
-{status_icon} Status: *{status_text}*
+{status_icon} Status: *{status_text}*{price_note}
 ━━━━━━━━━━━━━━━━━━━━
 📦 Total Stock: *{total_stock}*
 ━━━━━━━━━━━━━━━━━━━━
