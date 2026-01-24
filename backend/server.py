@@ -513,6 +513,8 @@ async def check_cookie_command(update: Update, context):
 
 async def add_stock_command(update: Update, context):
     """Handle /add command - Admin adds cookie file to stock by replying to a file
+    For ZIP/RAR: validates all and adds only valid ones
+    For single file: validates and adds
     Only admin can use this command
     """
     telegram_id = update.message.from_user.id
@@ -531,26 +533,39 @@ async def add_stock_command(update: Update, context):
 ━━━━━━━━━━━━━━━━━━━━
 *How to use:*
 
-1️⃣ Send a cookie file to this chat
-2️⃣ Reply to that file with /add
-3️⃣ Cookie will be added to stock!
+1️⃣ Send a cookie file or ZIP/RAR
+2️⃣ Reply with /add
+3️⃣ Bot validates cookies ✅
+4️⃣ Only VALID cookies added!
 
 ━━━━━━━━━━━━━━━━━━━━
-_You can also send multiple files and reply to each with /add_
+*Supported:*
+• Single .txt file
+• ZIP file (validates all)
+• RAR file (validates all)
+
+_Use /madd for bulk upload WITHOUT validation_
 """,
             parse_mode='Markdown'
         )
         return
     
-    processing_msg = await update.message.reply_text("🔄 *Adding to stock...*", parse_mode='Markdown')
+    replied_msg = update.message.reply_to_message
+    filename = replied_msg.document.file_name or "cookie.txt"
+    
+    # Check if ZIP or RAR - handle bulk with validation
+    if filename.lower().endswith(('.zip', '.rar')):
+        await add_archive_with_validation(update, context, replied_msg, filename)
+        return
+    
+    # Single file handling
+    processing_msg = await update.message.reply_text("🔄 *Validating & adding...*", parse_mode='Markdown')
     
     try:
         # Download the file
-        replied_msg = update.message.reply_to_message
         file = await context.bot.get_file(replied_msg.document.file_id)
         file_bytes = await file.download_as_bytearray()
         raw_bytes = bytes(file_bytes)
-        filename = replied_msg.document.file_name or "cookie.txt"
         
         # Decode file content
         cookie_content = None
