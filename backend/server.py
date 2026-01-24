@@ -5884,16 +5884,16 @@ Your cookie files are being sent...
             # Add warning if invalid
             if not validation.get('valid'):
                 capture_caption = f"""
-⚠️ *Account May Be Expired*
+⚠️ Account May Be Expired
 
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: {acc.get('email', 'N/A')}
 🎯 Plan: {acc.get('plan', 'N/A')}
 💎 Credits: {acc.get('credits', 0):,}
 ━━━━━━━━━━━━━━━━━━━━
-❌ Status: *{validation.get('error', 'Unknown error')}*
+❌ Status: {validation.get('error', 'Unknown error')}
 
-_Please try the cookie. If not working, contact support._
+Please try the cookie. If not working, contact support.
 """
             else:
                 capture_caption = format_capture_message(validation, acc)
