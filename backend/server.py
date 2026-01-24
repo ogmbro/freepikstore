@@ -6166,8 +6166,17 @@ async def show_private_base_menu(query, context):
 async def remove_private_member(query, user_id):
     """Remove user from private base"""
     try:
-        user_id = int(user_id)
-        result = await db.private_base.delete_one({"telegram_id": user_id})
+        # Try both int and string versions
+        user_id_int = int(user_id)
+        user_id_str = str(user_id)
+        
+        # Try to delete with both formats
+        result = await db.private_base.delete_one({
+            "$or": [
+                {"telegram_id": user_id_int},
+                {"telegram_id": user_id_str}
+            ]
+        })
         
         if result.deleted_count > 0:
             await query.message.reply_text(f"✅ User `{user_id}` removed from Private VIP Base.", parse_mode='Markdown')
