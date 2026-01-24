@@ -4923,6 +4923,7 @@ Your cookie files are being sent...
     for acc in valid_accounts:
         try:
             file_content = base64.b64decode(acc['file_content'])
+            cookie_text = file_content.decode('utf-8', errors='replace')
             file_buffer = io.BytesIO(file_content)
             file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
             
@@ -4930,11 +4931,20 @@ Your cookie files are being sent...
             validation = validations.get(acc['id'], {})
             capture_caption = format_capture_message(validation, acc)
             
+            # Generate open URL
+            open_url = generate_open_url(cookie_text, validation, acc)
+            
+            # Create inline keyboard with Open Account button
+            open_keyboard = InlineKeyboardMarkup([
+                [InlineKeyboardButton("🚀 Open Account", url=open_url)]
+            ])
+            
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
                 caption=capture_caption,
-                parse_mode='Markdown'
+                parse_mode='Markdown',
+                reply_markup=open_keyboard
             )
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
