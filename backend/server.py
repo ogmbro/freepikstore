@@ -1743,6 +1743,22 @@ Please select your preferred contact method:
     elif data.startswith("set_currency_"):
         await set_new_currency(query, telegram_id, data)
     
+    elif data == "reseller_buy_custom":
+        # Show custom amount input prompt
+        context.user_data['reseller_custom_amount'] = True
+        await query.message.reply_text(
+            """
+✏️ *Custom Amount*
+
+━━━━━━━━━━━━━━━━━━━━
+Enter the number of accounts you want to buy:
+
+_Example: 15, 20, 50, 100_
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+    
     elif data.startswith("reseller_buy_"):
         await show_reseller_confirmation(query, telegram_id, data, context)
     
