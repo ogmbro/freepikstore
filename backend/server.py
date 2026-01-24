@@ -6201,16 +6201,30 @@ Please wait for admin to upload new accounts or contact support.
             logger.error(f"Failed to send admin alert: {e}")
     
     # Record this member's claim with ALL accounts
-    await db.membership_claims.insert_one({
-        "id": generate_id(),
-        "user_telegram_id": telegram_id,
-        "base_id": base_id,
-        "accounts_count": len(all_accounts),
-        "account_ids": [acc['id'] for acc in all_accounts],
-        "valid_count": valid_count,
-        "invalid_count": invalid_count,
-        "claimed_at": datetime.now(timezone.utc).isoformat()
-    })
+    if is_bonus_collection:
+        # Record bonus claim
+        await db.bonus_claims.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "date": today,
+            "accounts_count": len(all_accounts),
+            "account_ids": [acc['id'] for acc in all_accounts],
+            "valid_count": valid_count,
+            "invalid_count": invalid_count,
+            "claimed_at": datetime.now(timezone.utc).isoformat()
+        })
+    else:
+        # Record regular claim
+        await db.membership_claims.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "base_id": base_id,
+            "accounts_count": len(all_accounts),
+            "account_ids": [acc['id'] for acc in all_accounts],
+            "valid_count": valid_count,
+            "invalid_count": invalid_count,
+            "claimed_at": datetime.now(timezone.utc).isoformat()
+        })
     
     # Calculate total credits (from validation results, 0 for invalid)
     total_credits = sum(validations.get(acc['id'], {}).get('credits', acc.get('credits', 0)) for acc in all_accounts)
