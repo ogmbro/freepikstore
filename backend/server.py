@@ -582,13 +582,16 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         
         logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
         
-        # Step 2: Get subscription details
-        sub_resp = requests.get(
-            "https://www.freepik.com/user/api/my-subscriptions",
-            cookies=cookies,
-            headers=headers,
-            timeout=15
-        )
+        # Step 2: Get subscription details (run in thread)
+        def get_subscription():
+            return requests.get(
+                "https://www.freepik.com/user/api/my-subscriptions",
+                cookies=cookies,
+                headers=headers,
+                timeout=15
+            )
+        
+        sub_resp = await asyncio.to_thread(get_subscription)
         
         result = {
             'valid': True,
