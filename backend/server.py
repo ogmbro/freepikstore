@@ -5188,9 +5188,66 @@ async def show_admin_membership_menu(query, context):
         [InlineKeyboardButton("❌ Remove Membership", callback_data="admin_remove_membership")],
         [InlineKeyboardButton("📋 List Members", callback_data="admin_list_members")],
         [InlineKeyboardButton("🏷️ Manage Bases", callback_data="admin_manage_bases")],
+        [InlineKeyboardButton("👑 Private VIP Base", callback_data="admin_private_base")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_back")]
     ]
     await query.message.edit_text("🎫 *Membership Management*\n\n_Duo = Pay Later Plan_", reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def show_private_base_menu(query, context):
+    """Show Private VIP Base management menu"""
+    # Get private base members
+    private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
+    
+    # Get today's distribution
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    distribution = await db.private_distributions.find_one({"date": today}, {"_id": 0})
+    accounts_today = distribution.get('accounts_count', 0) if distribution else 0
+    
+    text = f"""
+👑 *PRIVATE VIP BASE*
+
+━━━━━━━━━━━━━━━━━━━━
+📊 *Stats:*
+• Members: *{len(private_members)}*
+• Today's Distribution: *{accounts_today}* accounts/member
+━━━━━━━━━━━━━━━━━━━━
+
+"""
+    
+    if private_members:
+        text += "*Members:*\n"
+        for i, member in enumerate(private_members[:10], 1):
+            user = await db.users.find_one({"telegram_id": member['telegram_id']}, {"_id": 0})
+            username = user.get('username', 'Unknown') if user else 'Unknown'
+            text += f"{i}. @{username} (`{member['telegram_id']}`)\n"
+        if len(private_members) > 10:
+            text += f"_...and {len(private_members) - 10} more_\n"
+    else:
+        text += "_No private members yet._\n"
+    
+    keyboard = [
+        [InlineKeyboardButton("➕ Add Member", callback_data="admin_add_private_member")],
+        [InlineKeyboardButton("📦 Distribute Accounts", callback_data="admin_distribute_private")],
+        [InlineKeyboardButton("👥 View All Members", callback_data="admin_list_private_members")],
+        [InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]
+    ]
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def remove_private_member(query, user_id):
+    """Remove user from private base"""
+    try:
+        user_id = int(user_id)
+        result = await db.private_base.delete_one({"telegram_id": user_id})
+        
+        if result.deleted_count > 0:
+            await query.message.reply_text(f"✅ User `{user_id}` removed from Private VIP Base.", parse_mode='Markdown')
+        else:
+            await query.message.reply_text(f"❌ User `{user_id}` not found in Private Base.", parse_mode='Markdown')
+    except Exception as e:
+        await query.message.reply_text(f"❌ Error: {str(e)}")
 
 
 async def show_admin_bases_menu(query, context):
