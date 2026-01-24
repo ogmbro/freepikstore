@@ -2707,8 +2707,16 @@ async def show_buy_confirmation(query, telegram_id, data, context):
     elif "credit_" in data:
         # Specific credit purchase
         item_id = data.split("credit_")[1]
+        logger.info(f"Looking for stock with ID: {item_id}")
         stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
+        logger.info(f"Stock item found: {stock_item is not None}")
         if not stock_item:
+            # Check if it exists but is sold
+            sold_item = await db.stock.find_one({"id": item_id}, {"_id": 0, "file_content": 0})
+            if sold_item:
+                logger.info(f"Item exists but sold: {sold_item.get('sold')}, sold_to: {sold_item.get('sold_to')}")
+            else:
+                logger.info(f"Item ID {item_id} not found in database at all")
             await query.message.reply_text("❌ This account is no longer available!", reply_markup=get_main_keyboard())
             return
     else:
