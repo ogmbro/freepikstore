@@ -2167,7 +2167,7 @@ Thank you! For support: @OGM010 🙏
     capture_caption = format_capture_message(validation, stock_item)
     
     # Generate open URL
-    open_url = generate_open_url(cookie_text, validation, stock_item)
+    open_url = await generate_open_url(cookie_text, validation, stock_item)
     
     # Create inline keyboard with Open Account button
     open_keyboard = InlineKeyboardMarkup([
@@ -3173,7 +3173,7 @@ Support: @OGM010
     capture_caption = format_capture_message(validation, stock_item)
     
     # Generate open URL
-    open_url = generate_open_url(cookie_text, validation, stock_item)
+    open_url = await generate_open_url(cookie_text, validation, stock_item)
     
     # Create inline keyboard with Open Account button
     open_keyboard = InlineKeyboardMarkup([
