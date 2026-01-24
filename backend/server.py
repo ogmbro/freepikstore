@@ -512,7 +512,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-            'Accept': '*/*',
+            'Accept': 'application/json, text/plain, */*',
             'sec-ch-ua-platform': '"Windows"',
             'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
             'sec-ch-ua-mobile': '?0',
@@ -520,7 +520,6 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'sec-fetch-mode': 'cors',
             'sec-fetch-dest': 'empty',
             'referer': 'https://www.freepik.com/user/my-subscriptions',
-            'accept-encoding': 'gzip, deflate, br, zstd',
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
