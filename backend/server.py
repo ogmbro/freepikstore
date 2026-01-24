@@ -307,6 +307,7 @@ Hey there! 👋 Welcome to the #1 destination for premium AI tool accounts!
             },
             "daily_accounts_limit": 5,
             "max_members_per_base": 5,
+            "vip_daily_limit": 5,
             "admin_password_hash": hash_password("admin123")
         }
         await db.settings.insert_one(default_settings)
