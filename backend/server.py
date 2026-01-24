@@ -667,6 +667,218 @@ _Use /madd for bulk upload WITHOUT validation_
         )
 
 
+async def add_archive_with_validation(update, context, replied_msg, filename):
+    """Handle ZIP/RAR files with validation - only add valid cookies"""
+    
+    processing_msg = await update.message.reply_text(
+        "🔄 *Downloading archive...*",
+        parse_mode='Markdown'
+    )
+    
+    try:
+        import zipfile
+        import rarfile
+        import tempfile
+        import shutil
+        
+        # Download the file
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        
+        # Create temp directory
+        temp_dir = tempfile.mkdtemp()
+        archive_path = os.path.join(temp_dir, filename)
+        
+        # Save archive
+        with open(archive_path, 'wb') as f:
+            f.write(raw_bytes)
+        
+        await processing_msg.edit_text(
+            "🔄 *Extracting files...*",
+            parse_mode='Markdown'
+        )
+        
+        # Extract files
+        extracted_files = []
+        
+        if filename.lower().endswith('.zip'):
+            with zipfile.ZipFile(archive_path, 'r') as zf:
+                for name in zf.namelist():
+                    if name.endswith('.txt') and not name.startswith('__MACOSX'):
+                        try:
+                            content = zf.read(name)
+                            extracted_files.append({
+                                'filename': os.path.basename(name),
+                                'content': content
+                            })
+                        except Exception as e:
+                            logger.error(f"Error reading {name}: {e}")
+        
+        elif filename.lower().endswith('.rar'):
+            try:
+                with rarfile.RarFile(archive_path, 'r') as rf:
+                    for name in rf.namelist():
+                        if name.endswith('.txt'):
+                            try:
+                                content = rf.read(name)
+                                extracted_files.append({
+                                    'filename': os.path.basename(name),
+                                    'content': content
+                                })
+                            except Exception as e:
+                                logger.error(f"Error reading {name}: {e}")
+            except Exception as e:
+                logger.error(f"RAR error: {e}")
+                await processing_msg.edit_text(
+                    f"❌ *Error reading RAR file:*\n\n{str(e)[:200]}\n\n_Try using ZIP format instead._",
+                    parse_mode='Markdown'
+                )
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                return
+        
+        # Cleanup temp
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        
+        if not extracted_files:
+            await processing_msg.edit_text(
+                "❌ *No .txt files found in archive!*",
+                parse_mode='Markdown'
+            )
+            return
+        
+        await processing_msg.edit_text(
+            f"🔄 *Validating {len(extracted_files)} cookies...*\n\n"
+            f"✅ Valid: 0\n"
+            f"❌ Invalid: 0",
+            parse_mode='Markdown'
+        )
+        
+        # Get default product
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        product_id = product['id'] if product else None
+        
+        # Validate and add files
+        valid_count = 0
+        invalid_count = 0
+        skipped_count = 0
+        price_auto_count = 0
+        
+        for i, file_data in enumerate(extracted_files):
+            try:
+                file_content = file_data['content']
+                file_name = file_data['filename']
+                
+                # Decode content
+                cookie_content = None
+                encodings = ['utf-8', 'utf-8-sig', 'utf-16', 'cp1252', 'latin-1']
+                for enc in encodings:
+                    try:
+                        cookie_content = file_content.decode(enc)
+                        break
+                    except:
+                        continue
+                
+                if not cookie_content:
+                    cookie_content = file_content.decode('utf-8', errors='replace')
+                
+                # Parse filename for details
+                parsed = parse_filename(file_name)
+                email = parsed.get('email', '')
+                
+                # Check for duplicate
+                if email:
+                    existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
+                    if existing:
+                        skipped_count += 1
+                        continue
+                
+                # Validate the cookie
+                validation = await validate_cookie_for_purchase(cookie_content)
+                
+                if not validation or not validation.get('valid'):
+                    invalid_count += 1
+                    continue
+                
+                # Cookie is valid - add to stock
+                credits = validation.get('credits', parsed.get('credits', 0))
+                plan = validation.get('plan', parsed.get('plan', 'Premium'))
+                email = validation.get('email', email)
+                
+                # Auto-set price for 18k-20k credits
+                custom_price = None
+                if 18000 <= credits <= 20000:
+                    custom_price = 150
+                    price_auto_count += 1
+                
+                # Add to stock
+                stock_data = {
+                    "id": generate_id(),
+                    "file_content": base64.b64encode(file_content).decode('utf-8'),
+                    "filename": file_name,
+                    "email": email,
+                    "plan": plan,
+                    "credits": credits,
+                    "product_id": product_id,
+                    "sold": False,
+                    "added_by": "admin_validated_upload",
+                    "added_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                if custom_price:
+                    stock_data["custom_price_bdt"] = custom_price
+                
+                await db.stock.insert_one(stock_data)
+                valid_count += 1
+                
+                # Update progress every 5 files
+                if (i + 1) % 5 == 0:
+                    try:
+                        await processing_msg.edit_text(
+                            f"🔄 *Validating cookies...*\n\n"
+                            f"✅ Valid: {valid_count}\n"
+                            f"❌ Invalid: {invalid_count}\n"
+                            f"⏭️ Skipped: {skipped_count}\n"
+                            f"📊 Progress: {i + 1}/{len(extracted_files)}",
+                            parse_mode='Markdown'
+                        )
+                    except:
+                        pass
+                
+            except Exception as e:
+                logger.error(f"Error validating {file_data.get('filename', 'unknown')}: {e}")
+                invalid_count += 1
+        
+        # Get final stock count
+        total_stock = await db.stock.count_documents({"sold": {"$ne": True}})
+        
+        await processing_msg.edit_text(
+            f"""
+✅ *Validated Upload Complete!*
+
+━━━━━━━━━━━━━━━━━━━━
+📁 Files Found: *{len(extracted_files)}*
+✅ Valid & Added: *{valid_count}*
+❌ Invalid (skipped): *{invalid_count}*
+⏭️ Duplicates: *{skipped_count}*
+💰 Auto-priced (৳150): *{price_auto_count}*
+━━━━━━━━━━━━━━━━━━━━
+📦 Total Stock: *{total_stock}*
+━━━━━━━━━━━━━━━━━━━━
+
+_Only valid cookies were added!_
+""",
+            parse_mode='Markdown'
+        )
+        
+    except Exception as e:
+        logger.error(f"Archive validation error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error:*\n\n{str(e)[:300]}",
+            parse_mode='Markdown'
+        )
+
+
 async def mass_add_stock_command(update: Update, context):
     """Handle /madd command - Admin bulk adds cookie files from ZIP/RAR without checking
     Only admin can use this command
