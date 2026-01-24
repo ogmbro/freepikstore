@@ -5094,13 +5094,18 @@ async def show_private_vip_menu(update, telegram_id, context):
 
 async def process_vip_purchase(query, telegram_id, context):
     """Show contact admin message for VIP purchase"""
+    logger.info(f"VIP purchase button clicked by {telegram_id}")
+    
     settings = await get_settings()
     vip_price_bdt = settings.get('vip_membership_price', 10000)
     
     # Check if already VIP
     existing_vip = await db.private_base.find_one({
-        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}]
+        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}, {"telegram_id": int(telegram_id)}]
     })
+    
+    logger.info(f"Existing VIP check result: {existing_vip}")
+    
     if existing_vip:
         await query.message.reply_text(
             "👑 You're already a Private VIP Base member!",
@@ -5140,6 +5145,7 @@ _Your ID:_ `{telegram_id}`
     ]
     
     await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+    logger.info(f"VIP contact message sent to {telegram_id}")
 
 
 async def collect_private_vip_accounts(query, telegram_id, context):
