@@ -5983,30 +5983,53 @@ Come back later! 😊{extra_msg}
     
     settings = await get_settings()
     daily_limit = settings.get('daily_accounts_limit', 5)
+    
+    # If bonus collection, use bonus amount instead
+    if is_bonus_collection:
+        daily_limit = bonus_amount
+    
     base_id = membership['base_id']
     
     # Get today's date for distribution
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     
-    # Check if this base already has accounts distributed today
-    base_distribution = await db.base_distributions.find_one({
-        "base_id": base_id,
-        "distribution_date": today
-    })
-    
-    if base_distribution:
-        # Base already has accounts for today - give same accounts to this member
-        accounts = base_distribution.get('accounts', [])
-    else:
-        # No distribution yet - create new distribution for this base
-        # Get random accounts from main stock (mix of high and low credits)
+    # For bonus collection, we need different accounts from regular distribution
+    if is_bonus_collection:
+        # Get fresh random accounts for bonus
         pipeline = [
             {"$match": {"sold": False}},
-            {"$sample": {"size": daily_limit * 3}},  # Get more for better mix
+            {"$sample": {"size": daily_limit}},
             {"$project": {"_id": 0}}
         ]
         
-        all_available = await db.stock.aggregate(pipeline).to_list(daily_limit * 3)
+        accounts = await db.stock.aggregate(pipeline).to_list(daily_limit)
+        
+        if not accounts:
+            await query.message.reply_text(
+                "❌ No stock available for bonus!",
+                reply_markup=get_main_keyboard()
+            )
+            return
+    else:
+        # Check if this base already has accounts distributed today
+        base_distribution = await db.base_distributions.find_one({
+            "base_id": base_id,
+            "distribution_date": today
+        })
+        
+        if base_distribution:
+            # Base already has accounts for today - give same accounts to this member
+            accounts = base_distribution.get('accounts', [])
+        else:
+            # No distribution yet - create new distribution for this base
+            # Get random accounts from main stock (mix of high and low credits)
+            pipeline = [
+                {"$match": {"sold": False}},
+                {"$sample": {"size": daily_limit * 3}},  # Get more for better mix
+                {"$project": {"_id": 0}}
+            ]
+            
+            all_available = await db.stock.aggregate(pipeline).to_list(daily_limit * 3)
         
         if not all_available:
             await query.message.reply_text(
