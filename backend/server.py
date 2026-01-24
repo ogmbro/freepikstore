@@ -4635,8 +4635,10 @@ async def show_membership_menu(update, telegram_id, context):
     """Show membership menu"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     
-    # Check if user is a Private VIP member first
-    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    # Check if user is a Private VIP member first (handle both int and string telegram_id)
+    vip_member = await db.private_base.find_one({
+        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}]
+    }, {"_id": 0})
     if vip_member:
         await show_private_vip_menu(update, telegram_id, context)
         return
