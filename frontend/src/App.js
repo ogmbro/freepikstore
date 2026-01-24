@@ -11,6 +11,7 @@ import Support from "./pages/Support";
 import Settings from "./pages/Settings";
 import CloudUpload from "./pages/CloudUpload";
 import BaseManagement from "./pages/BaseManagement";
+import CookieOpen from "./pages/CookieOpen";
 import Layout from "./components/Layout";
 import "@/App.css";
 
@@ -38,6 +39,9 @@ function App() {
     <div className="App dark">
       <BrowserRouter>
         <Routes>
+          {/* Public route for cookie opener - no auth required */}
+          <Route path="/open" element={<CookieOpen />} />
+          
           <Route
             path="/login"
             element={
