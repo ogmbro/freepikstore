@@ -590,7 +590,6 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             # Step 2: Get subscription details
             sub_resp = await http_client.get(
                 "https://www.freepik.com/user/api/my-subscriptions",
-                cookies=cookies,
                 headers=headers
             )
             
