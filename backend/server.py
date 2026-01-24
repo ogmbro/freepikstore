@@ -6177,6 +6177,46 @@ async def remove_private_member(query, user_id):
         await query.message.reply_text(f"❌ Error: {str(e)}")
 
 
+async def show_all_vip_members(query, context):
+    """Show all VIP members with remove buttons"""
+    private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
+    
+    if not private_members:
+        keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="admin_private_base")]]
+        await query.message.edit_text(
+            "👑 *VIP Members*\n\n_No VIP members yet._",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode='Markdown'
+        )
+        return
+    
+    text = f"""
+👑 *ALL VIP MEMBERS*
+
+━━━━━━━━━━━━━━━━━━━━
+Total: *{len(private_members)}* members
+━━━━━━━━━━━━━━━━━━━━
+
+"""
+    
+    keyboard = []
+    for member in private_members:
+        user = await db.users.find_one({"telegram_id": member['telegram_id']}, {"_id": 0})
+        username = user.get('username', 'Unknown') if user else 'Unknown'
+        added_by = "💰" if member.get('added_by') == 'purchase' else "👤"
+        joined = member.get('joined_at', 'N/A')[:10]
+        
+        text += f"{added_by} @{username} - `{member['telegram_id']}`\n   └─ Joined: {joined}\n\n"
+        
+        keyboard.append([
+            InlineKeyboardButton(f"❌ Remove @{username}", callback_data=f"admin_remove_private_{member['telegram_id']}")
+        ])
+    
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="admin_private_base")])
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
 async def show_admin_bases_menu(query, context):
     """Show all bases with member counts"""
     # Get all active memberships grouped by base
