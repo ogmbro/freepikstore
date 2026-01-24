@@ -5827,16 +5827,129 @@ async def update_stock_price(stock_id: str, price_data: dict):
     
     return {"success": True, "message": "Price updated successfully"}
 
+async def validate_cookie_fast(cookie_content: str) -> dict:
+    """
+    Fast cookie validation using requests in thread pool.
+    Returns: {'valid': True/False, 'is_premium': True/False, 'error': str}
+    """
+    import requests
+    import asyncio
+    
+    result = {'valid': False, 'is_premium': False, 'error': None}
+    
+    try:
+        # Parse cookies
+        cookies = parse_cookie_content(cookie_content)
+        
+        if not cookies:
+            result['error'] = 'Could not parse cookies'
+            return result
+        
+        # Check for GR_TOKEN
+        cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
+        if 'GR_TOKEN' not in cookie_str:
+            result['error'] = 'Missing GR_TOKEN'
+            return result
+        
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+            'Accept': 'application/json, text/plain, */*',
+            'referer': 'https://www.freepik.com/user/my-subscriptions'
+        }
+        
+        # Check session in thread
+        def check_session():
+            return requests.get(
+                "https://www.freepik.com/api/user/session",
+                cookies=cookies,
+                headers=headers,
+                timeout=10
+            )
+        
+        session_resp = await asyncio.to_thread(check_session)
+        
+        if session_resp.status_code != 200:
+            result['error'] = f'Invalid (status {session_resp.status_code})'
+            return result
+        
+        response_text = session_resp.text.strip()
+        if not response_text:
+            result['error'] = 'Empty response - invalid cookie'
+            return result
+        
+        try:
+            session_data = session_resp.json()
+        except:
+            result['error'] = 'Invalid API response'
+            return result
+        
+        data = session_data.get('data', session_data)
+        is_premium = data.get('premium', False)
+        
+        result['is_premium'] = is_premium
+        
+        if not is_premium:
+            result['error'] = 'Not premium'
+            return result
+        
+        result['valid'] = True
+        return result
+        
+    except Exception as e:
+        result['error'] = str(e)[:30]
+        return result
+
+
+async def validate_cookies_batch(cookie_items: list) -> list:
+    """
+    Validate multiple cookies in parallel using asyncio.gather.
+    Each item should be a dict with 'content' key containing the cookie text.
+    Returns list of validation results with same indices.
+    """
+    import asyncio
+    
+    # Create validation tasks for all items
+    tasks = []
+    for item in cookie_items:
+        cookie_text = item.get('content', '')
+        tasks.append(validate_cookie_fast(cookie_text))
+    
+    # Run all validations in parallel (max 10 concurrent)
+    semaphore = asyncio.Semaphore(10)
+    
+    async def validate_with_semaphore(task):
+        async with semaphore:
+            return await task
+    
+    results = await asyncio.gather(*[validate_with_semaphore(t) for t in tasks], return_exceptions=True)
+    
+    # Convert exceptions to error results
+    final_results = []
+    for r in results:
+        if isinstance(r, Exception):
+            final_results.append({'valid': False, 'is_premium': False, 'error': str(r)[:30]})
+        else:
+            final_results.append(r)
+    
+    return final_results
+
+
 @api_router.post("/admin/stock/upload")
 async def upload_stock(
     files: List[UploadFile] = File(...),
-    product_id: str = Form(default="freepik")
+    product_id: str = Form(default="freepik"),
+    validate: bool = Form(default=True)
 ):
     import zipfile
     import io
+    import asyncio
     
     uploaded = []
     errors = []
+    skipped_invalid = []
+    
+    # First, collect all files to validate
+    files_to_process = []
     
     for file in files:
         content = await file.read()
@@ -5848,16 +5961,13 @@ async def upload_stock(
                 zip_buffer = io.BytesIO(content)
                 with zipfile.ZipFile(zip_buffer, 'r') as zip_file:
                     for zip_info in zip_file.infolist():
-                        # Skip directories and hidden files
                         if zip_info.is_dir() or zip_info.filename.startswith('__') or zip_info.filename.startswith('.'):
                             continue
                         
                         inner_filename = zip_info.filename
-                        # Get just the filename without path
                         if '/' in inner_filename:
                             inner_filename = inner_filename.split('/')[-1]
                         
-                        # Skip non-txt files
                         if not inner_filename.lower().endswith('.txt'):
                             continue
                         
@@ -5865,54 +5975,98 @@ async def upload_stock(
                             inner_content = zip_file.read(zip_info.filename)
                             parsed = parse_filename(inner_filename)
                             
-                            stock_item = {
-                                "id": generate_id(),
-                                "product_id": product_id,
-                                "filename": inner_filename,
-                                "email": parsed["email"],
-                                "credits": parsed["credits"],
-                                "plan": parsed["plan"],
-                                "file_content": base64.b64encode(inner_content).decode(),
-                                "sold": False,
-                                "download_count": 0,
-                                "created_at": datetime.now(timezone.utc).isoformat()
-                            }
-                            
-                            await db.stock.insert_one(stock_item)
-                            uploaded.append({
-                                "filename": inner_filename, 
-                                "credits": parsed["credits"], 
-                                "plan": parsed["plan"],
-                                "source": filename
+                            files_to_process.append({
+                                'filename': inner_filename,
+                                'content': inner_content.decode('utf-8', errors='replace'),
+                                'content_bytes': inner_content,
+                                'parsed': parsed,
+                                'source': filename
                             })
                         except Exception as e:
                             errors.append({"filename": inner_filename, "error": str(e)})
             except zipfile.BadZipFile:
                 errors.append({"filename": filename, "error": "Invalid ZIP file"})
         else:
-            # Handle regular files
             parsed = parse_filename(filename)
+            files_to_process.append({
+                'filename': filename,
+                'content': content.decode('utf-8', errors='replace'),
+                'content_bytes': content,
+                'parsed': parsed,
+                'source': None
+            })
+    
+    # Validate all cookies in parallel if validation is enabled
+    if validate and files_to_process:
+        logger.info(f"Validating {len(files_to_process)} cookies in parallel...")
+        
+        validation_results = await validate_cookies_batch(files_to_process)
+        
+        # Process results
+        for i, file_info in enumerate(files_to_process):
+            validation = validation_results[i]
             
+            if validation['valid']:
+                # Cookie is valid - add to stock
+                stock_item = {
+                    "id": generate_id(),
+                    "product_id": product_id,
+                    "filename": file_info['filename'],
+                    "email": file_info['parsed']["email"],
+                    "credits": file_info['parsed']["credits"],
+                    "plan": file_info['parsed']["plan"],
+                    "file_content": base64.b64encode(file_info['content_bytes']).decode(),
+                    "sold": False,
+                    "download_count": 0,
+                    "validated": True,
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                await db.stock.insert_one(stock_item)
+                uploaded.append({
+                    "filename": file_info['filename'],
+                    "credits": file_info['parsed']["credits"],
+                    "plan": file_info['parsed']["plan"],
+                    "source": file_info['source']
+                })
+            else:
+                # Cookie is invalid - skip
+                skipped_invalid.append({
+                    "filename": file_info['filename'],
+                    "reason": validation['error']
+                })
+        
+        logger.info(f"Validation complete: {len(uploaded)} valid, {len(skipped_invalid)} invalid")
+    else:
+        # No validation - add all files directly
+        for file_info in files_to_process:
             stock_item = {
                 "id": generate_id(),
                 "product_id": product_id,
-                "filename": filename,
-                "email": parsed["email"],
-                "credits": parsed["credits"],
-                "plan": parsed["plan"],
-                "file_content": base64.b64encode(content).decode(),
+                "filename": file_info['filename'],
+                "email": file_info['parsed']["email"],
+                "credits": file_info['parsed']["credits"],
+                "plan": file_info['parsed']["plan"],
+                "file_content": base64.b64encode(file_info['content_bytes']).decode(),
                 "sold": False,
                 "download_count": 0,
+                "validated": False,
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
             
             await db.stock.insert_one(stock_item)
-            uploaded.append({"filename": filename, "credits": parsed["credits"], "plan": parsed["plan"]})
+            uploaded.append({
+                "filename": file_info['filename'],
+                "credits": file_info['parsed']["credits"],
+                "plan": file_info['parsed']["plan"],
+                "source": file_info['source']
+            })
     
     return {
-        "success": True, 
-        "uploaded": len(uploaded), 
+        "success": True,
+        "uploaded": len(uploaded),
         "items": uploaded,
+        "skipped_invalid": skipped_invalid if skipped_invalid else None,
         "errors": errors if errors else None
     }
 
