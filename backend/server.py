@@ -6237,7 +6237,27 @@ Please wait for admin to upload new accounts or contact support.
         elif invalid_percentage >= 50:
             status_msg = f"\n\n⚠️ _{invalid_count}/{total_accounts} accounts may be expired._"
     
-    success_text = f"""
+    # Different message for bonus collection
+    if is_bonus_collection:
+        success_text = f"""
+🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁
+
+    ✨ 𝐁𝐎𝐍𝐔𝐒 𝐂𝐎𝐋𝐋𝐄𝐂𝐓𝐄𝐃! ✨
+
+🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Bonus Accounts: *{len(all_accounts)}*
+💎 Total Credits: *{total_credits:,}*
+📅 Date: *{today}*
+━━━━━━━━━━━━━━━━━━━━
+
+🎉 Enjoy your bonus accounts!
+
+Your cookie files are being sent...{status_msg}
+"""
+    else:
+        success_text = f"""
 ✅ *Accounts Collected!*
 
 ━━━━━━━━━━━━━━━━━━━━
