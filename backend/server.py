@@ -1706,11 +1706,9 @@ Please select your preferred currency to continue:
 async def show_main_menu(update, context, message=None):
     """Show main menu with keyboard buttons"""
     menu_text = """
-🏪 *Premium AI Store*
+🎨 *Freepik Premium Shop*
 
-Welcome to your one-stop shop for premium AI tools!
-
-Use the buttons below to navigate:
+Welcome! Use the buttons below to navigate:
 """
     
     if message:
