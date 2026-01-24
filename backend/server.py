@@ -4758,29 +4758,106 @@ Please wait for admin to upload new accounts or contact support.
         )
         return
     
-    # Record this member's claim
+    # Validate accounts and collect valid ones with progress
+    progress_msg = await query.message.reply_text(
+        f"🔄 *Checking {len(accounts)} accounts...*\n\n"
+        f"✅ Valid: 0\n"
+        f"❌ Invalid: 0",
+        parse_mode='Markdown'
+    )
+    
+    valid_accounts = []
+    invalid_count = 0
+    validations = {}  # Store validation results for capture message
+    
+    for i, acc in enumerate(accounts):
+        try:
+            file_content = base64.b64decode(acc['file_content'])
+            cookie_text = file_content.decode('utf-8', errors='replace')
+            
+            validation = await validate_cookie_for_purchase(cookie_text)
+            
+            if validation['valid']:
+                valid_accounts.append(acc)
+                validations[acc['id']] = validation
+            else:
+                invalid_count += 1
+                # Mark invalid account
+                await db.stock.update_one(
+                    {"id": acc['id']},
+                    {
+                        "$set": {
+                            "sold": True,
+                            "sold_to": "INVALID_REMOVED",
+                            "sold_at": datetime.now(timezone.utc).isoformat(),
+                            "invalid_reason": validation['error']
+                        }
+                    }
+                )
+            
+            # Update progress
+            if (i + 1) % 2 == 0 or i == len(accounts) - 1:
+                try:
+                    await progress_msg.edit_text(
+                        f"🔄 *Checking accounts...*\n\n"
+                        f"✅ Valid: {len(valid_accounts)}\n"
+                        f"❌ Invalid: {invalid_count}\n"
+                        f"📊 Progress: {i + 1}/{len(accounts)}",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
+        except Exception as e:
+            logger.error(f"Error validating membership account: {e}")
+            invalid_count += 1
+    
+    # Delete progress message
+    try:
+        await progress_msg.delete()
+    except:
+        pass
+    
+    if not valid_accounts:
+        await query.message.reply_text(
+            f"""
+❌ *No Valid Accounts Available*
+
+━━━━━━━━━━━━━━━━━━━━
+All {len(accounts)} accounts were invalid and have been removed.
+
+Please try again tomorrow or contact support.
+━━━━━━━━━━━━━━━━━━━━
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Record this member's claim with valid accounts only
     await db.membership_claims.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
         "base_id": base_id,
-        "accounts_count": len(accounts),
-        "account_ids": [acc['id'] for acc in accounts],
+        "accounts_count": len(valid_accounts),
+        "account_ids": [acc['id'] for acc in valid_accounts],
+        "invalid_count": invalid_count,
         "claimed_at": datetime.now(timezone.utc).isoformat()
     })
     
-    # Calculate total credits given
-    total_credits = sum(acc.get('credits', 0) for acc in accounts)
+    # Calculate total credits given (from validation results)
+    total_credits = sum(validations.get(acc['id'], {}).get('credits', acc.get('credits', 0)) for acc in valid_accounts)
     
     # Send success message
+    invalid_msg = f"\n⚠️ {invalid_count} invalid accounts were skipped" if invalid_count > 0 else ""
     success_text = f"""
 ✅ *Accounts Collected!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📦 Accounts: *{len(accounts)}*
+📦 Valid Accounts: *{len(valid_accounts)}*
 💎 Total Credits: *{total_credits:,}*
 🏷️ Base: *#{base_id}*
 📅 Date: *{today}*
-━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━{invalid_msg}
 
 Your cookie files are being sent...
 
@@ -4789,18 +4866,23 @@ Your cookie files are being sent...
     
     await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
-    # Send each account as a file
+    # Send each valid account as a file with full capture
     import io
-    for acc in accounts:
+    for acc in valid_accounts:
         try:
             file_content = base64.b64decode(acc['file_content'])
             file_buffer = io.BytesIO(file_content)
             file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
             
+            # Get validation result for capture message
+            validation = validations.get(acc['id'], {})
+            capture_caption = format_capture_message(validation, acc)
+            
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
-                caption=f"🍪 {acc.get('plan', 'Freepik')} | 💎 {acc.get('credits', 0):,} credits"
+                caption=capture_caption,
+                parse_mode='Markdown'
             )
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
