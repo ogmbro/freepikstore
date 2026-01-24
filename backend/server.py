@@ -5578,53 +5578,75 @@ Please wait for admin to upload accounts.
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     username = user.get('username', 'VIP Member') if user else 'VIP Member'
     
-    # Beautiful invoice message
+    # Generate invoice number
+    invoice_num = generate_id()[:8].upper()
+    
+    # Beautiful attractive invoice message
     invoice_text = f"""
-╔══════════════════════════════════╗
-║                                  ║
-║   👑 *VIP DAILY COLLECTION* 👑   ║
-║                                  ║
-╚══════════════════════════════════╝
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 *INVOICE #{generate_id()[:6].upper()}*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+       👑 𝐏𝐑𝐈𝐕𝐀𝐓𝐄 𝐕𝐈𝐏 𝐁𝐀𝐒𝐄 👑
+       
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 
-📅 Date: *{today}*
-👤 VIP Member: @{username}
-🕐 Time: *{datetime.now(timezone.utc).strftime('%H:%M')} UTC*
+┏━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃     🎫 𝐃𝐀𝐈𝐋𝐘 𝐂𝐎𝐋𝐋𝐄𝐂𝐓𝐈𝐎𝐍     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-📦 *TODAY'S DELIVERY*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 𝐈𝐍𝐕𝐎𝐈𝐂𝐄: #{invoice_num}
+📅 𝐃𝐚𝐭𝐞: {today}
+⏰ 𝐓𝐢𝐦𝐞: {datetime.now(timezone.utc).strftime('%H:%M')} UTC
 
-   ✅ Valid Accounts: *{valid_count}*
-   ❌ Invalid: *{invalid_count}*
-   💎 Total Credits: *{total_credits:,}*
+━━━━━━━━━━━━━━━━━━━━━━━━━
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-🎁 *ACCOUNTS INCLUDED*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+👤 𝐕𝐈𝐏 𝐌𝐞𝐦𝐛𝐞𝐫: @{username}
+🆔 𝐈𝐃: {telegram_id}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📦 𝐓𝐎𝐃𝐀𝐘'𝐒 𝐃𝐄𝐋𝐈𝐕𝐄𝐑𝐘
+
+   ┌─────────────────────┐
+   │  ✅ Valid:    {valid_count:>3}     │
+   │  ❌ Invalid:  {invalid_count:>3}     │
+   │  💎 Credits: {total_credits:>7,} │
+   └─────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎁 𝐀𝐂𝐂𝐎𝐔𝐍𝐓𝐒 𝐈𝐍𝐂𝐋𝐔𝐃𝐄𝐃:
 """
     
-    # Add account summaries
+    # Add account summaries with better formatting
     for i, acc in enumerate(all_accounts[:5], 1):
         val = validations.get(acc['id'], {})
         status = "✅" if val.get('valid') else "❌"
-        email = acc.get('email', 'N/A')[:20]
-        credits = val.get('credits', 0)
-        invoice_text += f"\n   {status} {email}\n      └─ {credits:,} credits"
+        email = acc.get('email', 'N/A')[:25]
+        acc_credits = val.get('credits', 0)
+        invoice_text += f"""
+   {status} 𝐀𝐜𝐜𝐨𝐮𝐧𝐭 #{i}
+      📧 {email}
+      💎 {acc_credits:,} credits
+"""
     
     if len(all_accounts) > 5:
-        invoice_text += f"\n\n   _...and {len(all_accounts) - 5} more accounts_"
+        invoice_text += f"\n   📌 ...𝐚𝐧𝐝 {len(all_accounts) - 5} 𝐦𝐨𝐫𝐞 𝐚𝐜𝐜𝐨𝐮𝐧𝐭𝐬"
     
     invoice_text += f"""
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-⏰ Next Collection: *24 hours*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Cookie files incoming... 📨
+⏰ 𝐍𝐞𝐱𝐭 𝐂𝐨𝐥𝐥𝐞𝐜𝐭𝐢𝐨𝐧: 24 𝐡𝐨𝐮𝐫𝐬
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+       🔐 𝐄𝐗𝐂𝐋𝐔𝐒𝐈𝐕𝐄 𝐕𝐈𝐏 𝐎𝐍𝐋𝐘 🔐
+       
+    𝐓𝐡𝐚𝐧𝐤 𝐲𝐨𝐮 𝐟𝐨𝐫 𝐛𝐞𝐢𝐧𝐠 𝐚 𝐕𝐈𝐏! 💎
+
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨
+
+📨 𝐂𝐨𝐨𝐤𝐢𝐞 𝐟𝐢𝐥𝐞𝐬 𝐢𝐧𝐜𝐨𝐦𝐢𝐧𝐠...
 """
     
     await query.message.reply_text(invoice_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
