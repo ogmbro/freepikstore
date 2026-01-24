@@ -81,20 +81,30 @@ export default function Stock() {
       formData.append("files", files[i]);
     }
     formData.append("product_id", "freepik");
+    formData.append("validate", "true");
 
     try {
       const response = await axios.post(`${API}/admin/stock/upload`, formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
       
-      const { uploaded, errors } = response.data;
+      const { uploaded, errors, skipped_invalid } = response.data;
       
       if (uploaded > 0) {
-        toast.success(`✅ Successfully uploaded ${uploaded} cookie file${uploaded > 1 ? 's' : ''}`);
+        toast.success(`✅ ${uploaded} valid cookie${uploaded > 1 ? 's' : ''} added to stock`);
+      }
+      
+      if (skipped_invalid && skipped_invalid.length > 0) {
+        toast.warning(`⚠️ ${skipped_invalid.length} invalid cookie${skipped_invalid.length > 1 ? 's' : ''} skipped`);
+        console.log("Skipped invalid cookies:", skipped_invalid);
       }
       
       if (errors && errors.length > 0) {
-        toast.error(`⚠️ ${errors.length} file${errors.length > 1 ? 's' : ''} failed to upload`);
+        toast.error(`❌ ${errors.length} file${errors.length > 1 ? 's' : ''} failed to process`);
+      }
+      
+      if (uploaded === 0 && (!skipped_invalid || skipped_invalid.length === 0)) {
+        toast.info("No valid cookies found in the uploaded files");
       }
       
       fetchStock();
