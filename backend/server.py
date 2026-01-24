@@ -5902,8 +5902,7 @@ _Please try the cookie. If not working, contact support._
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
-                caption=capture_caption,
-                parse_mode='Markdown'
+                caption=capture_caption
             )
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
