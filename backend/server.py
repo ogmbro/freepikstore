@@ -4730,40 +4730,49 @@ async def show_membership_menu(update, telegram_id, context):
         keyboard.append([InlineKeyboardButton("🔄 Renew Membership", callback_data="membership_buy_menu")])
         
     else:
-        # User doesn't have membership
+        # User doesn't have membership - show options including VIP
+        vip_price = settings.get('vip_membership_price', 10000)
+        if user['currency'] == 'USD':
+            rate = settings.get('exchange_rate', 120)
+            vip_price_display = vip_price / rate
+        else:
+            vip_price_display = vip_price
+        
         text = f"""
-🎫 *PREMIUM MEMBERSHIP*
+🎫 *MEMBERSHIP OPTIONS*
 
 ━━━━━━━━━━━━━━━━━━━━
-✨ *Exclusive Benefits*
+✨ *Choose Your Plan*
 ━━━━━━━━━━━━━━━━━━━━
 
-📦 Upto 5 to 15 accounts daily from membership
+📦 Daily premium accounts
 ⏰ Collect once every *24 hours*
 🔄 Fresh accounts every day
-🎯 Guaranteed high-quality accounts
-👥 Join exclusive member base
-💰 Save more than regular purchases!
+🎯 High-quality accounts
 
 ━━━━━━━━━━━━━━━━━━━━
-💎 *Membership Plans*
+💎 *Regular Membership*
 ━━━━━━━━━━━━━━━━━━━━
 
 🗓️ *7 Days* → {currency_symbol} {price_7d:.0f}
 🗓️ *30 Days* → {currency_symbol} {price_30d:.0f}
 
 ━━━━━━━━━━━━━━━━━━━━
-📌 *How It Works:*
-1️⃣ Purchase a membership plan
-2️⃣ Get assigned to a member base
-3️⃣ Collect your daily accounts
-4️⃣ Enjoy unlimited access!
+👑 *VIP Membership*
+━━━━━━━━━━━━━━━━━━━━
+
+🌟 *Lifetime* → {currency_symbol} {vip_price_display:,.0f}
+   ├─ All VIP members get same accounts
+   ├─ Exclusive VIP-only stock
+   └─ Priority support
+
 ━━━━━━━━━━━━━━━━━━━━
 """
         
         keyboard = [
             [InlineKeyboardButton(f"🗓️ 7 Days - {currency_symbol} {price_7d:.0f}", callback_data="membership_buy_7")],
-            [InlineKeyboardButton(f"🗓️ 30 Days - {currency_symbol} {price_30d:.0f}", callback_data="membership_buy_30")]
+            [InlineKeyboardButton(f"🗓️ 30 Days - {currency_symbol} {price_30d:.0f}", callback_data="membership_buy_30")],
+            [InlineKeyboardButton(f"👑 VIP Lifetime - {currency_symbol} {vip_price_display:,.0f}", callback_data="buy_vip_membership")]
         ]
     
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
