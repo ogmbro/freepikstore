@@ -162,32 +162,45 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 **Database Collection:** `reseller_applications`
 - Fields: `id`, `user_telegram_id`, `username`, `platform_link`, `status`, `created_at`, `approved_at`/`rejected_at`
 
-## Private VIP Base System (NEW - Jan 2026)
+## Private VIP Base System (Updated - Jan 2026)
 **What is it:**
-- A special VIP membership tier where selected users can collect daily accounts directly from Cloud Stock
-- Separate from regular paid membership - VIP members are hand-picked by admin
-- VIP members get accounts automatically (no need for admin to distribute manually)
+- A premium VIP membership tier with lifetime access
+- All VIP members receive the SAME accounts daily (like regular bases)
+- Users can BUY VIP membership for ৳10,000 BDT (configurable)
+- Separate from regular time-limited membership
+
+**How VIP Works (Same Accounts for All):**
+1. First VIP member collecting that day → system picks X random accounts from Cloud Stock
+2. These accounts are saved as "today's VIP distribution"
+3. All other VIP members collecting that day get the SAME accounts
+4. New distribution happens next day
+
+**VIP Purchase Flow:**
+1. User clicks "🎫 Membership" → sees VIP option
+2. Clicks "👑 VIP Lifetime - ৳10,000"
+3. Balance deducted → Added to VIP Base automatically
+4. Receives beautiful invoice message
+5. Can collect daily accounts forever
 
 **Admin Features (via /admin → Membership → Private VIP Base):**
-- Add/Remove VIP members by Telegram ID
-- Set VIP Daily Limit (how many accounts VIP members can collect per day)
-- View all VIP members
+- Add/Remove VIP members manually
+- Set VIP Daily Limit (accounts per day)
+- Set VIP Price (default: ৳10,000 BDT)
+- View all VIP members (shows 💰 = purchased, 👤 = admin-added)
 
-**VIP Member Flow:**
-1. VIP member clicks "🎫 Membership" button
-2. Sees VIP menu with: daily limit, available cloud stock count
-3. Clicks "📥 Collect VIP Accounts"
-4. System randomly picks X accounts from undistributed Cloud Stock
-5. Validates accounts and delivers cookie files with capture details
-6. Admin receives notification with collection details
+**Beautiful Invoice Messages:**
+- Purchase confirmation with styled invoice
+- Daily collection with detailed account summaries
+- Each cookie file has styled capture message
 
 **Key Settings:**
-- `vip_daily_limit`: Number of accounts VIP members can collect per day (default: 5)
+- `vip_daily_limit`: Accounts per day (default: 5)
+- `vip_membership_price`: Price in BDT (default: 10,000)
 
 **Database Collections:**
-- `private_base`: VIP members list (`telegram_id`, `joined_at`, `added_by`)
-- `private_vip_claims`: VIP collection history
-- Cloud Stock marked with `distributed_to: "private_vip"` when collected by VIP
+- `private_base`: VIP members (`telegram_id`, `added_by`, `price_paid`)
+- `vip_distributions`: Daily distribution records (same accounts for all VIP)
+- `private_vip_claims`: Individual claim history
 
 ## Refund System (NEW - Jan 2026)
 **How it works:**
