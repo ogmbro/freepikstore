@@ -5895,6 +5895,9 @@ async def handle_admin_callback(query, telegram_id, data, context):
         context.user_data['admin_action'] = 'set_vip_price'
         await query.message.reply_text("💰 *Set VIP Price*\n\nEnter VIP membership price in BDT:", parse_mode='Markdown')
     
+    elif data == "admin_list_private_members":
+        await show_all_vip_members(query, context)
+    
     elif data.startswith("admin_view_base_"):
         base_id = int(data.replace("admin_view_base_", ""))
         await show_base_members(query, context, base_id)
