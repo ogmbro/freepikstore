@@ -2665,6 +2665,110 @@ Wholesale accounts have AI Credits (Min 18k - Max 20000k).
     await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 
+async def process_reseller_custom_amount(update, telegram_id, text, context):
+    """Process custom amount input for reseller purchases"""
+    context.user_data['reseller_custom_amount'] = False
+    
+    try:
+        amount = int(text.strip())
+        
+        if amount <= 0:
+            await update.message.reply_text(
+                "❌ Please enter a valid positive number.",
+                reply_markup=get_main_keyboard()
+            )
+            return
+        
+        if amount > 100:
+            await update.message.reply_text(
+                "❌ Maximum 100 accounts per order.\n\n_Contact admin for bulk orders._",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Check if user is reseller
+        user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        if not user or not user.get('is_reseller', False):
+            await update.message.reply_text(
+                "❌ You must be an approved reseller to use this feature.",
+                reply_markup=get_main_keyboard()
+            )
+            return
+        
+        # Check stock availability
+        available_stock = await db.stock.count_documents({"sold": {"$ne": True}})
+        if available_stock < amount:
+            await update.message.reply_text(
+                f"❌ Not enough stock!\n\nAvailable: {available_stock} accounts\nRequested: {amount} accounts",
+                reply_markup=get_main_keyboard()
+            )
+            return
+        
+        # Get settings and calculate price
+        settings = await get_settings()
+        reseller_price_bdt = settings.get('reseller_price', 150)
+        
+        if user['currency'] == 'USD':
+            rate = settings.get('exchange_rate', 120)
+            reseller_price = reseller_price_bdt / rate
+            currency_symbol = "$"
+        else:
+            reseller_price = reseller_price_bdt
+            currency_symbol = "৳"
+        
+        total_price = reseller_price * amount
+        
+        # Check balance
+        if user['balance'] < total_price:
+            await update.message.reply_text(
+                f"""
+❌ *Insufficient Balance*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Accounts: *{amount}*
+💰 Total: *{currency_symbol} {total_price:,.0f}*
+💵 Balance: *{user['balance']:.2f} {user['currency']}*
+💸 Need: *{currency_symbol} {total_price - user['balance']:,.0f}* more
+━━━━━━━━━━━━━━━━━━━━
+
+Use 💰 Deposit to add funds.
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Show confirmation
+        keyboard = [
+            [InlineKeyboardButton(f"✅ Confirm - {currency_symbol} {total_price:,.0f}", callback_data=f"confirm_reseller_buy_{amount}")],
+            [InlineKeyboardButton("❌ Cancel", callback_data="cancel_purchase")]
+        ]
+        
+        await update.message.reply_text(
+            f"""
+🏪 *RESELLER ORDER*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 *Quantity:* {amount} accounts
+💰 *Price:* {currency_symbol} {reseller_price:.0f} each
+━━━━━━━━━━━━━━━━━━━━
+💵 *Total:* {currency_symbol} *{total_price:,.0f}*
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Confirm your purchase?
+""",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode='Markdown'
+        )
+        
+    except ValueError:
+        await update.message.reply_text(
+            "❌ Invalid number. Please enter a valid amount (e.g., 15, 20, 50).",
+            reply_markup=get_main_keyboard()
+        )
+
+
 async def start_reseller_application(query, telegram_id, context):
     """Start the reseller application process"""
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
