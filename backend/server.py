@@ -2702,7 +2702,67 @@ Use 💰 Deposit to add funds.
         )
         return
     
-    # Process purchase
+    # Validate cookie before processing purchase
+    await query.message.reply_text("🔄 *Validating account...*", parse_mode='Markdown')
+    
+    file_content = base64.b64decode(stock_item['file_content'])
+    cookie_text = file_content.decode('utf-8', errors='replace')
+    
+    validation = await validate_cookie_for_purchase(cookie_text)
+    
+    if not validation['valid']:
+        # Cookie is invalid - mark as sold (to remove from stock) but don't charge user
+        await db.stock.update_one(
+            {"id": stock_item['id']},
+            {
+                "$set": {
+                    "sold": True,
+                    "sold_to": "INVALID_REMOVED",
+                    "sold_at": datetime.now(timezone.utc).isoformat(),
+                    "invalid_reason": validation['error']
+                }
+            }
+        )
+        
+        # Show refund message to user
+        await query.message.reply_text(
+            f"""
+❌ *Account Invalid*
+
+━━━━━━━━━━━━━━━━━━━━
+The account we tried to deliver was invalid.
+
+💰 *Your balance has NOT been deducted.*
+Balance: *{user['balance']:.2f} {user['currency']}*
+
+Please try purchasing again.
+━━━━━━━━━━━━━━━━━━━━
+
+_Reason: {validation['error']}_
+""",
+            reply_markup=get_main_keyboard(),
+            parse_mode='Markdown'
+        )
+        
+        # Notify admin about invalid stock
+        try:
+            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+            await context.bot.send_message(
+                chat_id=admin_id,
+                text=f"⚠️ *Invalid Stock Detected*\n\n"
+                     f"Stock ID: `{stock_item['id']}`\n"
+                     f"Email: `{stock_item['email']}`\n"
+                     f"Plan: {stock_item['plan']}\n"
+                     f"Reason: {validation['error']}\n\n"
+                     f"_Stock has been removed from inventory._",
+                parse_mode='Markdown'
+            )
+        except:
+            pass
+        
+        return
+    
+    # Cookie is valid - process purchase
     await db.users.update_one(
         {"telegram_id": telegram_id},
         {"$inc": {"balance": -price, "total_purchases": 1}}
@@ -2731,9 +2791,6 @@ Use 💰 Deposit to add funds.
         "purchase_type": "random" if "product_" in data else "custom_credit",
         "created_at": datetime.now(timezone.utc).isoformat()
     })
-    
-    # Send cookie file
-    file_content = base64.b64decode(stock_item['file_content'])
     
     # Get terms for AI Credit from settings
     settings = await get_settings()
