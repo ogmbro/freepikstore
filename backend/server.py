@@ -4934,7 +4934,7 @@ Your cookie files are being sent...
             capture_caption = format_capture_message(validation, acc)
             
             # Generate open URL
-            open_url = generate_open_url(cookie_text, validation, acc)
+            open_url = await generate_open_url(cookie_text, validation, acc)
             
             # Create inline keyboard with Open Account button
             open_keyboard = InlineKeyboardMarkup([
