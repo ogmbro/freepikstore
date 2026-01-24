@@ -5230,8 +5230,10 @@ async def collect_private_vip_accounts(query, telegram_id, context):
     """Collect VIP member's daily accounts - ALL VIP members get SAME accounts"""
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     
-    # Verify user is VIP member
-    vip_member = await db.private_base.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    # Verify user is VIP member (handle both int and string telegram_id)
+    vip_member = await db.private_base.find_one({
+        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}]
+    }, {"_id": 0})
     if not vip_member:
         await query.message.reply_text(
             "❌ You're not a VIP member!",
