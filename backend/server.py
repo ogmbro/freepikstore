@@ -3342,12 +3342,23 @@ async def show_download_confirmation(query, telegram_id, data, context):
     
     settings = await get_settings()
     download_price_bdt = settings.get('download_cookies_price', 599)
+    original_price_bdt = download_price_bdt
+    
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        download_price_bdt = download_price_bdt * (1 - discount_percent / 100)
     
     if user['currency'] == 'USD':
         price = download_price_bdt / settings.get('exchange_rate', 120)
+        original_price = original_price_bdt / settings.get('exchange_rate', 120)
         currency_symbol = "$"
     else:
         price = download_price_bdt
+        original_price = original_price_bdt
         currency_symbol = "Tk"
     
     # Check balance
@@ -3379,6 +3390,14 @@ Use 💰 Deposit to add funds.
     terms = settings.get('terms_messages', {}).get('download', 
         "All accounts have 30 days replacement warranty.\nIf your account gets damaged within 30 days after purchase, we will refund your balance.\nDaily download limit: 100 downloads per day.")
     
+    # Build price display with discount
+    if is_reseller and discount_percent > 0:
+        price_text = f"~{currency_symbol} {original_price:.0f}~ → *{currency_symbol} {price:.0f}*"
+        discount_text = f"\n🏷️ *Reseller Discount: {discount_percent:.0f}% OFF*"
+    else:
+        price_text = f"*{currency_symbol} {price:.0f}*"
+        discount_text = ""
+    
     confirmation_text = f"""
 🛒 *Confirm Purchase*
 
@@ -3386,7 +3405,7 @@ Use 💰 Deposit to add funds.
 📧 Account: `{stock_item['email']}`
 📋 Plan: *{stock_item['plan']}*
 📥 Daily Limit: *100 downloads/day*
-💰 Price: *{currency_symbol} {price:.0f}*
+💰 Price: {price_text}{discount_text}
 💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
