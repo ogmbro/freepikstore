@@ -652,6 +652,230 @@ _You can also send multiple files and reply to each with /add_
         )
 
 
+async def mass_add_stock_command(update: Update, context):
+    """Handle /madd command - Admin bulk adds cookie files from ZIP/RAR without checking
+    Only admin can use this command
+    """
+    telegram_id = update.message.from_user.id
+    
+    # Check if admin
+    if str(telegram_id) != ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("❌ Only admin can use this command!")
+        return
+    
+    # Must be a reply to a document
+    if not update.message.reply_to_message or not update.message.reply_to_message.document:
+        await update.message.reply_text(
+            """
+📦 *Mass Add Stock Command*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to use:*
+
+1️⃣ Send a ZIP or RAR file containing cookies
+2️⃣ Reply to that file with /madd
+3️⃣ All cookies will be added WITHOUT checking!
+
+━━━━━━━━━━━━━━━━━━━━
+*Supported formats:* `.zip`, `.rar`
+
+_Use /add for single file with validation_
+""",
+            parse_mode='Markdown'
+        )
+        return
+    
+    replied_msg = update.message.reply_to_message
+    filename = replied_msg.document.file_name or ""
+    
+    # Check if ZIP or RAR
+    if not filename.lower().endswith(('.zip', '.rar')):
+        await update.message.reply_text(
+            "❌ Please reply to a *.zip* or *.rar* file!",
+            parse_mode='Markdown'
+        )
+        return
+    
+    processing_msg = await update.message.reply_text(
+        "🔄 *Downloading archive...*",
+        parse_mode='Markdown'
+    )
+    
+    try:
+        import zipfile
+        import rarfile
+        import tempfile
+        import shutil
+        
+        # Download the file
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        
+        # Create temp directory
+        temp_dir = tempfile.mkdtemp()
+        archive_path = os.path.join(temp_dir, filename)
+        
+        # Save archive
+        with open(archive_path, 'wb') as f:
+            f.write(raw_bytes)
+        
+        await processing_msg.edit_text(
+            "🔄 *Extracting files...*",
+            parse_mode='Markdown'
+        )
+        
+        # Extract files
+        extracted_files = []
+        
+        if filename.lower().endswith('.zip'):
+            with zipfile.ZipFile(archive_path, 'r') as zf:
+                for name in zf.namelist():
+                    if name.endswith('.txt') and not name.startswith('__MACOSX'):
+                        try:
+                            content = zf.read(name)
+                            extracted_files.append({
+                                'filename': os.path.basename(name),
+                                'content': content
+                            })
+                        except Exception as e:
+                            logger.error(f"Error reading {name}: {e}")
+        
+        elif filename.lower().endswith('.rar'):
+            try:
+                with rarfile.RarFile(archive_path, 'r') as rf:
+                    for name in rf.namelist():
+                        if name.endswith('.txt'):
+                            try:
+                                content = rf.read(name)
+                                extracted_files.append({
+                                    'filename': os.path.basename(name),
+                                    'content': content
+                                })
+                            except Exception as e:
+                                logger.error(f"Error reading {name}: {e}")
+            except Exception as e:
+                logger.error(f"RAR error: {e}")
+                await processing_msg.edit_text(
+                    f"❌ *Error reading RAR file:*\n\n{str(e)[:200]}\n\n_Try using ZIP format instead._",
+                    parse_mode='Markdown'
+                )
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                return
+        
+        # Cleanup temp
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        
+        if not extracted_files:
+            await processing_msg.edit_text(
+                "❌ *No .txt files found in archive!*",
+                parse_mode='Markdown'
+            )
+            return
+        
+        await processing_msg.edit_text(
+            f"🔄 *Adding {len(extracted_files)} files to stock...*",
+            parse_mode='Markdown'
+        )
+        
+        # Get default product
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        product_id = product['id'] if product else None
+        
+        # Add all files to stock
+        added_count = 0
+        skipped_count = 0
+        price_auto_count = 0
+        
+        for file_data in extracted_files:
+            try:
+                file_content = file_data['content']
+                file_name = file_data['filename']
+                
+                # Parse filename for details
+                parsed = parse_filename(file_name)
+                email = parsed.get('email', '')
+                credits = parsed.get('credits', 0)
+                plan = parsed.get('plan', 'Premium')
+                
+                # Check for duplicate
+                if email:
+                    existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
+                    if existing:
+                        skipped_count += 1
+                        continue
+                
+                # Auto-set price for 18k-20k credits
+                custom_price = None
+                if 18000 <= credits <= 20000:
+                    custom_price = 150
+                    price_auto_count += 1
+                
+                # Add to stock
+                stock_data = {
+                    "id": generate_id(),
+                    "file_content": base64.b64encode(file_content).decode('utf-8'),
+                    "filename": file_name,
+                    "email": email,
+                    "plan": plan,
+                    "credits": credits,
+                    "product_id": product_id,
+                    "sold": False,
+                    "added_by": "admin_mass_upload",
+                    "added_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                if custom_price:
+                    stock_data["custom_price_bdt"] = custom_price
+                
+                await db.stock.insert_one(stock_data)
+                added_count += 1
+                
+                # Update progress every 20 files
+                if added_count % 20 == 0:
+                    try:
+                        await processing_msg.edit_text(
+                            f"🔄 *Adding files...*\n\n"
+                            f"✅ Added: {added_count}/{len(extracted_files)}",
+                            parse_mode='Markdown'
+                        )
+                    except:
+                        pass
+                
+            except Exception as e:
+                logger.error(f"Error adding file {file_data.get('filename', 'unknown')}: {e}")
+                skipped_count += 1
+        
+        # Get final stock count
+        total_stock = await db.stock.count_documents({"sold": {"$ne": True}})
+        
+        await processing_msg.edit_text(
+            f"""
+✅ *Mass Upload Complete!*
+
+━━━━━━━━━━━━━━━━━━━━
+📁 Files Found: *{len(extracted_files)}*
+✅ Added: *{added_count}*
+⏭️ Skipped (duplicates): *{skipped_count}*
+💰 Auto-priced (৳150): *{price_auto_count}*
+━━━━━━━━━━━━━━━━━━━━
+📦 Total Stock: *{total_stock}*
+━━━━━━━━━━━━━━━━━━━━
+
+_All files added without validation._
+_Use /ck to check individual cookies._
+""",
+            parse_mode='Markdown'
+        )
+        
+    except Exception as e:
+        logger.error(f"Mass add error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error:*\n\n{str(e)[:300]}",
+            parse_mode='Markdown'
+        )
+
+
 async def bonus_command(update: Update, context):
     """Handle /bonus command - Admin gives bonus accounts to all membership users
     Usage: /bonus 2 or /bonus 3 (number of extra accounts)
