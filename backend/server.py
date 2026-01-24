@@ -2534,16 +2534,38 @@ Please deposit more funds to continue.
         )
         return
     
-    # Validate and collect valid items
-    await query.message.reply_text(f"🔄 *Validating {quantity} accounts...*\nThis may take a moment.", parse_mode='Markdown')
+    # Validate and collect valid items with progress updates
+    progress_msg = await query.message.reply_text(
+        f"🔄 *Checking {quantity} accounts...*\n\n"
+        f"✅ Valid: 0\n"
+        f"❌ Invalid: 0\n"
+        f"📊 Progress: 0/{len(available_stock)}",
+        parse_mode='Markdown'
+    )
     
     valid_items = []
     invalid_count = 0
+    checked_count = 0
     
     for item in available_stock:
         if len(valid_items) >= quantity:
             break
-            
+        
+        checked_count += 1
+        
+        # Update progress every 3 checks
+        if checked_count % 3 == 0 or checked_count == 1:
+            try:
+                await progress_msg.edit_text(
+                    f"🔄 *Checking accounts...*\n\n"
+                    f"✅ Valid: {len(valid_items)}\n"
+                    f"❌ Invalid: {invalid_count}\n"
+                    f"📊 Progress: {checked_count}/{min(len(available_stock), quantity + invalid_count + 5)}",
+                    parse_mode='Markdown'
+                )
+            except:
+                pass
+        
         # Validate this cookie
         file_content = base64.b64decode(item['file_content'])
         cookie_text = file_content.decode('utf-8', errors='replace')
@@ -2567,15 +2589,23 @@ Please deposit more funds to continue.
                 }
             )
     
+    # Delete progress message
+    try:
+        await progress_msg.delete()
+    except:
+        pass
+    
     # Check if we found enough valid items
     if len(valid_items) < quantity:
         await query.message.reply_text(
             f"""
 ❌ *Not enough valid stock!*
 
-Requested: {quantity} accounts
-Valid available: {len(valid_items)} accounts
-Invalid removed: {invalid_count} accounts
+━━━━━━━━━━━━━━━━━━━━
+📦 Requested: *{quantity}* accounts
+✅ Valid found: *{len(valid_items)}* accounts
+❌ Invalid removed: *{invalid_count}* accounts
+━━━━━━━━━━━━━━━━━━━━
 
 Please try again with a smaller quantity or wait for new stock.
 """,
