@@ -484,6 +484,7 @@ async def check_cookie_command(update: Update, context):
 async def process_cookie_check(checking_msg, cookie_content: str):
     """Process and validate Freepik cookies"""
     import json
+    import requests
     
     try:
         # Parse cookies from content
@@ -508,9 +509,6 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 parse_mode='MarkdownV2'
             )
             return
-        
-        # Use requests library (sync) as it handles cookies better
-        import requests
         
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
