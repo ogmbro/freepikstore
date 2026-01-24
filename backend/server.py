@@ -6405,6 +6405,37 @@ async def upload_stock(
         "errors": errors if errors else None
     }
 
+
+@api_router.get("/cookie-open/{open_id}")
+async def get_cookie_open_data(open_id: str):
+    """Get cookie data for the open page"""
+    data = await db.cookie_opens.find_one({"id": open_id}, {"_id": 0})
+    
+    if not data:
+        raise HTTPException(status_code=404, detail="Cookie not found or expired")
+    
+    # Check if expired
+    expires_at = data.get('expires_at')
+    if expires_at:
+        try:
+            exp_date = datetime.fromisoformat(expires_at.replace('Z', '+00:00'))
+            if exp_date < datetime.now(timezone.utc):
+                raise HTTPException(status_code=410, detail="Cookie link has expired")
+        except:
+            pass
+    
+    return {
+        "success": True,
+        "data": {
+            "cookie": data.get('cookie', ''),
+            "email": data.get('email', 'N/A'),
+            "plan": data.get('plan', 'Premium'),
+            "credits": data.get('credits', 0),
+            "username": data.get('username', 'N/A')
+        }
+    }
+
+
 @api_router.delete("/admin/stock/{stock_id}")
 async def delete_stock(stock_id: str):
     result = await db.stock.delete_one({"id": stock_id})
