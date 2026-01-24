@@ -5926,24 +5926,46 @@ Click "💰 Deposit" to make payment.
         return
     
     # Check if already collected today
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     last_claim = await db.membership_claims.find_one({
         "user_telegram_id": telegram_id
     }, sort=[("claimed_at", -1)])
+    
+    # Check for active bonus
+    active_bonus = await db.bonuses.find_one({
+        "date": today
+    }, sort=[("created_at", -1)])
+    
+    # Check if already claimed bonus today
+    bonus_claim = await db.bonus_claims.find_one({
+        "user_telegram_id": telegram_id,
+        "date": today
+    })
+    
+    is_bonus_collection = False
+    bonus_amount = 0
     
     if last_claim:
         last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
         time_since_claim = datetime.now(timezone.utc) - last_claim_time
         if time_since_claim.total_seconds() < 24 * 3600:
-            hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
-            mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
-            
-            keyboard = [
-                [InlineKeyboardButton("📥 Collect Today's Accounts", callback_data="membership_collect")],
-                [InlineKeyboardButton("🔙 Back to Menu", callback_data="back_to_menu")]
-            ]
-            
-            await query.message.reply_text(
-                f"""
+            # Already collected today - check if bonus available
+            if active_bonus and not bonus_claim:
+                # Bonus available! Allow collection
+                is_bonus_collection = True
+                bonus_amount = active_bonus.get('amount', 0)
+            else:
+                hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
+                mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
+                
+                # Show different message if bonus already claimed
+                if bonus_claim:
+                    extra_msg = "\n\n✅ _You've already claimed today's bonus!_"
+                else:
+                    extra_msg = ""
+                
+                await query.message.reply_text(
+                    f"""
 ⏰ *Already Collected Today!*
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -5951,13 +5973,13 @@ You've already collected your daily accounts.
 
 🕐 *Next collection in:* {hours_left}h {mins_left}m
 
-Come back later! 😊
+Come back later! 😊{extra_msg}
 ━━━━━━━━━━━━━━━━━━━━
 """,
-                reply_markup=InlineKeyboardMarkup(keyboard),
-                parse_mode='Markdown'
-            )
-            return
+                    reply_markup=get_main_keyboard(),
+                    parse_mode='Markdown'
+                )
+                return
     
     settings = await get_settings()
     daily_limit = settings.get('daily_accounts_limit', 5)
