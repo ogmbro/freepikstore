@@ -705,6 +705,112 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
 
 
+async def validate_cookie_for_purchase(cookie_content: str) -> dict:
+    """
+    Validate a cookie before delivering to user.
+    Returns: {'valid': True/False, 'is_premium': True/False, 'credits': int, 'error': str}
+    """
+    import json
+    import requests
+    import asyncio
+    
+    result = {'valid': False, 'is_premium': False, 'credits': 0, 'error': None}
+    
+    try:
+        # Parse cookies
+        cookies = parse_cookie_content(cookie_content)
+        
+        if not cookies:
+            result['error'] = 'Could not parse cookies'
+            return result
+        
+        # Check for GR_TOKEN
+        cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
+        if 'GR_TOKEN' not in cookie_str:
+            result['error'] = 'Missing GR_TOKEN'
+            return result
+        
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+            'Accept': 'application/json, text/plain, */*',
+            'sec-ch-ua-platform': '"Windows"',
+            'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+            'sec-ch-ua-mobile': '?0',
+            'sec-fetch-site': 'same-origin',
+            'sec-fetch-mode': 'cors',
+            'sec-fetch-dest': 'empty',
+            'referer': 'https://www.freepik.com/user/my-subscriptions',
+            'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
+        }
+        
+        # Check session
+        def check_session():
+            return requests.get(
+                "https://www.freepik.com/api/user/session",
+                cookies=cookies,
+                headers=headers,
+                timeout=15
+            )
+        
+        session_resp = await asyncio.to_thread(check_session)
+        
+        if session_resp.status_code in [401, 500, 204]:
+            result['error'] = f'Cookie expired (status {session_resp.status_code})'
+            return result
+        
+        if session_resp.status_code != 200:
+            result['error'] = f'API error (status {session_resp.status_code})'
+            return result
+        
+        response_text = session_resp.text.strip()
+        if not response_text:
+            result['error'] = 'Empty API response - cookie invalid'
+            return result
+        
+        try:
+            session_data = session_resp.json()
+        except:
+            result['error'] = 'Invalid API response'
+            return result
+        
+        # Extract data
+        data = session_data.get('data', session_data)
+        is_premium = data.get('premium', False)
+        wallet_id = data.get('wallet_id', '')
+        
+        result['is_premium'] = is_premium
+        
+        if not is_premium:
+            result['error'] = 'Account is not premium'
+            return result
+        
+        # Get credits if wallet_id exists
+        if wallet_id:
+            try:
+                def get_wallet():
+                    return requests.get(
+                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                        cookies=cookies,
+                        headers=headers,
+                        timeout=15
+                    )
+                
+                wallet_resp = await asyncio.to_thread(get_wallet)
+                if wallet_resp.status_code == 200:
+                    wallet_data = wallet_resp.json()
+                    result['credits'] = wallet_data.get('totalCreditsAvailable', 0)
+            except:
+                pass
+        
+        result['valid'] = True
+        return result
+        
+    except Exception as e:
+        logger.error(f"Cookie validation error: {e}")
+        result['error'] = str(e)[:50]
+        return result
+
+
 async def send_cookie_check_result(checking_msg, result: dict):
     """Format and send the cookie check result"""
     country_flag = get_country_flag(result.get('country', ''))
