@@ -548,7 +548,27 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             )
             return
         
-        session_data = session_resp.json()
+        # Check if response has content before parsing JSON
+        response_text = session_resp.text.strip()
+        logger.info(f"Session API response text (first 200 chars): {response_text[:200]}")
+        
+        if not response_text:
+            await checking_msg.edit_text(
+                "❌ *Cookie Invalid\\!*\n\nThe cookie appears to be expired or invalid\\.\nFreepik returned an empty response\\.",
+                parse_mode='MarkdownV2'
+            )
+            return
+        
+        try:
+            session_data = session_resp.json()
+        except Exception as json_err:
+            logger.error(f"Failed to parse session JSON: {json_err}, response: {response_text[:300]}")
+            await checking_msg.edit_text(
+                "❌ *Cookie Invalid\\!*\n\nThe cookie is expired or invalid\\.\nCould not authenticate with Freepik\\.",
+                parse_mode='MarkdownV2'
+            )
+            return
+        
         logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
         
         # Extract from nested 'data' structure if present
