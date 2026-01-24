@@ -1,91 +1,82 @@
 <analysis>**original_problem_statement:**
-The user wants to create a Telegram e-commerce bot for selling premium AI tool accounts (e.g., Freepik, ChatGPT) via cookie files.
+The user wants to create a Telegram e-commerce bot for selling premium AI tool accounts (specifically Freepik) via cookie files.
 
 **PRODUCT REQUIREMENTS:**
 
--   **Admin Panel (Web UI):** Full control over the bot, including user management, mass cookie upload, dynamic pricing for all products (including individual items), manual deposit gateway management, and a support system.
--   **Telegram Bot (User-facing):**
-    -   **Product Sales:** Sell Custom AI Credit accounts and Download Cookies (fixed-price items). Each cookie file is sold to only one person.
-    -   **Reseller System:** A restricted panel for approved resellers to buy accounts. Includes a reseller application system.
-    -   **Membership System:** A subscription feature (7/30 days) where members can claim a set number of accounts daily. Includes a base system to group members and a separate Cloud Upload stock for membership accounts. Admins can grant custom duo plans (pay-later).
-    -   **Core Features:** Multi-currency support (BDT/USD), a professional manual deposit flow with agent redirection, user profile, and configurable T&Cs shown before every purchase.
-    -   **In-Bot Admin Panel:** A comprehensive  command accessible only to a specific admin ID, allowing management of users, memberships, stock prices, broadcasts, and settings directly from Telegram.
--   **UI/UX:** A beautiful and professional interface with keyboard buttons, styled inline buttons, pagination, and consistent use of emojis.
+*   **Admin Panel (Web UI):** Full control over the bot, including user management, mass cookie upload, dynamic pricing for all products (including individual items), manual deposit gateway management, and a support system.
+*   **Telegram Bot (User-facing):**
+    *   **Product Sales:** Sell Custom AI Credit accounts and Download Cookies (fixed-price items). Each cookie file is sold to only one person.
+    *   **Reseller System:** A restricted panel for approved resellers to buy accounts. Includes a reseller application system.
+    *   **Membership System:** A subscription feature (7/30 days) where members can claim a set number of accounts daily. Includes a base system to group members sequentially and a separate stock for membership accounts. Admins can grant custom duo (pay-later) plans.
+    *   **Core Features:** Multi-currency support (BDT/USD), a professional manual deposit flow, an automated crypto deposit flow (CryptoPay), user profile, and configurable T&Cs.
+    *   **In-Bot Admin Panel:** A comprehensive  command accessible only to a specific admin ID, allowing management of users, memberships, stock prices, broadcasts, and settings directly from Telegram.
+    *   **Cookie Checker:** A  command for users to validate their purchased cookie files and check remaining credits.
+*   **UI/UX:** A beautiful and professional interface with keyboard buttons, styled inline buttons, pagination, and consistent use of emojis.
 
 **User's preferred language**: English
 
 **what currently exists?**
 A full-stack application with a FastAPI backend and a React admin panel. The backend runs a  instance and uses MongoDB for data.
 
--   **Admin Panel (Web):** Fully functional pages for Dashboard, Users (reseller status), Stock (with individual price editing and bulk ZIP upload), Settings (pricing, currency, payment methods, support channels, deposit agent), and a new Cloud Upload page for managing membership stock.
--   **Telegram Bot:** The bot is highly functional with a main menu, product browsing (Buy AI Credit, Download Cookies), a Reseller Panel, a sophisticated Deposit flow (manual, screenshot proof, agent redirect), and a complete Membership system. A powerful, private  command provides in-bot control over most features. A purchase confirmation step with T&Cs is implemented for all buying actions.
+*   **Admin Panel (Web):** Fully functional pages for Dashboard, Users, Stock (with individual price editing and bulk ZIP upload), Settings (pricing, currency, payment methods, API tokens), and Base Management.
+*   **Telegram Bot:** The bot is highly functional with a main menu, product browsing, a complete Reseller Panel (with application flow), a dual Deposit flow (manual proof or automatic via CryptoPay), and a complete Membership system with sequential base assignment. A powerful, private  command provides in-bot control over most features. A  command to check cookie validity has been implemented but is currently broken.
 
 **Last working item**:
--   Last item agent was working: Implementing a Reseller Application system. The agent was modifying the  function in  to present an application flow to users who are not yet approved resellers.
--   Status: IN PROGRESS
--   Agent Testing Done: N
--   Which testing method agent to use? backend testing agent
--   User Testing Done: N
+*   Last item agent was working: The user provided a new, working Python script for checking Freepik cookies and asked the agent to integrate it. The agent's previous attempts to build a  command resulted in a buggy feature that failed with parsing and encoding errors. The current task is to replace the faulty implementation with the user-provided script.
+*   Status: IN PROGRESS
+*   Agent Testing Done: N
+*   Which testing method agent to use? backend testing agent
+*   User Testing Done: N
 
 **All Pending/In progress Issue list**:
--   Issue 1: The Reseller Application feature is incomplete. (P0)
+*   Issue 1: The  cookie checker command is broken. (P0)
 
 Issues Detail:
--   **Issue 1: Reseller Application feature is incomplete**
-    -   **Attempted fixes:** The agent started modifying the  function in  to handle non-resellers but has not finished the implementation.
-    -   **Next debug checklist:**
-        1.  Review the changes in  in  (around line 1246).
-        2.  Create the new functions required for the application flow:
-            -   A function to display the application message and ask for the user's platform link.
-            -   A handler for the user's text reply (the link).
-            -   A function to send the application request (with Approve/Reject buttons) to the admin's Telegram ID ().
-            -   Callback query handlers for the admin's Approve/Reject actions.
-        3.  Ensure the  function correctly routes non-reseller text input when they are in the application process.
-    -   **Why fix this issue and what will be achieved with the fix?** This will complete a core user request, allowing for a streamlined process for users to apply to become resellers.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on other issue:** None
+*   **Issue 1: The  cookie checker command is broken.**
+    *   **Attempted fixes:** The agent built a cookie parser from scratch. It failed to handle different cookie formats (JSON, Netscape) and character encodings, leading to errors reported by the user.
+    *   **Next debug checklist:**
+        1.  **Discard the current  function** in .
+        2.  Analyze the user-provided script located at .
+        3.  Extract the core HTTP request and response parsing logic from the script. Note that the script uses a specific syntax (like OpenBullet) and is not a direct Python script. The logic needs to be translated into a standard Python function using the  library.
+        4.  Implement the new logic inside the  function.
+        5.  Ensure the function correctly handles file downloads from Telegram, decodes file content, and parses the cookie data before making requests to Freepik's API endpoints (, ).
+        6.  Test the new implementation with valid, invalid, and different formatted cookie files to ensure it's robust.
+    *   **Why fix this issue and what will be achieved with the fix?** This is a key post-purchase feature for users to verify the product they received. Fixing it will complete a core user request and improve trust.
+    *   **Status:** IN PROGRESS
+    *   **Is recurring issue?** Y
+    *   **Should Test frontend/backend/both after fix?** backend
+    *   **Blocked on other issue:** None
 
 **In progress Task List**:
--   **Task 1: Complete Reseller Application System (P0)**
-    -   **Where to resume:** Continue editing . The agent has just modified . The next steps are to create the handler functions for the application process, admin notification, and approval/rejection logic.
-    -   **What will be achieved with this?** A complete, self-service application flow for new resellers.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on something:** None
+*   **Task 1: Integrate the user-provided Freepik cookie checker script. (P0)**
+    *   **Where to resume:** . The target function to overhaul is  (around line 398). The reference logic is in the user-provided file .
+    *   **What will be achieved with this?** A fully functional and reliable  command that accurately checks cookie validity, premium status, and available credits.
+    *   **Status:** IN PROGRESS
+    *   **Should Test frontend/backend/both after fix?** backend
+    *   **Blocked on something:** None
 
 **Upcoming and Future Tasks**
--   **Future Tasks:**
-    -   **Task 1 (P2): Refactor :** The backend monolith  is now over 4500 lines. It urgently needs to be broken down into smaller, manageable modules (e.g., , , ) to improve maintainability and reduce the risk of errors.
-    -   **Task 2 (P2): Enhance UI with Emojis:** Continue adding matching emojis across all bot messages for a more polished and professional user experience.
-    -   **Task 3 (P2): Membership Expiry Notifications:** Implement a scheduled task or logic to notify users before their membership expires.
-    -   **Task 4 (P2): Price History Tracking:** Add a feature to the admin panel to view the price change history for stock items.
+*   **Upcoming Tasks:**
+    *   **Task 1 (P1): Sales Analytics Dashboard:** Implement a dashboard in the web admin panel to track sales, revenue, and top products.
+    *   **Task 2 (P1): Promo Codes & Discounts:** Create a system for generating and managing discount codes.
+*   **Future Tasks:**
+    *   **Task 3 (P2): Refactor :** The backend monolith  is over 5,700 lines long and urgently needs to be broken down into smaller, manageable modules (e.g., , , ) to improve maintainability.
+    *   **Task 4 (P2): User Purchase History:** Allow users to view their past purchases directly within the bot.
+    *   **Task 5 (P2): Referral System:** Implement a system where users earn a balance for referring new customers.
 
 **Completed work in this session**
--   **Bug Fixes & Refinements:**
-    -   Fixed broken buttons in the Reseller Panel.
-    -   Corrected a misunderstanding of the 100 download limit feature, reverting to a sell once model and updating UI text.
-    -   Fixed a bug where the deposit flow would block other menu buttons.
-    -   Updated various bot messages and text formats based on user feedback (e.g., 5-15 accounts daily).
--   **Feature Implementation:**
-    -   **Purchase Confirmation:** Added a mandatory confirmation step with dynamic Terms & Conditions before every purchase (AI Credits, Download Cookies, Reseller).
-    -   **Stock Management:**
-        -   Implemented individual stock price editing via the web admin panel.
-        -   The bot now uses these custom prices if set.
-        -   Added single and bulk (ZIP) file upload to the admin panel.
-    -   **Deposit Flow:**
-        -   Completely redesigned the user deposit flow to be more professional.
-        -   Added support for submitting a screenshot as proof.
-        -   Implemented Deposit via Agent option, redirecting users to a configurable agent username.
-    -   **Membership System:**
-        -   Implemented a full-featured membership system with 7/30 day plans.
-        -   Created a Cloud Upload section in the admin panel for managing membership account stock.
-        -   Implemented a base system to group members and distribute accounts automatically.
-        -   Updated the purchase flow to handle insufficient balance with options to deposit.
-    -   **In-Bot Admin Panel ():**
-        -   Created a comprehensive admin panel accessible only via the  command by the admin user ().
-        -   Features include: User management (set/remove balance), Membership management (give custom/duo plans, list members), Stock management (set price via inline buttons), broadcasting, and settings management for support/payment methods.
+*   **Reseller Application System:** A complete application flow was implemented and tested, allowing users to apply and admins to approve/reject with a reason via Telegram.
+*   **CryptoPay Integration:** Integrated CryptoPay for automatic deposits, including invoice creation and payment status checks. Fixed several bugs to make the flow robust.
+*   **Web & Bot Admin Panel Enhancements:**
+    *   Added a Base Management feature to both the web panel and the in-bot  menu for moving and removing members from bases.
+    *   Added a Bot Config tab to the web panel to manage Telegram and CryptoPay API tokens, along with a bot restart button.
+*   **Membership System Improvements:**
+    *   Cleared all old membership data and added logic to prevent users from having more than one active membership at a time.
+    *   Changed base assignment to be sequential (filling one base before starting the next).
+    *   Modified the Collect Accounts flow to always show the button and provide clear feedback messages instead of just a popup.
+*   **Purchase Notifications:** Implemented a system to notify the admin of every purchase made through the bot.
+*   **Bug Fixes:** Resolved a critical Markdown parsing error caused by usernames with underscores that was making main menu buttons unresponsive.
+*   **Welcome Message Customization:** Made the welcome message editable from the web admin panel and fixed the  command to show it to all users.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -97,81 +88,77 @@ None.
 
 
 **Key Technical Concepts**
--   **Backend:** FastAPI, , Motor (async MongoDB driver).
--   **Frontend:** React, TailwindCSS, Shadcn/UI, .
--   **Database:** MongoDB.
--   **Architecture:** Monolithic backend () with a separate React frontend. State is managed in the bot via  and persisted in MongoDB.
+*   **Backend:** FastAPI, , Motor (async MongoDB), .
+*   **Frontend:** React, TailwindCSS, Shadcn/UI, .
+*   **Database:** MongoDB.
+*   **Architecture:** Monolithic backend () with a separate React frontend.
 
 **key DB schema**
--   **users:** 
--   **stock:**  (removed )
--   **cloud_stock:** 
--   **memberships:** 
--   **bases:** 
--   **settings:** 
--   **deposits:** 
+*   **users:** 
+*   **stock:** 
+*   **memberships:** 
+*   **bases:** 
+*   **settings:** 
+*   **cryptopay_invoices:** 
+*   **base_distributions:** 
 
 **changes in tech stack**
-None.
+*   Added  for CryptoPay integration.
 
 **All files of reference**
--   : **CRITICAL FILE.** Contains the entire backend and bot logic. It has become extremely large and complex.
--   : Admin page for viewing and managing product stock, including custom price editing.
--   : Admin page for managing all bot settings, including prices, messages, and the new deposit agent.
--   : New admin page for managing the membership account stock.
--   : Defines client-side routing.
--   : Defines the admin panel sidebar navigation.
+*   : **CRITICAL FILE.** Contains the entire backend and bot logic. It is extremely large and complex.
+*   : **NEW/CRITICAL.** User-provided script containing the correct logic for the Freepik cookie checker. This must be used to fix the  command.
+*   : New page for web-based management of membership bases.
+*   : Modified to add API token management and a restart button.
 
 **Areas that need refactoring**:
--    is critically overdue for refactoring. Its size (4500+ lines) makes it extremely difficult to maintain and debug. It should be broken down into a proper project structure with separate directories for API routes, bot handlers, database models, and helper functions.
+*    is critically overdue for refactoring. Its size (5700+ lines) makes it extremely difficult to maintain and debug. This is a high-priority future task.
 
 **key api endpoints**
--   : **New endpoint** to update the custom price of a stock item.
--   : **New endpoint** to get membership stock stats.
--   : **New endpoint** to upload membership cookies.
--   : Admin authentication.
--   : Manage all global settings.
--   : Manage users.
--   : Fetch stock information.
+*   : Restarts the Telegram bot process to apply token changes.
+*   : Retrieves all membership bases and their members.
+*   : Moves or removes a member from a base.
+*   : Updated to handle  and .
 
 **Critical Info for New Agent**
--   The entire backend is in . Be extremely careful when editing this file. A small mistake can break the entire application.
--   The  command in the bot is the new primary way to manage day-to-day operations. It is restricted to the user ID .
--   The membership system is complex, involving , , and  collections. Account distribution is handled in .
--   The Duo membership plan is a pay-later system where a user is granted access but must pay by a  or their membership will be put .
--   User state (like which admin action is pending) is stored in . This is used for multi-step operations in the bot.
+*   Your immediate and highest priority is to **fix the  cookie checker command**. Do not use the existing  function in ; it is fundamentally flawed. You must use the user-provided script at  as a reference to build a new, working implementation. The script's syntax is not standard Python; you need to translate its HTTP request logic.
+*   The  file is a massive monolith. Be extremely careful when making changes, as it has no separation of concerns.
+*   API tokens (Telegram, CryptoPay) and the Admin ID are stored as environment variables and can be updated from the web admin panel. The bot must be restarted via the UI button to apply a new Telegram token.
 
 **documents and test reports created in this job**
--    (updated multiple times)
+*   
+*    (updated)
+*    (user-provided artifact)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Requested a Reseller Application system. **Status:** In Progress.
-2.  **User:** Requested text changes for daily account descriptions. **Status:** Completed.
-3.  **User:** Clarified the purchase flow for members with insufficient balance. **Status:** Completed.
-4.  **User:** Corrected the agent's text for Daily Accounts: 5 to 5-15. **Status:** Completed.
-5.  **User:** Requested management of support/payment info from the in-bot admin panel and a duo (pay-later) membership feature. **Status:** Completed.
-6.  **User:** Requested an update to the in-bot stock management to use inline buttons for setting prices. **Status:** Completed.
-7.  **User:** Requested a comprehensive  command in the bot for management. **Status:** Completed.
-8.  **User:** Requested a membership system. **Status:** Completed.
-9.  **User:** Requested a Deposit via Agent option. **Status:** Completed.
-10. **User:** Reported a bug where the deposit flow interfered with menu buttons. **Status:** Completed.
+1.  **User:** Provided a working Freepik checker script and asked for it to be integrated to fix the broken  command. **Status: In Progress.**
+2.  **User:** Reported  command is still broken with Invalid cookie format and encoding errors. **Status: Acknowledged; a new script was provided by the user as the definitive fix.**
+3.  **User:** Requested a  command to check cookie validity. **Status: Implemented but is broken.**
+4.  **User:** Requested to clear all membership data and prevent duplicate active memberships. **Status: Completed.**
+5.  **User:** Requested that bases be filled sequentially (line-by-line), not randomly. **Status: Completed.**
+6.  **User:** Asked if previous memberships were removed. **Status: Responded.**
+7.  **User:** Requested base management from the web admin panel, purchase notifications, and clarification on reseller stock uniqueness. **Status: Completed.**
+8.  **User:** Confirmed they want to keep the base distribution system with mixed credit accounts. **Status: Completed.**
+9.  **User:** Asked to run a deployment health check. **Status: Completed.**
+10. **User:** Requested to update the bot token from the web admin panel and set an attractive welcome message. **Status: Completed.**
 
 **Project Health Check:**
--   **Broken:** None.
--   **In Progress:** The Reseller Application feature is partially implemented.
+*   **Broken:** The  cookie checker feature is non-functional.
+*   **Mocked:** None.
 
 **3rd Party Integrations**
--   **Telegram Bot API:** via  library.
+*   **Telegram Bot API:** via  library.
+*   **CryptoPay API:** via  for automated crypto deposits. The API token is stored in the  file.
 
 **Testing status**
--   **Testing agent used after significant changes:** NO
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None
--   **Known regressions:** None.
+*   **Testing agent used after significant changes:** YES
+*   **Troubleshoot agent used after agent stuck in loop:** NO
+*   **Test files created:** None
+*   **Known regressions:** The  command was implemented in this session but does not work correctly.
 
 **Credentials to test flow:**
--   **Admin Panel Login:** The username is , and the password is  (defined in ).
--   **Telegram Bot Admin:** The  command is restricted to the user with Telegram ID .
+*   **Admin Panel Login:** The username is , and the password is .
+*   **Telegram Bot Admin:** The  command is restricted to the user with Telegram ID .
 
 **What agent forgot to execute**
--   The agent has been highly responsive and has implemented all recent user requests. The main pending work is the completion of the Reseller Application feature, which is currently in progress. The original long-term task of refactoring  remains outstanding.</analysis>
+*   The agent successfully implemented most features but failed to deliver a working  command. The initial implementation was buggy, and instead of fixing it incrementally, the focus should now shift to replacing it entirely with the logic from the user's provided  script.</analysis>
