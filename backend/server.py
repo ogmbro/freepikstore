@@ -2816,16 +2816,26 @@ Support: @OGM010
     
     await query.message.reply_text(summary_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
-    # Send files
+    # Send files with full capture details
     import io
     for item in purchased_items:
         file_content = base64.b64decode(item['file_content'])
+        cookie_text = file_content.decode('utf-8', errors='replace')
+        
+        # Get fresh validation with full capture for each item
+        item_validation = await validate_cookie_for_purchase(cookie_text)
+        
         file_buffer = io.BytesIO(file_content)
         file_buffer.name = item['filename']
+        
+        # Use full capture message
+        capture_caption = format_capture_message(item_validation, item)
+        
         await context.bot.send_document(
             chat_id=query.message.chat_id,
             document=file_buffer,
-            caption=f"🍪 Account File\n📧 {item['email']}"
+            caption=capture_caption,
+            parse_mode='Markdown'
         )
     
     # Notify admin about purchase
