@@ -5488,10 +5488,12 @@ async def show_private_base_menu(query, context):
     # Get private base members
     private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
     
-    # Get today's distribution
-    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
-    distribution = await db.private_distributions.find_one({"date": today}, {"_id": 0})
-    accounts_today = distribution.get('accounts_count', 0) if distribution else 0
+    # Get settings for VIP daily limit
+    settings = await get_settings()
+    vip_daily_limit = settings.get('vip_daily_limit', 5)
+    
+    # Get available cloud stock count
+    available_stock = await db.cloud_stock.count_documents({"distributed": {"$ne": True}})
     
     text = f"""
 👑 *PRIVATE VIP BASE*
@@ -5499,7 +5501,8 @@ async def show_private_base_menu(query, context):
 ━━━━━━━━━━━━━━━━━━━━
 📊 *Stats:*
 • Members: *{len(private_members)}*
-• Today's Distribution: *{accounts_today}* accounts/member
+• Daily Limit: *{vip_daily_limit}* accounts/member
+• Available Stock: *{available_stock}*
 ━━━━━━━━━━━━━━━━━━━━
 
 """
@@ -5517,7 +5520,7 @@ async def show_private_base_menu(query, context):
     
     keyboard = [
         [InlineKeyboardButton("➕ Add Member", callback_data="admin_add_private_member")],
-        [InlineKeyboardButton("📦 Distribute Accounts", callback_data="admin_distribute_private")],
+        [InlineKeyboardButton(f"📦 Set Daily Limit ({vip_daily_limit})", callback_data="admin_set_vip_limit")],
         [InlineKeyboardButton("👥 View All Members", callback_data="admin_list_private_members")],
         [InlineKeyboardButton("🔙 Back", callback_data="admin_membership")]
     ]
