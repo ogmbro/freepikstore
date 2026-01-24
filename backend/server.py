@@ -485,6 +485,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
     """Process and validate Freepik cookies"""
     import json
     import requests
+    import asyncio
     
     try:
         # Parse cookies from content
@@ -523,13 +524,17 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
-        # Step 1: Check session (using requests library like the working script)
-        session_resp = requests.get(
-            "https://www.freepik.com/api/user/session",
-            cookies=cookies,
-            headers=headers,
-            timeout=15
-        )
+        # Helper function to make blocking requests in thread pool
+        def check_freepik_session():
+            return requests.get(
+                "https://www.freepik.com/api/user/session",
+                cookies=cookies,
+                headers=headers,
+                timeout=15
+            )
+        
+        # Step 1: Check session (run in thread to not block event loop)
+        session_resp = await asyncio.to_thread(check_freepik_session)
         
         logger.info(f"Session API status: {session_resp.status_code}")
         
