@@ -3179,6 +3179,14 @@ async def show_download_cookies_menu(update, telegram_id, context, page=0):
     settings = await get_settings()
     download_price_bdt = settings.get('download_cookies_price', 599)
     
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        download_price_bdt = download_price_bdt * (1 - discount_percent / 100)
+    
     # Convert price if user uses USD
     if user['currency'] == 'USD':
         download_price = download_price_bdt / settings.get('exchange_rate', 120)
@@ -3204,6 +3212,8 @@ async def show_download_cookies_menu(update, telegram_id, context, page=0):
     # Store in context
     context.user_data['download_stock'] = stock_items
     context.user_data['download_price'] = download_price
+    context.user_data['is_reseller'] = is_reseller
+    context.user_data['discount_percent'] = discount_percent
     
     await render_download_page(update.message, user, stock_items, download_price, page, context)
 
@@ -3215,6 +3225,14 @@ async def show_download_cookies_page(query, telegram_id, page, context):
     
     settings = await get_settings()
     download_price_bdt = settings.get('download_cookies_price', 599)
+    
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        download_price_bdt = download_price_bdt * (1 - discount_percent / 100)
     
     if user['currency'] == 'USD':
         download_price = download_price_bdt / settings.get('exchange_rate', 120)
@@ -3229,6 +3247,9 @@ async def show_download_cookies_page(query, telegram_id, page, context):
         }, {"_id": 0}).to_list(1000)
         random.shuffle(stock_items)
         context.user_data['download_stock'] = stock_items
+    
+    context.user_data['is_reseller'] = is_reseller
+    context.user_data['discount_percent'] = discount_percent
     
     await render_download_page(query.message, user, stock_items, download_price, page, context, edit=True)
 
@@ -3247,11 +3268,18 @@ async def render_download_page(message, user, stock_items, download_price, page,
     else:
         currency_symbol = "Tk"
     
+    # Check for reseller discount text
+    is_reseller = context.user_data.get('is_reseller', user.get('is_reseller', False))
+    discount_percent = context.user_data.get('discount_percent', 0)
+    discount_text = ""
+    if is_reseller and discount_percent > 0:
+        discount_text = f"\n🏷️ *Reseller Discount: {discount_percent:.0f}% OFF*"
+    
     text = f"""
 📥 *Download Cookies*
 
 💰 Balance: *{user['balance']:.2f} {user['currency']}*
-📦 Total: *{total_items}* cookies
+📦 Total: *{total_items}* cookies{discount_text}
 
 Select a cookie (100 downloads each):
 """
