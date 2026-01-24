@@ -660,7 +660,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                     next_date = datetime.strptime(result['next_billing'], '%Y-%m-%d')
                     result['expired'] = next_date < datetime.now()
                 except:
-                pass
+                    pass
         
         # Format and send the result
         await send_cookie_check_result(checking_msg, result)
