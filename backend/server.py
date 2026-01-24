@@ -5093,51 +5093,53 @@ async def show_private_vip_menu(update, telegram_id, context):
 
 
 async def process_vip_purchase(query, telegram_id, context):
-    """Process VIP membership purchase"""
-    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-    if not user:
-        await query.message.reply_text("❌ Please /start first!", reply_markup=get_main_keyboard())
-        return
-    
+    """Show contact admin message for VIP purchase"""
     settings = await get_settings()
     vip_price_bdt = settings.get('vip_membership_price', 10000)
     
-    # Convert price based on currency
-    if user['currency'] == 'USD':
-        rate = settings.get('exchange_rate', 120)
-        price = vip_price_bdt / rate
-        currency_symbol = "$"
-    else:
-        price = vip_price_bdt
-        currency_symbol = "৳"
-    
-    # Check balance
-    if user['balance'] < price:
-        await query.message.reply_text(
-            f"""
-❌ *Insufficient Balance*
-
-━━━━━━━━━━━━━━━━━━━━
-💰 VIP Price: *{currency_symbol} {price:,.0f}*
-💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
-💸 Need: *{currency_symbol} {price - user['balance']:,.0f}* more
-
-━━━━━━━━━━━━━━━━━━━━
-Use 💰 Deposit to add funds.
-""",
-            reply_markup=get_main_keyboard(),
-            parse_mode='Markdown'
-        )
-        return
-    
     # Check if already VIP
-    existing_vip = await db.private_base.find_one({"telegram_id": telegram_id})
+    existing_vip = await db.private_base.find_one({
+        "$or": [{"telegram_id": telegram_id}, {"telegram_id": str(telegram_id)}]
+    })
     if existing_vip:
         await query.message.reply_text(
-            "👑 You're already a VIP member!",
+            "👑 You're already a Private VIP Base member!",
             reply_markup=get_main_keyboard()
         )
         return
+    
+    text = f"""
+👑 *PRIVATE VIP BASE*
+
+━━━━━━━━━━━━━━━━━━━━
+✨ *Exclusive Membership*
+━━━━━━━━━━━━━━━━━━━━
+
+🌟 Super High Quality Private Accounts
+📦 Daily premium accounts
+🔒 Exclusive VIP-only stock
+💎 Priority support
+
+━━━━━━━━━━━━━━━━━━━━
+💰 *Price:* ৳ *{vip_price_bdt:,}* BDT
+━━━━━━━━━━━━━━━━━━━━
+
+📞 *To Purchase VIP Membership:*
+
+Contact Admin: @OGM010
+
+━━━━━━━━━━━━━━━━━━━━
+_Send your Telegram ID to admin_
+_Your ID:_ `{telegram_id}`
+━━━━━━━━━━━━━━━━━━━━
+"""
+    
+    keyboard = [
+        [InlineKeyboardButton("📞 Contact Admin", url="https://t.me/OGM010")],
+        [InlineKeyboardButton("🔙 Back", callback_data="back_to_menu")]
+    ]
+    
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
     
     # Deduct balance
     await db.users.update_one(
