@@ -5938,7 +5938,7 @@ async def validate_cookies_batch(cookie_items: list) -> list:
 async def upload_stock(
     files: List[UploadFile] = File(...),
     product_id: str = Form(default="freepik"),
-    validate: bool = Form(default=True)
+    check_validity: bool = Form(default=True)
 ):
     import zipfile
     import io
@@ -5997,7 +5997,7 @@ async def upload_stock(
             })
     
     # Validate all cookies in parallel if validation is enabled
-    if validate and files_to_process:
+    if check_validity and files_to_process:
         logger.info(f"Validating {len(files_to_process)} cookies in parallel...")
         
         validation_results = await validate_cookies_batch(files_to_process)
