@@ -1149,6 +1149,93 @@ _Use /ck to check individual cookies._
         )
 
 
+async def clear_stock_command(update: Update, context):
+    """Handle /clears command - Admin clears all unsold stock
+    Usage: /clears or /clears all (to include sold items)
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    try:
+        args = context.args
+        clear_all = len(args) > 0 and args[0].lower() == 'all'
+        
+        # Check if confirmation is pending
+        if context.user_data.get('clear_stock_pending'):
+            # This is the confirmation
+            if context.user_data.get('clear_all_mode'):
+                # Delete ALL stock (including sold)
+                result = await db.stock.delete_many({})
+                context.user_data['clear_stock_pending'] = False
+                context.user_data['clear_all_mode'] = False
+                await update.message.reply_text(
+                    f"🗑️ *All Stock Cleared!*\n\n"
+                    f"Deleted: *{result.deleted_count}* items (including sold)",
+                    parse_mode='Markdown'
+                )
+            else:
+                # Delete only unsold stock
+                result = await db.stock.delete_many({"sold": False})
+                context.user_data['clear_stock_pending'] = False
+                await update.message.reply_text(
+                    f"🗑️ *Unsold Stock Cleared!*\n\n"
+                    f"Deleted: *{result.deleted_count}* unsold items",
+                    parse_mode='Markdown'
+                )
+            return
+        
+        # Get counts for confirmation message
+        total_count = await db.stock.count_documents({})
+        unsold_count = await db.stock.count_documents({"sold": False})
+        sold_count = total_count - unsold_count
+        
+        if clear_all:
+            # Confirm clearing ALL stock
+            context.user_data['clear_stock_pending'] = True
+            context.user_data['clear_all_mode'] = True
+            await update.message.reply_text(
+                f"⚠️ *Confirm Clear ALL Stock*\n\n"
+                f"📦 Total items: *{total_count}*\n"
+                f"• Unsold: {unsold_count}\n"
+                f"• Sold: {sold_count}\n\n"
+                f"_This will delete ALL items including sold records!_\n\n"
+                f"Type `/clears` again to confirm.",
+                parse_mode='Markdown'
+            )
+        else:
+            # Confirm clearing only unsold stock
+            if unsold_count == 0:
+                await update.message.reply_text(
+                    "ℹ️ No unsold stock to clear.",
+                    parse_mode='Markdown'
+                )
+                return
+            
+            context.user_data['clear_stock_pending'] = True
+            context.user_data['clear_all_mode'] = False
+            await update.message.reply_text(
+                f"⚠️ *Confirm Clear Unsold Stock*\n\n"
+                f"📦 Unsold items: *{unsold_count}*\n"
+                f"🔒 Sold items (kept): *{sold_count}*\n\n"
+                f"_This will only delete unsold items._\n"
+                f"_Use `/clears all` to delete everything._\n\n"
+                f"Type `/clears` again to confirm.",
+                parse_mode='Markdown'
+            )
+        
+    except Exception as e:
+        logger.error(f"Clear stock error: {e}")
+        await update.message.reply_text(
+            f"❌ *Error:* {str(e)[:200]}",
+            parse_mode='Markdown'
+        )
+
+
 async def bonus_command(update: Update, context):
     """Handle /bonus command - Admin gives bonus accounts to all membership users
     Usage: /bonus 2 or /bonus 3 (number of extra accounts)
