@@ -628,6 +628,155 @@ _You can also send multiple files and reply to each with /add_
         )
 
 
+async def bonus_command(update: Update, context):
+    """Handle /bonus command - Admin gives bonus accounts to all membership users
+    Usage: /bonus 2 or /bonus 3 (number of extra accounts)
+    Only admin can use this command
+    """
+    telegram_id = update.message.from_user.id
+    
+    # Check if admin
+    if str(telegram_id) != ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("❌ Only admin can use this command!")
+        return
+    
+    # Get bonus amount from command
+    if not context.args or len(context.args) < 1:
+        await update.message.reply_text(
+            """
+🎁 *Bonus Command*
+
+━━━━━━━━━━━━━━━━━━━━
+*Usage:* `/bonus <number>`
+
+*Examples:*
+• `/bonus 2` - Give 2 extra accounts
+• `/bonus 3` - Give 3 extra accounts
+• `/bonus 5` - Give 5 extra accounts
+
+━━━━━━━━━━━━━━━━━━━━
+_This will notify all membership users that they can collect bonus accounts today!_
+""",
+            parse_mode='Markdown'
+        )
+        return
+    
+    try:
+        bonus_amount = int(context.args[0])
+        if bonus_amount <= 0 or bonus_amount > 20:
+            await update.message.reply_text("❌ Bonus amount must be between 1-20")
+            return
+    except ValueError:
+        await update.message.reply_text("❌ Invalid number. Use: /bonus 3")
+        return
+    
+    # Get current date for bonus tracking
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    
+    # Save bonus to database
+    await db.bonuses.insert_one({
+        "id": generate_id(),
+        "date": today,
+        "amount": bonus_amount,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_by": telegram_id
+    })
+    
+    # Get all active membership users
+    active_memberships = await db.memberships.find({
+        "is_active": True,
+        "end_date": {"$gte": today}
+    }, {"_id": 0}).to_list(1000)
+    
+    # Also get VIP members
+    vip_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
+    
+    # Combine all member telegram IDs
+    member_ids = set()
+    for m in active_memberships:
+        member_ids.add(m.get('user_telegram_id'))
+    for v in vip_members:
+        member_ids.add(v.get('telegram_id'))
+    
+    if not member_ids:
+        await update.message.reply_text("❌ No active membership users found!")
+        return
+    
+    # Send notification to admin first
+    await update.message.reply_text(
+        f"""
+🎁 *Bonus Activated!*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Bonus Accounts: *{bonus_amount}*
+📅 Date: *{today}*
+👥 Members to notify: *{len(member_ids)}*
+━━━━━━━━━━━━━━━━━━━━
+
+_Sending notifications..._
+""",
+        parse_mode='Markdown'
+    )
+    
+    # Send notification to all members
+    success_count = 0
+    fail_count = 0
+    
+    bonus_message = f"""
+🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁
+
+    ✨ 𝐁𝐎𝐍𝐔𝐒 𝐀𝐋𝐄𝐑𝐓! ✨
+
+🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁
+
+Hey VIP Member! 🎉
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📦 *{bonus_amount} BONUS ACCOUNTS*
+   are now available for you!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ You can collect these *even if*
+   you already collected today!
+
+⏰ *Hurry!* Bonus expires at midnight!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+
+👉 Click *🎫 Membership* to collect
+   your bonus accounts now!
+
+🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁
+"""
+    
+    for member_id in member_ids:
+        try:
+            await context.bot.send_message(
+                chat_id=member_id,
+                text=bonus_message,
+                parse_mode='Markdown'
+            )
+            success_count += 1
+        except Exception as e:
+            logger.error(f"Failed to send bonus notification to {member_id}: {e}")
+            fail_count += 1
+    
+    # Send summary to admin
+    await update.message.reply_text(
+        f"""
+✅ *Bonus Notifications Sent!*
+
+━━━━━━━━━━━━━━━━━━━━
+✅ Sent: *{success_count}*
+❌ Failed: *{fail_count}*
+━━━━━━━━━━━━━━━━━━━━
+""",
+        parse_mode='Markdown'
+    )
+
+
 async def refund_command(update: Update, context):
     """Handle /refund command - Request refund for invalid purchased cookie
     User must reply to their purchased cookie file with /refund
