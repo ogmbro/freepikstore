@@ -6963,11 +6963,34 @@ Click "🎫 Membership" to collect daily accounts!
                 await update.message.reply_text(
                     f"✅ *VIP Daily Limit Updated!*\n\n"
                     f"📦 New Limit: *{vip_limit}* accounts/day per VIP member\n\n"
-                    f"_VIP members can now collect {vip_limit} accounts daily from Cloud Stock._",
+                    f"_All VIP members get {vip_limit} same accounts daily._",
                     parse_mode='Markdown'
                 )
             except ValueError:
                 await update.message.reply_text("❌ Invalid number. Enter e.g., 5", parse_mode='Markdown')
+        
+        elif action == 'set_vip_price':
+            try:
+                vip_price = int(text.strip())
+                if vip_price <= 0:
+                    await update.message.reply_text("❌ Enter a valid price (e.g., 10000)", parse_mode='Markdown')
+                    return True
+                
+                # Save VIP price to settings
+                await db.settings.update_one(
+                    {"type": "global"},
+                    {"$set": {"vip_membership_price": vip_price}},
+                    upsert=True
+                )
+                
+                await update.message.reply_text(
+                    f"✅ *VIP Price Updated!*\n\n"
+                    f"💰 New Price: *৳{vip_price:,}* BDT\n\n"
+                    f"_Users can now buy VIP membership at this price._",
+                    parse_mode='Markdown'
+                )
+            except ValueError:
+                await update.message.reply_text("❌ Invalid number. Enter e.g., 10000", parse_mode='Markdown')
         
         elif action == 'add_payment_method':
             if '|' not in text:
