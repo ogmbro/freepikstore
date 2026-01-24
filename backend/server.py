@@ -981,17 +981,25 @@ _Use /add for single file with validation_
         if filename.lower().endswith('.zip'):
             with zipfile.ZipFile(archive_path, 'r') as zf:
                 all_files = zf.namelist()
-                logger.info(f"ZIP contains {len(all_files)} items: {all_files[:10]}")
+                logger.info(f"ZIP contains {len(all_files)} items")
                 for name in all_files:
+                    logger.info(f"ZIP entry: '{name}'")
+                    # Skip directories and macOS metadata
+                    if name.endswith('/') or '__MACOSX' in name:
+                        continue
                     basename = os.path.basename(name)
-                    if basename.lower().endswith('.txt') and not name.startswith('__MACOSX') and not basename.startswith('.'):
+                    # If basename is empty, file might be at root - use full name
+                    if not basename:
+                        basename = name
+                    logger.info(f"Checking basename: '{basename}' - endswith .txt: {basename.lower().endswith('.txt')}")
+                    if basename.lower().endswith('.txt') and not basename.startswith('.'):
                         try:
                             content = zf.read(name)
                             extracted_files.append({
                                 'filename': basename,
                                 'content': content
                             })
-                            logger.info(f"Extracted: {basename}")
+                            logger.info(f"✓ Extracted: {basename}")
                         except Exception as e:
                             logger.error(f"Error reading {name}: {e}")
         
@@ -999,9 +1007,16 @@ _Use /add for single file with validation_
             try:
                 with rarfile.RarFile(archive_path, 'r') as rf:
                     all_files = rf.namelist()
-                    logger.info(f"RAR contains {len(all_files)} items: {all_files[:10]}")
+                    logger.info(f"RAR contains {len(all_files)} items")
                     for name in all_files:
+                        logger.info(f"RAR entry: '{name}'")
+                        # Skip directories
+                        if name.endswith('/'):
+                            continue
                         basename = os.path.basename(name)
+                        if not basename:
+                            basename = name
+                        logger.info(f"Checking basename: '{basename}' - endswith .txt: {basename.lower().endswith('.txt')}")
                         if basename.lower().endswith('.txt') and not basename.startswith('.'):
                             try:
                                 content = rf.read(name)
@@ -1009,7 +1024,7 @@ _Use /add for single file with validation_
                                     'filename': basename,
                                     'content': content
                                 })
-                                logger.info(f"Extracted: {basename}")
+                                logger.info(f"✓ Extracted: {basename}")
                             except Exception as e:
                                 logger.error(f"Error reading {name}: {e}")
             except Exception as e:
