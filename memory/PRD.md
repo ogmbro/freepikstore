@@ -162,6 +162,33 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 **Database Collection:** `reseller_applications`
 - Fields: `id`, `user_telegram_id`, `username`, `platform_link`, `status`, `created_at`, `approved_at`/`rejected_at`
 
+## Private VIP Base System (NEW - Jan 2026)
+**What is it:**
+- A special VIP membership tier where selected users can collect daily accounts directly from Cloud Stock
+- Separate from regular paid membership - VIP members are hand-picked by admin
+- VIP members get accounts automatically (no need for admin to distribute manually)
+
+**Admin Features (via /admin → Membership → Private VIP Base):**
+- Add/Remove VIP members by Telegram ID
+- Set VIP Daily Limit (how many accounts VIP members can collect per day)
+- View all VIP members
+
+**VIP Member Flow:**
+1. VIP member clicks "🎫 Membership" button
+2. Sees VIP menu with: daily limit, available cloud stock count
+3. Clicks "📥 Collect VIP Accounts"
+4. System randomly picks X accounts from undistributed Cloud Stock
+5. Validates accounts and delivers cookie files with capture details
+6. Admin receives notification with collection details
+
+**Key Settings:**
+- `vip_daily_limit`: Number of accounts VIP members can collect per day (default: 5)
+
+**Database Collections:**
+- `private_base`: VIP members list (`telegram_id`, `joined_at`, `added_by`)
+- `private_vip_claims`: VIP collection history
+- Cloud Stock marked with `distributed_to: "private_vip"` when collected by VIP
+
 ## Next Tasks
 1. Deploy the app for 24/7 bot uptime
 2. Configure real payment method numbers
