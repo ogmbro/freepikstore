@@ -5270,9 +5270,9 @@ async def handle_admin_callback(query, telegram_id, data, context):
         user_id = data.replace("admin_remove_private_", "")
         await remove_private_member(query, user_id)
     
-    elif data == "admin_distribute_private":
-        context.user_data['admin_action'] = 'distribute_private'
-        await query.message.reply_text("📦 *Distribute to Private Base*\n\nEnter number of accounts per member:", parse_mode='Markdown')
+    elif data == "admin_set_vip_limit":
+        context.user_data['admin_action'] = 'set_vip_limit'
+        await query.message.reply_text("📦 *Set VIP Daily Limit*\n\nEnter number of accounts per VIP member per day:", parse_mode='Markdown')
     
     elif data.startswith("admin_view_base_"):
         base_id = int(data.replace("admin_view_base_", ""))
