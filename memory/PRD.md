@@ -87,6 +87,26 @@ Build a Telegram bot e-commerce store for selling premium AI tools cookies (Free
 - [x] Membership system with base distribution
 - [x] In-Bot Admin Panel (/admin command)
 - [x] **Reseller Application System** - Self-service application flow with admin approval (Jan 2026)
+- [x] **Cookie Checker (/ck command)** - Check Freepik cookie validity, premium status, credits, plan details (Jan 2026)
+
+## Cookie Checker (/ck command)
+**How to use:**
+1. Send/forward a cookie file OR paste cookie text as message
+2. Reply to that file/message with `/ck`
+
+**Supported Formats:**
+- JSON (EditThisCookie browser extension export)
+- Netscape (cookies.txt format)
+- Semicolon-separated (e.g., `GR_TOKEN=xxx; _ga=yyy`)
+- Key=value pairs (one per line)
+
+**What it checks:**
+- Cookie validity (session API)
+- Premium status
+- Account name, email, plan
+- Credits available/total
+- Payment status
+- Next billing date
 
 ## Deposit Flow
 1. User clicks "💰 Deposit" button
