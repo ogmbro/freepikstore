@@ -2869,20 +2869,11 @@ Support: @OGM010
         # Use full capture message
         capture_caption = format_capture_message(item_validation, item)
         
-        # Generate open URL
-        open_url = await generate_open_url(cookie_text, item_validation, item)
-        
-        # Create inline keyboard with Open Account button
-        open_keyboard = InlineKeyboardMarkup([
-            [InlineKeyboardButton("🚀 Open Account", url=open_url)]
-        ])
-        
         await context.bot.send_document(
             chat_id=query.message.chat_id,
             document=file_buffer,
             caption=capture_caption,
-            parse_mode='Markdown',
-            reply_markup=open_keyboard
+            parse_mode='Markdown'
         )
     
     # Notify admin about purchase
