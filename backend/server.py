@@ -401,183 +401,457 @@ Select an option below:
 
 
 async def check_cookie_command(update: Update, context):
-    """Handle /ck command - Check cookie validity and credits"""
+    """Handle /ck command - Check cookie validity and credits
+    Supports: Reply to file with /ck OR Reply to text message with /ck
+    """
+    cookie_content = None
     
-    # Check if this is a reply to a document
-    if not update.message.reply_to_message or not update.message.reply_to_message.document:
+    # Check if this is a reply to a message
+    if update.message.reply_to_message:
+        replied_msg = update.message.reply_to_message
+        
+        # Check if it's a document (file)
+        if replied_msg.document:
+            checking_msg = await update.message.reply_text("🔄 *Downloading and checking cookie...*", parse_mode='Markdown')
+            try:
+                file = await context.bot.get_file(replied_msg.document.file_id)
+                file_bytes = await file.download_as_bytearray()
+                # Try to decode with multiple encodings
+                for encoding in ['utf-8', 'utf-8-sig', 'latin-1', 'cp1252']:
+                    try:
+                        cookie_content = bytes(file_bytes).decode(encoding)
+                        break
+                    except:
+                        continue
+                if not cookie_content:
+                    cookie_content = bytes(file_bytes).decode('utf-8', errors='ignore')
+            except Exception as e:
+                await checking_msg.edit_text(f"❌ *Error downloading file:* {str(e)[:100]}", parse_mode='Markdown')
+                return
+        
+        # Check if it's a text message
+        elif replied_msg.text:
+            checking_msg = await update.message.reply_text("🔄 *Checking cookie...*", parse_mode='Markdown')
+            cookie_content = replied_msg.text
+    
+    # No reply - show usage instructions
+    if not cookie_content:
         await update.message.reply_text(
             """
 🍪 *Cookie Checker*
 
 ━━━━━━━━━━━━━━━━━━━━
-To check a cookie file:
+*How to use:*
 
+📄 *For cookie file:*
 1️⃣ Send/forward the cookie file
 2️⃣ Reply to that file with /ck
 
+📝 *For cookie text:*
+1️⃣ Send the cookies as a text message
+2️⃣ Reply to that message with /ck
+
+━━━━━━━━━━━━━━━━━━━━
+*Supported formats:*
+• JSON (EditThisCookie export)
+• Netscape (cookies.txt)
+• key=value pairs
 ━━━━━━━━━━━━━━━━━━━━
 """,
             parse_mode='Markdown'
         )
         return
     
-    # Send checking message
-    checking_msg = await update.message.reply_text("🔄 *Checking cookie...*", parse_mode='Markdown')
+    # Process the cookie content
+    await process_cookie_check(checking_msg, cookie_content)
+
+
+async def process_cookie_check(checking_msg, cookie_content: str):
+    """Process and validate Freepik cookies"""
+    import json
     
     try:
-        # Download the file
-        document = update.message.reply_to_message.document
-        file = await context.bot.get_file(document.file_id)
-        file_bytes = await file.download_as_bytearray()
-        
-        # Try multiple encodings
-        cookie_content = None
-        for encoding in ['utf-8', 'utf-8-sig', 'latin-1', 'cp1252', 'iso-8859-1']:
-            try:
-                cookie_content = bytes(file_bytes).decode(encoding)
-                break
-            except:
-                continue
-        
-        if not cookie_content:
-            cookie_content = bytes(file_bytes).decode('utf-8', errors='ignore')
-        
-        # Parse cookies from various formats
-        cookies = parse_netscape_cookies(cookie_content)
+        # Parse cookies from content
+        cookies = parse_cookie_content(cookie_content)
         
         if not cookies:
-            # Show content preview for debugging
-            preview = cookie_content[:200].replace('\n', '\\n')
             await checking_msg.edit_text(
-                f"❌ *Invalid cookie format!*\n\n"
-                f"Could not parse cookies from file.\n\n"
-                f"*Supported formats:*\n"
-                f"• JSON (EditThisCookie export)\n"
-                f"• Netscape (cookies.txt)\n"
-                f"• Simple (name=value)\n\n"
-                f"_File preview: {preview[:100]}..._",
-                parse_mode='Markdown'
+                "❌ *Could not parse cookies\\!*\n\n"
+                "Please check the format\\. Supported:\n"
+                "• JSON \\(EditThisCookie\\)\n"
+                "• Netscape format\n"
+                "• key=value pairs",
+                parse_mode='MarkdownV2'
             )
             return
         
-        # Check for GR_TOKEN (required for Freepik)
-        if 'GR_TOKEN' not in cookie_content:
-            await checking_msg.edit_text("❌ *Invalid Freepik Cookie!*\n\nMissing GR_TOKEN.", parse_mode='Markdown')
+        # Check for GR_TOKEN
+        cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
+        if 'GR_TOKEN' not in cookie_str:
+            await checking_msg.edit_text(
+                "❌ *Invalid Freepik Cookie\\!*\n\nMissing GR\\_TOKEN\\.",
+                parse_mode='MarkdownV2'
+            )
             return
         
-        # Build cookie string for requests
-        cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
-        
+        # Make API requests to Freepik
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
-            "Accept": "*/*",
-            "sec-ch-ua-platform": '"Windows"',
-            "sec-ch-ua": '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
-            "sec-ch-ua-mobile": "?0",
-            "sec-fetch-site": "same-origin",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-dest": "empty",
-            "referer": "https://www.freepik.com/user/my-subscriptions",
-            "accept-encoding": "gzip, deflate, br",
-            "accept-language": "en-GB,en;q=0.9",
-            "Cookie": cookie_string
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+            'Accept': '*/*',
+            'sec-ch-ua-platform': '"Windows"',
+            'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+            'sec-ch-ua-mobile': '?0',
+            'sec-fetch-site': 'same-origin',
+            'sec-fetch-mode': 'cors',
+            'sec-fetch-dest': 'empty',
+            'referer': 'https://www.freepik.com/user/my-subscriptions',
+            'accept-encoding': 'gzip, deflate, br, zstd',
+            'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
-        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as http_client:
             # Step 1: Check session
-            session_resp = await client.get("https://www.freepik.com/api/user/session", headers=headers)
+            session_resp = await http_client.get(
+                "https://www.freepik.com/api/user/session",
+                cookies=cookies,
+                headers=headers
+            )
+            
+            if session_resp.status_code in [401, 500, 204]:
+                await checking_msg.edit_text(
+                    f"❌ *Cookie Invalid\\!*\n\nStatus: {session_resp.status_code}\nThe cookie is expired or invalid\\.",
+                    parse_mode='MarkdownV2'
+                )
+                return
             
             if session_resp.status_code != 200:
                 await checking_msg.edit_text(
-                    f"❌ *Cookie Invalid!*\n\n"
-                    f"Status: {session_resp.status_code}\n"
-                    f"The cookie is expired or invalid.",
-                    parse_mode='Markdown'
+                    f"❌ *Request Failed\\!*\n\nStatus: {session_resp.status_code}",
+                    parse_mode='MarkdownV2'
                 )
                 return
             
             session_data = session_resp.json()
+            logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
             
-            # Check if premium
-            is_premium = session_data.get('premium', False)
-            wallet_id = session_data.get('wallet_id')
+            # Extract from nested 'data' structure if present
+            data = session_data.get('data', session_data)
+            is_premium = data.get('premium', False)
+            wallet_id = data.get('wallet_id', '')
             
-            if not is_premium:
-                await checking_msg.edit_text(
-                    """
-❌ *Not Premium!*
-
-━━━━━━━━━━━━━━━━━━━━
-This account is not a premium account.
-━━━━━━━━━━━━━━━━━━━━
-""",
-                    parse_mode='Markdown'
-                )
-                return
+            logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
             
-            # Step 2: Get subscription info
-            subs_resp = await client.get("https://www.freepik.com/user/api/my-subscriptions", headers=headers)
+            # Step 2: Get subscription details
+            sub_resp = await http_client.get(
+                "https://www.freepik.com/user/api/my-subscriptions",
+                cookies=cookies,
+                headers=headers
+            )
             
-            customer_name = "Unknown"
-            plan_name = "Unknown"
-            status = "Unknown"
-            country = "Unknown"
-            next_renew = "Unknown"
+            result = {
+                'valid': True,
+                'premium': is_premium,
+                'username': 'N/A',
+                'email': 'N/A',
+                'status': 'N/A',
+                'plan': 'N/A',
+                'country': 'N/A',
+                'next_billing': 'N/A',
+                'payment_brand': 'N/A',
+                'card_last4': 'N/A',
+                'credits_available': 0,
+                'credits_total': 0,
+                'payment_failed': False,
+                'expired': False
+            }
             
-            if subs_resp.status_code == 200:
-                subs_data = subs_resp.json()
-                if isinstance(subs_data, list) and len(subs_data) > 0:
-                    sub = subs_data[0]
-                    customer_name = sub.get('customerName', 'Unknown')
-                    plan_name = sub.get('productName', 'Unknown')
-                    status = sub.get('purchaseStatus', 'Unknown')
-                    country_code = sub.get('customerCountryCode', '')
-                    next_renew = sub.get('purchaseNextBillingDate', 'Unknown')
-                    if next_renew and 'T' in str(next_renew):
-                        next_renew = str(next_renew).split('T')[0]
+            if sub_resp.status_code == 200:
+                try:
+                    sub_data = sub_resp.json()
+                    logger.info(f"Subscription API response: {json.dumps(sub_data)[:500]}")
                     
-                    # Get country name
-                    country = get_country_name(country_code)
+                    # Extract billing info
+                    billing = sub_data.get('billing', {})
+                    result['username'] = billing.get('customerName', 'N/A')
+                    result['country'] = billing.get('customerCountryCode', 'N/A')
+                    result['email'] = billing.get('customerBillingEmail', 'N/A')
+                    
+                    # Extract payment method info
+                    payment_method = sub_data.get('paymentMethod', {})
+                    result['payment_brand'] = payment_method.get('brand') or payment_method.get('humanReadableTypeField', 'N/A')
+                    
+                    masked_number = payment_method.get('maskedNumber')
+                    if masked_number:
+                        result['card_last4'] = masked_number.replace('*', '')
+                    else:
+                        result['card_last4'] = payment_method.get('humanReadableValueField', 'N/A')
+                    
+                    # Check payment method status
+                    if payment_method.get('status') == 'invalid':
+                        result['payment_failed'] = True
+                    
+                    # Extract purchase/subscription info
+                    purchases = sub_data.get('purchases', [])
+                    if purchases and len(purchases) > 0:
+                        purchase = purchases[0]
+                        result['status'] = purchase.get('purchaseStatus', 'N/A')
+                        
+                        # Get product info
+                        product = purchase.get('purchaseProduct', {})
+                        result['plan'] = product.get('productName', 'N/A')
+                        
+                        # Check premium based on purchase status
+                        if result['status'] == 'active' and result['plan'] != 'N/A':
+                            result['premium'] = True
+                        
+                        next_billing = purchase.get('purchaseNextBillingDate', '')
+                        if next_billing:
+                            result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
+                    
+                    # Check permissions
+                    permissions = sub_data.get('permissions', {})
+                    if not permissions.get('isFree', True):
+                        result['premium'] = True
+                    
+                    result['has_pending_payments'] = permissions.get('hasPendingPayments', False)
+                    
+                except Exception as e:
+                    logger.error(f"Error parsing subscription data: {e}")
             
             # Step 3: Get wallet/credits info
-            credits_available = 0
-            credits_total = 0
-            
             if wallet_id:
-                wallet_resp = await client.get(
-                    f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                    headers=headers
-                )
-                
-                if wallet_resp.status_code == 200:
-                    wallet_data = wallet_resp.json()
-                    credits_available = wallet_data.get('totalCreditsAvailable', 0)
-                    credits_total = wallet_data.get('totalCreditsOfPlan', 0)
+                try:
+                    wallet_resp = await http_client.get(
+                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                        cookies=cookies,
+                        headers=headers
+                    )
+                    if wallet_resp.status_code == 200:
+                        wallet_data = wallet_resp.json()
+                        logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
+                        result['credits_available'] = wallet_data.get('totalCreditsAvailable', 0)
+                        result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
+                except Exception as e:
+                    logger.error(f"Error fetching wallet info: {e}")
             
-            # Build result message
-            status_emoji = "✅" if status.lower() == "active" else "⚠️"
+            # Check if expired
+            if result['next_billing'] and result['next_billing'] != 'N/A':
+                try:
+                    next_date = datetime.strptime(result['next_billing'], '%Y-%m-%d')
+                    result['expired'] = next_date < datetime.now()
+                except:
+                    pass
             
-            result_text = f"""
-✅ *COOKIE VALID!*
-
-━━━━━━━━━━━━━━━━━━━━
-👤 *Name:* {customer_name}
-📋 *Plan:* {plan_name}
-{status_emoji} *Status:* {status.upper()}
-🌍 *Country:* {country}
-━━━━━━━━━━━━━━━━━━━━
-💎 *Credits:* {credits_available:,} / {credits_total:,}
-📅 *Renew Date:* {next_renew}
-━━━━━━━━━━━━━━━━━━━━
-"""
-            
-            await checking_msg.edit_text(result_text, parse_mode='Markdown')
+            # Format and send the result
+            await send_cookie_check_result(checking_msg, result)
             
     except httpx.TimeoutException:
-        await checking_msg.edit_text("❌ *Timeout!*\n\nConnection timed out. Try again later.", parse_mode='Markdown')
+        await checking_msg.edit_text("❌ *Timeout\\!*\n\nConnection timed out\\. Try again later\\.", parse_mode='MarkdownV2')
     except Exception as e:
-        logger.error(f"Cookie check error: {e}")
-        await checking_msg.edit_text(f"❌ *Error!*\n\n{str(e)[:100]}", parse_mode='Markdown')
+        logger.error(f"Cookie check error: {e}", exc_info=True)
+        error_msg = str(e)[:80].replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]')
+        await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
+
+
+async def send_cookie_check_result(checking_msg, result: dict):
+    """Format and send the cookie check result"""
+    country_flag = get_country_flag(result.get('country', ''))
+    
+    if not result.get('premium'):
+        # Free account message
+        username = escape_markdown_v2(str(result.get('username', 'N/A')))
+        email = escape_markdown_v2(str(result.get('email', 'N/A')))
+        country = escape_markdown_v2(str(result.get('country', 'N/A')))
+        
+        msg = f"""
+❌ *FREE ACCOUNT*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 *User:* {username}
+📧 *Email:* {email}
+{country_flag} *Country:* {country}
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ This is not a premium account\\!
+"""
+        await checking_msg.edit_text(msg, parse_mode='MarkdownV2')
+        return
+    
+    # Determine status
+    if result.get('payment_failed') or result.get('has_pending_payments'):
+        status_emoji = "🚫"
+        status_text = "PAYMENT FAILED"
+    elif result.get('expired'):
+        status_emoji = "⚠️"
+        status_text = "EXPIRED"
+    else:
+        status_emoji = "✅"
+        status_text = "ACTIVE"
+    
+    # Escape all values for MarkdownV2
+    username = escape_markdown_v2(str(result.get('username', 'N/A')))
+    email = escape_markdown_v2(str(result.get('email', 'N/A')))
+    plan = escape_markdown_v2(str(result.get('plan', 'N/A')))
+    country = escape_markdown_v2(str(result.get('country', 'N/A')))
+    next_billing = escape_markdown_v2(str(result.get('next_billing', 'N/A')))
+    
+    credits_available = result.get('credits_available', 0)
+    credits_total = result.get('credits_total', 0)
+    credits_str = f"{credits_available:,}/{credits_total:,}".replace(',', '\\,')
+    
+    # Build payment info if available
+    payment_info = ""
+    if result.get('payment_brand') and result.get('payment_brand') != 'N/A':
+        brand = escape_markdown_v2(str(result.get('payment_brand', '')))
+        card = escape_markdown_v2(str(result.get('card_last4', '')))
+        payment_info = f"💳 *Payment:* {brand} \\*\\*\\*\\*{card}\n"
+    
+    msg = f"""
+✅ *COOKIE VALID\\!*
+
+━━━━━━━━━━━━━━━━━━━━
+{status_emoji} *Status:* {status_text}
+👤 *User:* {username}
+📧 *Email:* {email}
+🎯 *Plan:* {plan}
+{country_flag} *Country:* {country}
+📅 *Next Billing:* {next_billing}
+━━━━━━━━━━━━━━━━━━━━
+💎 *Credits:* {credits_str}
+{payment_info}━━━━━━━━━━━━━━━━━━━━
+
+✅ Premium Account Verified\\!
+"""
+    await checking_msg.edit_text(msg, parse_mode='MarkdownV2')
+
+
+def escape_markdown_v2(text: str) -> str:
+    """Escape special characters for Telegram MarkdownV2"""
+    special_chars = ['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
+    for char in special_chars:
+        text = text.replace(char, f'\\{char}')
+    return text
+
+
+def get_country_flag(code: str) -> str:
+    """Get country flag emoji from country code"""
+    flags = {
+        "US": "🇺🇸", "GB": "🇬🇧", "CA": "🇨🇦", "AU": "🇦🇺", "DE": "🇩🇪", "FR": "🇫🇷",
+        "ES": "🇪🇸", "IT": "🇮🇹", "BR": "🇧🇷", "MX": "🇲🇽", "AR": "🇦🇷", "IN": "🇮🇳",
+        "CN": "🇨🇳", "JP": "🇯🇵", "KR": "🇰🇷", "RU": "🇷🇺", "TR": "🇹🇷", "SA": "🇸🇦",
+        "AE": "🇦🇪", "NL": "🇳🇱", "BE": "🇧🇪", "CH": "🇨🇭", "AT": "🇦🇹", "SE": "🇸🇪",
+        "NO": "🇳🇴", "DK": "🇩🇰", "FI": "🇫🇮", "PL": "🇵🇱", "PT": "🇵🇹", "GR": "🇬🇷",
+        "CZ": "🇨🇿", "HU": "🇭🇺", "RO": "🇷🇴", "BG": "🇧🇬", "HR": "🇭🇷", "SK": "🇸🇰",
+        "SI": "🇸🇮", "EE": "🇪🇪", "LV": "🇱🇻", "LT": "🇱🇹", "IE": "🇮🇪", "NZ": "🇳🇿",
+        "SG": "🇸🇬", "MY": "🇲🇾", "TH": "🇹🇭", "VN": "🇻🇳", "PH": "🇵🇭", "ID": "🇮🇩",
+        "PK": "🇵🇰", "BD": "🇧🇩", "EG": "🇪🇬", "ZA": "🇿🇦", "NG": "🇳🇬", "KE": "🇰🇪",
+        "CL": "🇨🇱", "CO": "🇨🇴", "PE": "🇵🇪", "VE": "🇻🇪", "UA": "🇺🇦", "IL": "🇮🇱"
+    }
+    return flags.get(code.upper() if code else '', '🌍')
+
+
+def parse_cookie_content(cookie_text: str) -> dict:
+    """Parse cookies from various formats (JSON, Netscape, key=value)"""
+    import json
+    cookies = {}
+    cookie_text = cookie_text.strip()
+    
+    # Normalize line endings
+    cookie_text = cookie_text.replace('\r\n', '\n').replace('\r', '\n')
+    
+    # Try JSON format first (array or object)
+    try:
+        parsed_json = json.loads(cookie_text)
+        
+        # If it's a list/array of cookie objects
+        if isinstance(parsed_json, list):
+            for cookie in parsed_json:
+                if isinstance(cookie, dict) and 'name' in cookie and 'value' in cookie:
+                    cookies[cookie['name']] = cookie['value']
+        # If it's a dictionary
+        elif isinstance(parsed_json, dict):
+            cookies = parsed_json
+        
+        if cookies:
+            logger.info(f"Parsed {len(cookies)} cookies from JSON format")
+            return cookies
+    except:
+        pass
+    
+    # Try to extract JSON array from text
+    json_match = re.search(r'\[(?:[^\[\]]|\[[^\]]*\])*\]', cookie_text, re.DOTALL)
+    if json_match:
+        try:
+            parsed_json = json.loads(json_match.group())
+            if isinstance(parsed_json, list):
+                for cookie in parsed_json:
+                    if isinstance(cookie, dict) and 'name' in cookie and 'value' in cookie:
+                        cookies[cookie['name']] = cookie['value']
+                if cookies:
+                    logger.info(f"Parsed {len(cookies)} cookies from embedded JSON")
+                    return cookies
+        except:
+            pass
+    
+    # Try Netscape format (tab-separated values)
+    lines = cookie_text.split('\n')
+    netscape_cookies = {}
+    for line in lines:
+        line = line.strip()
+        
+        if not line:
+            continue
+        
+        # Handle #HttpOnly_ prefix
+        if line.startswith('#HttpOnly_'):
+            line = line.replace('#HttpOnly_', '', 1)
+        elif line.startswith('#'):
+            continue
+        
+        # Check if it's tab-separated (Netscape format)
+        if '\t' in line:
+            parts = line.split('\t')
+            if len(parts) >= 7:
+                cookie_name = parts[5].strip()
+                cookie_value = parts[6].strip() if len(parts) > 6 else ''
+                netscape_cookies[cookie_name] = cookie_value
+    
+    if netscape_cookies:
+        logger.info(f"Parsed {len(netscape_cookies)} cookies from Netscape format")
+        return netscape_cookies
+    
+    # Try semicolon-separated format (cookie: value; cookie2: value2)
+    if ';' in cookie_text and '=' in cookie_text:
+        try:
+            parts = cookie_text.split(';')
+            for part in parts:
+                part = part.strip()
+                if '=' in part:
+                    key, value = part.split('=', 1)
+                    cookies[key.strip()] = value.strip()
+            if cookies:
+                logger.info(f"Parsed {len(cookies)} cookies from semicolon format")
+                return cookies
+        except:
+            pass
+    
+    # Try key=value format (one per line)
+    if not cookies:
+        for line in lines:
+            line = line.strip()
+            if '=' in line and not line.startswith('#') and not line.startswith('{') and not line.startswith('['):
+                try:
+                    key, value = line.split('=', 1)
+                    cookies[key.strip()] = value.strip()
+                except:
+                    continue
+    
+    if cookies:
+        logger.info(f"Parsed {len(cookies)} cookies from key=value format")
+    else:
+        logger.warning(f"Could not parse cookies. Content preview: {cookie_text[:200]}")
+    
+    return cookies
 
 
 def parse_netscape_cookies(content: str) -> dict:
