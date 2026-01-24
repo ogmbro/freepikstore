@@ -561,62 +561,67 @@ async def refund_command(update: Update, context):
         if cookie_content.startswith('\ufeff'):
             cookie_content = cookie_content[1:]
         
-        # Hash the content to find the purchase
-        content_hash = hashlib.md5(cookie_content.encode()).hexdigest()
-        
         # Find matching purchase by looking at stock that was sold to this user
-        # We'll match by file content hash or email from the cookie
+        # We'll match by file content or email from the cookie
         validation = await validate_cookie_for_purchase(cookie_content)
-        cookie_email = validation.get('email', '').lower() if validation else ''
+        cookie_email = validation.get('email', '').lower().strip() if validation else ''
         
         # Find the purchase record
         purchase = None
         stock_item = None
         
-        # Search in stock for this user's purchases
+        # Search in stock for this user's purchases (handle both int and string telegram_id)
         user_purchases = await db.stock.find({
-            "sold_to": telegram_id,
+            "$or": [
+                {"sold_to": telegram_id},
+                {"sold_to": str(telegram_id)}
+            ],
             "sold": True
         }, {"_id": 0}).to_list(100)
         
+        logger.info(f"Refund: Found {len(user_purchases)} purchases for user {telegram_id}")
+        logger.info(f"Refund: Cookie email from validation: {cookie_email}")
+        
         for item in user_purchases:
-            # Match by email or content hash
-            if item.get('email', '').lower() == cookie_email:
+            item_email = item.get('email', '').lower().strip()
+            logger.info(f"Refund: Checking stock item email: {item_email}")
+            
+            # Match by email
+            if cookie_email and item_email and item_email == cookie_email:
                 stock_item = item
-                # Find matching purchase record
-                purchase = await db.purchases.find_one({
-                    "user_telegram_id": telegram_id,
-                    "stock_id": item['id']
-                }, {"_id": 0})
-                if not purchase:
-                    # Try to find by email if stock_id not in purchase
-                    purchase = await db.purchases.find_one({
-                        "user_telegram_id": telegram_id,
-                        "$or": [
-                            {"email": item.get('email')},
-                            {"plan": item.get('plan'), "credits": item.get('credits')}
-                        ]
-                    }, {"_id": 0, "sort": {"created_at": -1}})
+                logger.info(f"Refund: Matched by email: {item_email}")
                 break
             
             # Also try matching by file content
             try:
                 stored_content = base64.b64decode(item['file_content']).decode('utf-8', errors='replace')
-                if stored_content.strip() == cookie_content.strip():
+                # Normalize both for comparison
+                stored_normalized = stored_content.strip().replace('\r\n', '\n').replace('\r', '\n')
+                cookie_normalized = cookie_content.strip().replace('\r\n', '\n').replace('\r', '\n')
+                
+                if stored_normalized == cookie_normalized:
                     stock_item = item
-                    purchase = await db.purchases.find_one({
-                        "user_telegram_id": telegram_id,
-                        "stock_id": item['id']
-                    }, {"_id": 0})
+                    logger.info(f"Refund: Matched by file content")
                     break
-            except:
+                    
+                # Try partial match (first 500 chars) for large files
+                if len(stored_normalized) > 100 and stored_normalized[:500] == cookie_normalized[:500]:
+                    stock_item = item
+                    logger.info(f"Refund: Matched by partial file content")
+                    break
+            except Exception as e:
+                logger.error(f"Refund: Error comparing file content: {e}")
                 pass
         
         if not stock_item:
+            # Debug: show what we're looking for
+            debug_info = f"Email: {cookie_email}" if cookie_email else "No email detected"
             await processing_msg.edit_text(
-                "❌ *Purchase Not Found*\n\n"
-                "This cookie file wasn't purchased from your account.\n\n"
-                "_Make sure you're replying to a cookie file you purchased._",
+                f"❌ *Purchase Not Found*\n\n"
+                f"This cookie file wasn't purchased from your account.\n\n"
+                f"_Debug: {debug_info}_\n"
+                f"_Found {len(user_purchases)} purchases for your account._\n\n"
+                f"_Make sure you're replying to a cookie file you purchased._",
                 parse_mode='Markdown'
             )
             return
