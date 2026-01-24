@@ -4970,6 +4970,21 @@ async def handle_admin_callback(query, telegram_id, data, context):
     elif data == "admin_manage_bases":
         await show_admin_bases_menu(query, context)
     
+    elif data == "admin_private_base":
+        await show_private_base_menu(query, context)
+    
+    elif data == "admin_add_private_member":
+        context.user_data['admin_action'] = 'add_private_member'
+        await query.message.reply_text("👑 *Add Private VIP Member*\n\nEnter Telegram ID:", parse_mode='Markdown')
+    
+    elif data.startswith("admin_remove_private_"):
+        user_id = data.replace("admin_remove_private_", "")
+        await remove_private_member(query, user_id)
+    
+    elif data == "admin_distribute_private":
+        context.user_data['admin_action'] = 'distribute_private'
+        await query.message.reply_text("📦 *Distribute to Private Base*\n\nEnter number of accounts per member:", parse_mode='Markdown')
+    
     elif data.startswith("admin_view_base_"):
         base_id = int(data.replace("admin_view_base_", ""))
         await show_base_members(query, context, base_id)
