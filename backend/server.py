@@ -663,15 +663,18 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             except Exception as e:
                 logger.error(f"Error parsing subscription data: {e}")
         
-        # Step 3: Get wallet/credits info
+        # Step 3: Get wallet/credits info (run in thread)
         if wallet_id:
             try:
-                wallet_resp = requests.get(
-                    f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                    cookies=cookies,
-                    headers=headers,
-                    timeout=15
-                )
+                def get_wallet():
+                    return requests.get(
+                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                        cookies=cookies,
+                        headers=headers,
+                        timeout=15
+                    )
+                
+                wallet_resp = await asyncio.to_thread(get_wallet)
                 if wallet_resp.status_code == 200:
                     wallet_data = wallet_resp.json()
                     logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
