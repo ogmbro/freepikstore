@@ -660,17 +660,17 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                     next_date = datetime.strptime(result['next_billing'], '%Y-%m-%d')
                     result['expired'] = next_date < datetime.now()
                 except:
-                    pass
-            
-            # Format and send the result
-            await send_cookie_check_result(checking_msg, result)
-            
-        except requests.exceptions.Timeout:
-            await checking_msg.edit_text("❌ *Timeout\\!*\n\nConnection timed out\\. Try again later\\.", parse_mode='MarkdownV2')
-        except Exception as e:
-            logger.error(f"Cookie check error: {e}", exc_info=True)
-            error_msg = str(e)[:80].replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]').replace('.', '\\.')
-            await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
+                pass
+        
+        # Format and send the result
+        await send_cookie_check_result(checking_msg, result)
+        
+    except requests.exceptions.Timeout:
+        await checking_msg.edit_text("❌ *Timeout\\!*\n\nConnection timed out\\. Try again later\\.", parse_mode='MarkdownV2')
+    except Exception as e:
+        logger.error(f"Cookie check error: {e}", exc_info=True)
+        error_msg = str(e)[:80].replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]').replace('.', '\\.')
+        await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
 
 
 async def send_cookie_check_result(checking_msg, result: dict):
