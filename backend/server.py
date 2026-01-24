@@ -4647,6 +4647,12 @@ async def process_buy(query, telegram_id, data, context):
     if not user:
         return
     
+    settings = await get_settings()
+    
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
     if "product_" in data:
         # Random account purchase
         stock_item = await db.stock.find_one({"sold": False}, {"_id": 0})
@@ -4676,9 +4682,12 @@ async def process_buy(query, telegram_id, data, context):
     else:
         return
     
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        price = price * (1 - discount_percent / 100)
+    
     # Convert price for user's currency
     if user['currency'] == 'USD':
-        settings = await get_settings()
         price = price / settings.get('exchange_rate', 120)
     
     if user['balance'] < price:
