@@ -3090,11 +3090,19 @@ async def render_ai_credit_page(message, user, product, stock_items, page, conte
     end_idx = min(start_idx + items_per_page, total_items)
     page_items = stock_items[start_idx:end_idx]
     
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
+    discount_text = ""
+    if is_reseller and discount_percent > 0:
+        discount_text = f"\n🏷️ *Reseller Discount: {discount_percent:.0f}% OFF*"
+    
     text = f"""
 💎 *Buy AI Credit*
 
 💰 Balance: *{user['balance']:.2f} {user['currency']}*
-📦 Total: *{total_items}* accounts
+📦 Total: *{total_items}* accounts{discount_text}
 
 Select an account based on credits:
 """
@@ -3104,6 +3112,10 @@ Select an account based on credits:
     for item in page_items:
         credits_k = item['credits'] // 1000
         price_bdt = get_item_price(item, product)
+        
+        # Apply reseller discount
+        if is_reseller and discount_percent > 0:
+            price_bdt = price_bdt * (1 - discount_percent / 100)
         
         if user['currency'] == 'USD':
             price = price_bdt / settings.get('exchange_rate', 120)
