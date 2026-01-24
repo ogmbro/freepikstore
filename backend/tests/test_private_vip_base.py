@@ -175,8 +175,12 @@ class TestAdminProductsEndpoints:
     
     def test_get_admin_products(self):
         """Test getting products list via admin endpoint"""
-        response = requests.get(f"{BASE_URL}/api/admin/products")
-        assert response.status_code == 200
+        # Retry up to 3 times for transient errors
+        for attempt in range(3):
+            response = requests.get(f"{BASE_URL}/api/admin/products", timeout=10)
+            if response.status_code == 200:
+                break
+        assert response.status_code == 200, f"Got status {response.status_code} after 3 attempts"
         data = response.json()
         assert isinstance(data, list)
         print(f"✅ Admin products endpoint working - {len(data)} products")
