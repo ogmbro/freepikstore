@@ -3098,14 +3098,19 @@ Support: @OGM010
     
     await query.message.reply_text(success_msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
-    # Send file
+    # Send file with full capture details
     import io
     file_buffer = io.BytesIO(file_content)
     file_buffer.name = stock_item['filename']
+    
+    # Use validation result for capture message
+    capture_caption = format_capture_message(validation, stock_item)
+    
     await context.bot.send_document(
         chat_id=query.message.chat_id,
         document=file_buffer,
-        caption=f"🍪 Your {stock_item['plan']} Cookie File\nCredits: {stock_item['credits']:,}"
+        caption=capture_caption,
+        parse_mode='Markdown'
     )
     
     # Notify admin about purchase
@@ -3114,7 +3119,7 @@ Support: @OGM010
         purchase_type="AI Credit",
         items_count=1,
         total_price=price,
-        credits=stock_item['credits']
+        credits=validation.get('credits', stock_item['credits'])
     )
 
 
