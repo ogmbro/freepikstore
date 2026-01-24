@@ -226,11 +226,16 @@ export default function Stock() {
               data-testid="upload-button"
             >
               {uploading ? (
-                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Validating & Uploading...
+                </>
               ) : (
-                <Upload className="w-4 h-4 mr-2" />
+                <>
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload Cookies (Auto-Validate)
+                </>
               )}
-              Upload Cookies
             </Button>
           </div>
         </div>
