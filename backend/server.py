@@ -483,6 +483,134 @@ async def check_cookie_command(update: Update, context):
     await process_cookie_check(checking_msg, cookie_content)
 
 
+async def add_stock_command(update: Update, context):
+    """Handle /add command - Admin adds cookie file to stock by replying to a file
+    Only admin can use this command
+    """
+    telegram_id = update.message.from_user.id
+    
+    # Check if admin
+    if str(telegram_id) != ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("❌ Only admin can use this command!")
+        return
+    
+    # Must be a reply to a document
+    if not update.message.reply_to_message or not update.message.reply_to_message.document:
+        await update.message.reply_text(
+            """
+📦 *Add Stock Command*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to use:*
+
+1️⃣ Send a cookie file to this chat
+2️⃣ Reply to that file with /add
+3️⃣ Cookie will be added to stock!
+
+━━━━━━━━━━━━━━━━━━━━
+_You can also send multiple files and reply to each with /add_
+""",
+            parse_mode='Markdown'
+        )
+        return
+    
+    processing_msg = await update.message.reply_text("🔄 *Adding to stock...*", parse_mode='Markdown')
+    
+    try:
+        # Download the file
+        replied_msg = update.message.reply_to_message
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        filename = replied_msg.document.file_name or "cookie.txt"
+        
+        # Decode file content
+        cookie_content = None
+        encodings_to_try = ['utf-8', 'utf-8-sig', 'utf-16', 'utf-16-le', 'utf-16-be', 'cp1252', 'iso-8859-1', 'latin-1']
+        
+        for encoding in encodings_to_try:
+            try:
+                cookie_content = raw_bytes.decode(encoding)
+                break
+            except (UnicodeDecodeError, LookupError):
+                continue
+        
+        if cookie_content is None:
+            cookie_content = raw_bytes.decode('utf-8', errors='replace')
+        
+        if cookie_content.startswith('\ufeff'):
+            cookie_content = cookie_content[1:]
+        
+        # Validate the cookie to get details
+        await processing_msg.edit_text("🔄 *Validating cookie...*", parse_mode='Markdown')
+        validation = await validate_cookie_for_purchase(cookie_content)
+        
+        # Extract details from validation
+        email = validation.get('email', 'Unknown')
+        plan = validation.get('plan', 'Premium')
+        credits = validation.get('credits', 0)
+        is_valid = validation.get('valid', False)
+        
+        # Check if already exists in stock
+        existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
+        if existing:
+            await processing_msg.edit_text(
+                f"⚠️ *Already in Stock!*\n\n"
+                f"📧 Email: `{email}`\n"
+                f"This account is already in stock.",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Get default product
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        product_id = product['id'] if product else None
+        
+        # Add to stock
+        stock_id = generate_id()
+        await db.stock.insert_one({
+            "id": stock_id,
+            "file_content": base64.b64encode(raw_bytes).decode('utf-8'),
+            "filename": filename,
+            "email": email,
+            "plan": plan,
+            "credits": credits,
+            "product_id": product_id,
+            "sold": False,
+            "added_by": "admin_command",
+            "added_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Get updated stock count
+        total_stock = await db.stock.count_documents({"sold": {"$ne": True}})
+        
+        status_icon = "✅" if is_valid else "⚠️"
+        status_text = "Valid" if is_valid else "May be expired"
+        
+        await processing_msg.edit_text(
+            f"""
+✅ *Added to Stock!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{email}`
+🎯 Plan: *{plan}*
+💎 Credits: *{credits:,}*
+{status_icon} Status: *{status_text}*
+━━━━━━━━━━━━━━━━━━━━
+📦 Total Stock: *{total_stock}*
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+        
+    except Exception as e:
+        logger.error(f"Add stock error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error adding to stock:*\n\n{str(e)[:200]}",
+            parse_mode='Markdown'
+        )
+
+
 async def refund_command(update: Update, context):
     """Handle /refund command - Request refund for invalid purchased cookie
     User must reply to their purchased cookie file with /refund
