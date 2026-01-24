@@ -5664,35 +5664,49 @@ Please wait for admin to upload accounts.
             # Beautiful capture message for each file
             if validation.get('valid'):
                 capture_msg = f"""
-╔═══════════════════════╗
-║  👑 VIP ACCOUNT #{idx}  ║
-╚═══════════════════════╝
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 
-━━━━━━━━━━━━━━━━━━━━
-✅ Status: ACTIVE
-👤 User: {validation.get('username', 'N/A')}
-📧 Email: {validation.get('email', 'N/A')}
-━━━━━━━━━━━━━━━━━━━━
-🎯 Plan: {validation.get('plan', 'Premium')}
-💎 Credits: {validation.get('credits', 0):,}/{validation.get('credits_total', 0):,}
-📅 Billing: {validation.get('next_billing', 'N/A')}
-━━━━━━━━━━━━━━━━━━━━
+   👑 𝐕𝐈𝐏 𝐀𝐂𝐂𝐎𝐔𝐍𝐓 #{idx} 👑
 
-🔐 Exclusive VIP Account
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨
+
+┏━━━━━━━━━━━━━━━━━━━━━┓
+┃  ✅ 𝐒𝐓𝐀𝐓𝐔𝐒: 𝐀𝐂𝐓𝐈𝐕𝐄   ┃
+┗━━━━━━━━━━━━━━━━━━━━━┛
+
+👤 𝐔𝐬𝐞𝐫: {validation.get('username', 'N/A')}
+📧 𝐄𝐦𝐚𝐢𝐥: {validation.get('email', 'N/A')}
+
+━━━━━━━━━━━━━━━━━━━━━
+
+🎯 𝐏𝐥𝐚𝐧: {validation.get('plan', 'Premium')}
+💎 𝐂𝐫𝐞𝐝𝐢𝐭𝐬: {validation.get('credits', 0):,}/{validation.get('credits_total', 0):,}
+📅 𝐁𝐢𝐥𝐥𝐢𝐧𝐠: {validation.get('next_billing', 'N/A')}
+
+━━━━━━━━━━━━━━━━━━━━━
+
+🔐 𝐄𝐗𝐂𝐋𝐔𝐒𝐈𝐕𝐄 𝐕𝐈𝐏 𝐀𝐂𝐂𝐎𝐔𝐍𝐓
+
+✨✨✨✨✨✨✨✨✨✨✨✨✨✨
 """
             else:
                 capture_msg = f"""
-╔═══════════════════════╗
-║  ⚠️ ACCOUNT #{idx}  ║
-╚═══════════════════════╝
+⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
 
-━━━━━━━━━━━━━━━━━━━━
-❌ Status: {validation.get('error', 'May be expired')}
-📧 Email: {acc.get('email', 'N/A')}
-🎯 Plan: {acc.get('plan', 'N/A')}
-━━━━━━━━━━━━━━━━━━━━
+   ⚠️ 𝐀𝐂𝐂𝐎𝐔𝐍𝐓 #{idx} ⚠️
 
-Try the cookie. Contact support if not working.
+━━━━━━━━━━━━━━━━━━━━━
+
+❌ 𝐒𝐭𝐚𝐭𝐮𝐬: {validation.get('error', 'May be expired')}
+📧 𝐄𝐦𝐚𝐢𝐥: {acc.get('email', 'N/A')}
+🎯 𝐏𝐥𝐚𝐧: {acc.get('plan', 'N/A')}
+
+━━━━━━━━━━━━━━━━━━━━━
+
+𝐓𝐫𝐲 𝐭𝐡𝐞 𝐜𝐨𝐨𝐤𝐢𝐞.
+𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐬𝐮𝐩𝐩𝐨𝐫𝐭 𝐢𝐟 𝐧𝐨𝐭 𝐰𝐨𝐫𝐤𝐢𝐧𝐠.
+
+⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
 """
             
             await context.bot.send_document(
