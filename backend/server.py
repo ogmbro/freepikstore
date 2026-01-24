@@ -3436,6 +3436,14 @@ async def process_download_item_buy(query, telegram_id, data, context):
     settings = await get_settings()
     download_price_bdt = settings.get('download_cookies_price', 599)
     
+    # Check if user is reseller for discount
+    is_reseller = user.get('is_reseller', False)
+    discount_percent = settings.get('reseller_discount_percent', 10) if is_reseller else 0
+    
+    # Apply reseller discount
+    if is_reseller and discount_percent > 0:
+        download_price_bdt = download_price_bdt * (1 - discount_percent / 100)
+    
     if user['currency'] == 'USD':
         price = download_price_bdt / settings.get('exchange_rate', 120)
     else:
