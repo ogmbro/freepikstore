@@ -261,6 +261,7 @@ async def get_settings():
             "exchange_rate": 120.0,
             "reseller_price_per_account": 150.0,
             "download_cookies_price": 599.0,
+            "reseller_discount_percent": 10.0,
             "payment_methods": [
                 {"name": "BKash", "number": "01XXXXXXXXX", "active": True},
                 {"name": "Nagad", "number": "01XXXXXXXXX", "active": True},
