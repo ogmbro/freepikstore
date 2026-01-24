@@ -663,7 +663,11 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                         headers=headers
                     )
                     if wallet_resp.status_code == 200:
-                        wallet_data = wallet_resp.json()
+                        try:
+                            wallet_data = wallet_resp.json()
+                        except:
+                            response_text = wallet_resp.content.decode('utf-8', errors='replace')
+                            wallet_data = json.loads(response_text)
                         logger.info(f"Wallet API response: {json.dumps(wallet_data)[:300]}")
                         result['credits_available'] = wallet_data.get('totalCreditsAvailable', 0)
                         result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
