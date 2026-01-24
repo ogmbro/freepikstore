@@ -3637,8 +3637,7 @@ Support: @OGM010
     await context.bot.send_document(
         chat_id=query.message.chat_id,
         document=file_buffer,
-        caption=capture_caption,
-        parse_mode='Markdown'
+        caption=capture_caption
     )
     
     # Notify admin about purchase
