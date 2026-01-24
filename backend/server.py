@@ -4659,7 +4659,7 @@ async def show_private_vip_menu(update, telegram_id, context):
 
 
 async def collect_private_vip_accounts(query, telegram_id, context):
-    """Collect VIP member's daily accounts from private base"""
+    """Collect VIP member's daily accounts from cloud stock"""
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     
     # Verify user is still a VIP member
@@ -4700,12 +4700,18 @@ Come back later! 👑
             )
             return
     
-    # Get accounts distributed to this VIP member for today
-    accounts = await db.cloud_stock.find({
-        "distributed_to": "private_base",
-        "private_member_id": telegram_id,
-        "distributed_date": today
-    }, {"_id": 0}).to_list(100)
+    # Get VIP daily limit from settings
+    settings = await get_settings()
+    vip_daily_limit = settings.get('vip_daily_limit', 5)
+    
+    # Get random accounts from cloud stock (undistributed)
+    pipeline = [
+        {"$match": {"distributed": {"$ne": True}}},
+        {"$sample": {"size": vip_daily_limit}},
+        {"$project": {"_id": 0}}
+    ]
+    
+    accounts = await db.cloud_stock.aggregate(pipeline).to_list(vip_daily_limit)
     
     if not accounts:
         await query.message.reply_text(
@@ -4713,15 +4719,27 @@ Come back later! 👑
 📦 *No Accounts Available*
 
 ━━━━━━━━━━━━━━━━━━━━
-No accounts have been distributed to you today.
+Cloud Stock is currently empty!
 
-Please wait for admin to distribute accounts.
+Please wait for admin to upload new accounts.
 ━━━━━━━━━━━━━━━━━━━━
 """,
             reply_markup=get_main_keyboard(),
             parse_mode='Markdown'
         )
         return
+    
+    # Mark accounts as distributed to this VIP member
+    for acc in accounts:
+        await db.cloud_stock.update_one(
+            {"id": acc['id']},
+            {"$set": {
+                "distributed": True,
+                "distributed_to": "private_vip",
+                "private_member_id": telegram_id,
+                "distributed_date": today
+            }}
+        )
     
     # Validate accounts and collect with progress
     progress_msg = await query.message.reply_text(
