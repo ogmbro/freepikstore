@@ -482,6 +482,349 @@ async def check_cookie_command(update: Update, context):
     await process_cookie_check(checking_msg, cookie_content)
 
 
+async def refund_command(update: Update, context):
+    """Handle /refund command - Request refund for invalid purchased cookie
+    User must reply to their purchased cookie file with /refund
+    
+    Warranty periods:
+    - Reseller: 18 hours
+    - Custom AI Credit: 24 hours
+    - Download Cookies: 30 days
+    """
+    telegram_id = update.message.from_user.id
+    
+    # Check if user exists
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await update.message.reply_text("❌ Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    # Must be a reply to a document
+    if not update.message.reply_to_message or not update.message.reply_to_message.document:
+        await update.message.reply_text(
+            """
+💸 *Refund Request*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to request a refund:*
+
+1️⃣ Find the cookie file you purchased
+2️⃣ Reply to that file with /refund
+3️⃣ Bot will check if cookie is invalid
+4️⃣ If invalid & within warranty → Auto refund!
+
+━━━━━━━━━━━━━━━━━━━━
+*Warranty Periods:*
+• Reseller accounts: *18 hours*
+• Custom AI Credit: *24 hours*
+• Download Cookies: *30 days*
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+        return
+    
+    processing_msg = await update.message.reply_text("🔄 *Processing refund request...*", parse_mode='Markdown')
+    
+    try:
+        # Download the file
+        replied_msg = update.message.reply_to_message
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        
+        # Decode file content
+        cookie_content = None
+        encodings_to_try = ['utf-8', 'utf-8-sig', 'utf-16', 'utf-16-le', 'utf-16-be', 'cp1252', 'iso-8859-1', 'latin-1']
+        
+        for encoding in encodings_to_try:
+            try:
+                cookie_content = raw_bytes.decode(encoding)
+                break
+            except (UnicodeDecodeError, LookupError):
+                continue
+        
+        if cookie_content is None:
+            cookie_content = raw_bytes.decode('utf-8', errors='replace')
+        
+        if cookie_content.startswith('\ufeff'):
+            cookie_content = cookie_content[1:]
+        
+        # Hash the content to find the purchase
+        content_hash = hashlib.md5(cookie_content.encode()).hexdigest()
+        
+        # Find matching purchase by looking at stock that was sold to this user
+        # We'll match by file content hash or email from the cookie
+        validation = await validate_cookie_for_purchase(cookie_content)
+        cookie_email = validation.get('email', '').lower() if validation else ''
+        
+        # Find the purchase record
+        purchase = None
+        stock_item = None
+        
+        # Search in stock for this user's purchases
+        user_purchases = await db.stock.find({
+            "sold_to": telegram_id,
+            "sold": True
+        }, {"_id": 0}).to_list(100)
+        
+        for item in user_purchases:
+            # Match by email or content hash
+            if item.get('email', '').lower() == cookie_email:
+                stock_item = item
+                # Find matching purchase record
+                purchase = await db.purchases.find_one({
+                    "user_telegram_id": telegram_id,
+                    "stock_id": item['id']
+                }, {"_id": 0})
+                if not purchase:
+                    # Try to find by email if stock_id not in purchase
+                    purchase = await db.purchases.find_one({
+                        "user_telegram_id": telegram_id,
+                        "$or": [
+                            {"email": item.get('email')},
+                            {"plan": item.get('plan'), "credits": item.get('credits')}
+                        ]
+                    }, {"_id": 0, "sort": {"created_at": -1}})
+                break
+            
+            # Also try matching by file content
+            try:
+                stored_content = base64.b64decode(item['file_content']).decode('utf-8', errors='replace')
+                if stored_content.strip() == cookie_content.strip():
+                    stock_item = item
+                    purchase = await db.purchases.find_one({
+                        "user_telegram_id": telegram_id,
+                        "stock_id": item['id']
+                    }, {"_id": 0})
+                    break
+            except:
+                pass
+        
+        if not stock_item:
+            await processing_msg.edit_text(
+                "❌ *Purchase Not Found*\n\n"
+                "This cookie file wasn't purchased from your account.\n\n"
+                "_Make sure you're replying to a cookie file you purchased._",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Check if already refunded
+        if stock_item.get('refunded'):
+            await processing_msg.edit_text(
+                "❌ *Already Refunded*\n\n"
+                "This purchase has already been refunded.",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Determine warranty period based on purchase type
+        purchase_type = stock_item.get('sold_via', 'custom_credit')
+        sold_at = stock_item.get('sold_at')
+        
+        if not sold_at:
+            await processing_msg.edit_text(
+                "❌ *Purchase Date Unknown*\n\n"
+                "Cannot determine purchase date for warranty check.\n"
+                "Please contact support: @OGM010",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Parse purchase time
+        purchase_time = datetime.fromisoformat(sold_at.replace('Z', '+00:00'))
+        time_since_purchase = datetime.now(timezone.utc) - purchase_time
+        hours_since = time_since_purchase.total_seconds() / 3600
+        days_since = time_since_purchase.days
+        
+        # Determine warranty based on purchase type
+        warranty_hours = 24  # Default: Custom AI Credit
+        warranty_name = "Custom AI Credit"
+        
+        if purchase_type == 'reseller':
+            warranty_hours = 18
+            warranty_name = "Reseller"
+        elif purchase_type == 'download':
+            warranty_hours = 30 * 24  # 30 days
+            warranty_name = "Download Cookies"
+        
+        # Check if within warranty
+        if hours_since > warranty_hours:
+            if warranty_hours >= 24:
+                warranty_text = f"{warranty_hours // 24} days"
+            else:
+                warranty_text = f"{warranty_hours} hours"
+            
+            if hours_since >= 24:
+                elapsed_text = f"{days_since} days, {int(hours_since % 24)} hours"
+            else:
+                elapsed_text = f"{int(hours_since)} hours"
+            
+            await processing_msg.edit_text(
+                f"""
+❌ *Warranty Expired*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Purchase Type: *{warranty_name}*
+⏱️ Warranty: *{warranty_text}*
+📅 Time Since Purchase: *{elapsed_text}*
+━━━━━━━━━━━━━━━━━━━━
+
+Sorry, your warranty period has expired.
+Contact support for assistance: @OGM010
+""",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Now check if the cookie is actually invalid
+        await processing_msg.edit_text("🔄 *Validating cookie...*", parse_mode='Markdown')
+        
+        if validation and validation.get('valid'):
+            await processing_msg.edit_text(
+                f"""
+❌ *Refund Denied - Cookie is Valid*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{validation.get('email', 'N/A')}`
+🎯 Plan: *{validation.get('plan', 'N/A')}*
+💎 Credits: *{validation.get('credits', 0):,}*
+✅ Status: *VALID*
+━━━━━━━━━━━━━━━━━━━━
+
+This cookie is still working!
+Refunds are only for invalid/expired cookies.
+""",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Cookie is invalid and within warranty - Process refund!
+        # Get the purchase price
+        price = stock_item.get('price_at_sale', 0)
+        currency = user['currency']
+        
+        if price == 0:
+            # Try to get from purchase record or calculate
+            if purchase and purchase.get('price'):
+                price = purchase['price']
+            else:
+                # Calculate based on type
+                settings = await get_settings()
+                if purchase_type == 'reseller':
+                    price = settings.get('reseller_price', 150)
+                elif purchase_type == 'download':
+                    price = settings.get('download_cookies_price', 599)
+                else:
+                    # Custom AI credit - use stored price or estimate
+                    product = await db.products.find_one({"active": True}, {"_id": 0})
+                    if product:
+                        price = calculate_price(stock_item.get('credits', 0), stock_item.get('plan', 'Premium'), product)
+                    else:
+                        price = 300  # Default fallback
+        
+        # Refund to user balance
+        await db.users.update_one(
+            {"telegram_id": telegram_id},
+            {"$inc": {"balance": price}}
+        )
+        
+        # Mark stock as refunded
+        await db.stock.update_one(
+            {"id": stock_item['id']},
+            {"$set": {
+                "refunded": True,
+                "refunded_at": datetime.now(timezone.utc).isoformat(),
+                "refund_reason": "auto_warranty"
+            }}
+        )
+        
+        # Record refund
+        await db.refunds.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "stock_id": stock_item['id'],
+            "email": stock_item.get('email'),
+            "purchase_type": purchase_type,
+            "amount": price,
+            "currency": currency,
+            "reason": "Cookie invalid within warranty",
+            "validation_error": validation.get('error', 'Unknown') if validation else 'Validation failed',
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Get updated balance
+        updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        
+        # Calculate remaining warranty time
+        remaining_hours = warranty_hours - hours_since
+        if remaining_hours >= 24:
+            remaining_text = f"{int(remaining_hours // 24)} days, {int(remaining_hours % 24)} hours"
+        else:
+            remaining_text = f"{int(remaining_hours)} hours"
+        
+        await processing_msg.edit_text(
+            f"""
+✅ *Refund Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 *Purchase Details:*
+📧 Account: `{stock_item.get('email', 'N/A')}`
+🎯 Plan: *{stock_item.get('plan', 'N/A')}*
+💎 Credits: *{stock_item.get('credits', 0):,}*
+
+━━━━━━━━━━━━━━━━━━━━
+💸 *Refund Details:*
+💰 Amount: *{price:.0f} {currency}*
+💵 New Balance: *{updated_user['balance']:.2f} {currency}*
+📋 Type: *{warranty_name}*
+
+━━━━━━━━━━━━━━━━━━━━
+❌ Cookie Status: *INVALID*
+⏱️ Warranty Remaining: *{remaining_text}*
+━━━━━━━━━━━━━━━━━━━━
+
+Your balance has been restored! 🎉
+""",
+            parse_mode='Markdown'
+        )
+        
+        # Notify admin about refund
+        try:
+            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+            await context.bot.send_message(
+                chat_id=admin_id,
+                text=f"""
+💸 *AUTO REFUND PROCESSED*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 User: @{user.get('username', 'N/A')}
+🆔 ID: `{telegram_id}`
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{stock_item.get('email', 'N/A')}`
+🎯 Plan: {stock_item.get('plan', 'N/A')}
+💎 Credits: {stock_item.get('credits', 0):,}
+━━━━━━━━━━━━━━━━━━━━
+💰 Refunded: *{price:.0f} {currency}*
+📋 Type: {warranty_name}
+❌ Reason: Cookie invalid within warranty
+━━━━━━━━━━━━━━━━━━━━
+""",
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to notify admin about refund: {e}")
+        
+    except Exception as e:
+        logger.error(f"Refund error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error processing refund:*\n\n{str(e)[:200]}\n\n"
+            "Please contact support: @OGM010",
+            parse_mode='Markdown'
+        )
+
+
 async def process_cookie_check(checking_msg, cookie_content: str):
     """Process and validate Freepik cookies"""
     import json
