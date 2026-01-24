@@ -524,10 +524,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
-        try:
-            # Step 1: Check session (using requests library like the working script)
-            session_resp = requests.get(
-                "https://www.freepik.com/api/user/session",
+        # Step 1: Check session (using requests library like the working script)
+        session_resp = requests.get(
+            "https://www.freepik.com/api/user/session",
                 cookies=cookies,
                 headers=headers,
                 timeout=15
