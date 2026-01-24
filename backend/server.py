@@ -416,16 +416,31 @@ async def check_cookie_command(update: Update, context):
             try:
                 file = await context.bot.get_file(replied_msg.document.file_id)
                 file_bytes = await file.download_as_bytearray()
+                raw_bytes = bytes(file_bytes)
+                
                 # Try to decode with multiple encodings
-                for encoding in ['utf-8', 'utf-8-sig', 'latin-1', 'cp1252']:
+                cookie_content = None
+                encodings_to_try = ['utf-8', 'utf-8-sig', 'utf-16', 'utf-16-le', 'utf-16-be', 'cp1252', 'iso-8859-1', 'latin-1']
+                
+                for encoding in encodings_to_try:
                     try:
-                        cookie_content = bytes(file_bytes).decode(encoding)
+                        cookie_content = raw_bytes.decode(encoding)
+                        logger.info(f"Successfully decoded file with {encoding}")
                         break
-                    except:
+                    except (UnicodeDecodeError, LookupError):
                         continue
-                if not cookie_content:
-                    cookie_content = bytes(file_bytes).decode('utf-8', errors='ignore')
+                
+                # Final fallback: decode with errors='replace' to handle any byte
+                if cookie_content is None:
+                    cookie_content = raw_bytes.decode('utf-8', errors='replace')
+                    logger.info("Used UTF-8 with replacement characters")
+                
+                # Remove BOM if present
+                if cookie_content.startswith('\ufeff'):
+                    cookie_content = cookie_content[1:]
+                    
             except Exception as e:
+                logger.error(f"Error downloading/decoding file: {e}")
                 await checking_msg.edit_text(f"❌ *Error downloading file:* {str(e)[:100]}", parse_mode='Markdown')
                 return
         
