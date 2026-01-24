@@ -4820,7 +4820,8 @@ Please wait for admin to upload new accounts or contact support.
         parse_mode='Markdown'
     )
     
-    valid_accounts = []
+    all_accounts = []  # All accounts to deliver
+    valid_count = 0
     invalid_count = 0
     validations = {}  # Store validation results for capture message
     
@@ -4830,31 +4831,20 @@ Please wait for admin to upload new accounts or contact support.
             cookie_text = file_content.decode('utf-8', errors='replace')
             
             validation = await validate_cookie_for_purchase(cookie_text)
+            validations[acc['id']] = validation
+            all_accounts.append(acc)
             
             if validation['valid']:
-                valid_accounts.append(acc)
-                validations[acc['id']] = validation
+                valid_count += 1
             else:
                 invalid_count += 1
-                # Mark invalid account
-                await db.stock.update_one(
-                    {"id": acc['id']},
-                    {
-                        "$set": {
-                            "sold": True,
-                            "sold_to": "INVALID_REMOVED",
-                            "sold_at": datetime.now(timezone.utc).isoformat(),
-                            "invalid_reason": validation['error']
-                        }
-                    }
-                )
             
             # Update progress
             if (i + 1) % 2 == 0 or i == len(accounts) - 1:
                 try:
                     await progress_msg.edit_text(
                         f"🔄 *Checking accounts...*\n\n"
-                        f"✅ Valid: {len(valid_accounts)}\n"
+                        f"✅ Valid: {valid_count}\n"
                         f"❌ Invalid: {invalid_count}\n"
                         f"📊 Progress: {i + 1}/{len(accounts)}",
                         parse_mode='Markdown'
@@ -4863,6 +4853,9 @@ Please wait for admin to upload new accounts or contact support.
                     pass
         except Exception as e:
             logger.error(f"Error validating membership account: {e}")
+            # Still add the account even if validation failed
+            all_accounts.append(acc)
+            validations[acc['id']] = {'valid': False, 'error': str(e)[:30]}
             invalid_count += 1
     
     # Delete progress message
@@ -4871,58 +4864,83 @@ Please wait for admin to upload new accounts or contact support.
     except:
         pass
     
-    if not valid_accounts:
-        await query.message.reply_text(
-            f"""
-❌ *No Valid Accounts Available*
-
-━━━━━━━━━━━━━━━━━━━━
-All {len(accounts)} accounts were invalid and have been removed.
-
-Please try again tomorrow or contact support.
-━━━━━━━━━━━━━━━━━━━━
-""",
-            reply_markup=get_main_keyboard(),
-            parse_mode='Markdown'
-        )
-        return
+    # Notify admin if ALL invalid OR 50%+ invalid
+    total_accounts = len(all_accounts)
+    invalid_percentage = (invalid_count / total_accounts * 100) if total_accounts > 0 else 0
     
-    # Record this member's claim with valid accounts only
+    if invalid_count > 0 and (invalid_count == total_accounts or invalid_percentage >= 50):
+        try:
+            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+            user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+            username = user.get('username', 'Unknown') if user else 'Unknown'
+            
+            alert_type = "🚨 ALL INVALID" if invalid_count == total_accounts else f"⚠️ {invalid_percentage:.0f}% INVALID"
+            
+            await context.bot.send_message(
+                chat_id=admin_id,
+                text=f"""
+{alert_type} *Membership Stock Alert!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 User: @{username}
+🏷️ Base: #{base_id}
+📅 Date: {today}
+━━━━━━━━━━━━━━━━━━━━
+📦 Total Accounts: *{total_accounts}*
+✅ Valid: *{valid_count}*
+❌ Invalid: *{invalid_count}* ({invalid_percentage:.0f}%)
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Please check and refill Cloud Stock!
+""",
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to send admin alert: {e}")
+    
+    # Record this member's claim with ALL accounts
     await db.membership_claims.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
         "base_id": base_id,
-        "accounts_count": len(valid_accounts),
-        "account_ids": [acc['id'] for acc in valid_accounts],
+        "accounts_count": len(all_accounts),
+        "account_ids": [acc['id'] for acc in all_accounts],
+        "valid_count": valid_count,
         "invalid_count": invalid_count,
         "claimed_at": datetime.now(timezone.utc).isoformat()
     })
     
-    # Calculate total credits given (from validation results)
-    total_credits = sum(validations.get(acc['id'], {}).get('credits', acc.get('credits', 0)) for acc in valid_accounts)
+    # Calculate total credits (from validation results, 0 for invalid)
+    total_credits = sum(validations.get(acc['id'], {}).get('credits', acc.get('credits', 0)) for acc in all_accounts)
     
     # Send success message
-    invalid_msg = f"\n⚠️ {invalid_count} invalid accounts were skipped" if invalid_count > 0 else ""
+    status_msg = ""
+    if invalid_count > 0:
+        if invalid_count == total_accounts:
+            status_msg = "\n\n⚠️ _All accounts may be expired. Admin has been notified._"
+        elif invalid_percentage >= 50:
+            status_msg = f"\n\n⚠️ _{invalid_count}/{total_accounts} accounts may be expired._"
+    
     success_text = f"""
 ✅ *Accounts Collected!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📦 Valid Accounts: *{len(valid_accounts)}*
+📦 Accounts: *{len(all_accounts)}*
 💎 Total Credits: *{total_credits:,}*
 🏷️ Base: *#{base_id}*
 📅 Date: *{today}*
-━━━━━━━━━━━━━━━━━━━━{invalid_msg}
+━━━━━━━━━━━━━━━━━━━━
 
 Your cookie files are being sent...
 
-⏰ Next collection in *24 hours*
+⏰ Next collection in *24 hours*{status_msg}
 """
     
     await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
-    # Send each valid account as a file with full capture
+    # Send ALL accounts as files with full capture
     import io
-    for acc in valid_accounts:
+    for acc in all_accounts:
         try:
             file_content = base64.b64decode(acc['file_content'])
             cookie_text = file_content.decode('utf-8', errors='replace')
@@ -4931,7 +4949,23 @@ Your cookie files are being sent...
             
             # Get validation result for capture message
             validation = validations.get(acc['id'], {})
-            capture_caption = format_capture_message(validation, acc)
+            
+            # Add warning if invalid
+            if not validation.get('valid'):
+                capture_caption = f"""
+⚠️ *Account May Be Expired*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: {acc.get('email', 'N/A')}
+🎯 Plan: {acc.get('plan', 'N/A')}
+💎 Credits: {acc.get('credits', 0):,}
+━━━━━━━━━━━━━━━━━━━━
+❌ Status: *{validation.get('error', 'Unknown error')}*
+
+_Please try the cookie. If not working, contact support._
+"""
+            else:
+                capture_caption = format_capture_message(validation, acc)
             
             # Generate open URL
             open_url = await generate_open_url(cookie_text, validation, acc)
