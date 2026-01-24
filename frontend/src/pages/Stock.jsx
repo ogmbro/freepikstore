@@ -220,12 +220,12 @@ export default function Stock() {
               {uploading ? (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  Validating & Uploading...
+                  Uploading...
                 </>
               ) : (
                 <>
                   <Upload className="w-4 h-4 mr-2" />
-                  Upload Cookies (Auto-Validate)
+                  Upload Cookies
                 </>
               )}
             </Button>
