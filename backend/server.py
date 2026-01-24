@@ -5502,41 +5502,40 @@ Cookie files incoming... 📨
             if validation.get('valid'):
                 capture_msg = f"""
 ╔═══════════════════════╗
-║  👑 *VIP ACCOUNT #{idx}*  ║
+║  👑 VIP ACCOUNT #{idx}  ║
 ╚═══════════════════════╝
 
 ━━━━━━━━━━━━━━━━━━━━
-✅ Status: *ACTIVE*
+✅ Status: ACTIVE
 👤 User: {validation.get('username', 'N/A')}
-📧 Email: `{validation.get('email', 'N/A')}`
+📧 Email: {validation.get('email', 'N/A')}
 ━━━━━━━━━━━━━━━━━━━━
-🎯 Plan: *{validation.get('plan', 'Premium')}*
-💎 Credits: *{validation.get('credits', 0):,}*/{validation.get('credits_total', 0):,}
+🎯 Plan: {validation.get('plan', 'Premium')}
+💎 Credits: {validation.get('credits', 0):,}/{validation.get('credits_total', 0):,}
 📅 Billing: {validation.get('next_billing', 'N/A')}
 ━━━━━━━━━━━━━━━━━━━━
 
-🔐 _Exclusive VIP Account_
+🔐 Exclusive VIP Account
 """
             else:
                 capture_msg = f"""
 ╔═══════════════════════╗
-║  ⚠️ *ACCOUNT #{idx}*  ║
+║  ⚠️ ACCOUNT #{idx}  ║
 ╚═══════════════════════╝
 
 ━━━━━━━━━━━━━━━━━━━━
-❌ Status: *{validation.get('error', 'May be expired')}*
-📧 Email: `{acc.get('email', 'N/A')}`
+❌ Status: {validation.get('error', 'May be expired')}
+📧 Email: {acc.get('email', 'N/A')}
 🎯 Plan: {acc.get('plan', 'N/A')}
 ━━━━━━━━━━━━━━━━━━━━
 
-_Try the cookie. Contact support if not working._
+Try the cookie. Contact support if not working.
 """
             
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
-                caption=capture_msg,
-                parse_mode='Markdown'
+                caption=capture_msg
             )
         except Exception as e:
             logger.error(f"Failed to send VIP account: {e}")
