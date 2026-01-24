@@ -86,99 +86,124 @@ class TestAdminPanelLogin:
         print("✅ Admin login correctly rejects empty password")
 
 
-class TestPrivateVIPBaseAPI:
-    """Test Private VIP Base API endpoints"""
+class TestAdminPrivateVIPBaseAPI:
+    """Test Private VIP Base admin API endpoints"""
     
-    def test_get_cloud_stock(self):
-        """Test getting cloud stock"""
-        response = requests.get(f"{BASE_URL}/api/cloud-stock")
+    def test_get_admin_cloud_stock(self):
+        """Test getting cloud stock via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/cloud-stock")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Cloud stock endpoint working - {len(data)} items")
+        print(f"✅ Admin cloud stock endpoint working - {len(data)} items")
     
-    def test_get_stats(self):
-        """Test getting stats endpoint"""
-        response = requests.get(f"{BASE_URL}/api/stats")
+    def test_get_admin_stats(self):
+        """Test getting admin stats endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/stats")
         assert response.status_code == 200
         data = response.json()
         assert 'total_users' in data
         assert 'total_stock' in data
-        print(f"✅ Stats endpoint working - Users: {data.get('total_users')}, Stock: {data.get('total_stock')}")
+        print(f"✅ Admin stats endpoint working - Users: {data.get('total_users')}, Stock: {data.get('total_stock')}")
     
-    def test_get_users(self):
-        """Test getting users list"""
-        response = requests.get(f"{BASE_URL}/api/users")
+    def test_get_admin_users(self):
+        """Test getting users list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/users")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Users endpoint working - {len(data)} users")
+        print(f"✅ Admin users endpoint working - {len(data)} users")
     
-    def test_get_settings(self):
-        """Test getting settings"""
-        response = requests.get(f"{BASE_URL}/api/settings")
+    def test_get_admin_settings(self):
+        """Test getting settings via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/settings")
         assert response.status_code == 200
         data = response.json()
         assert 'exchange_rate' in data or 'payment_methods' in data
-        print("✅ Settings endpoint working")
-
-
-class TestPrivateVIPBaseCollections:
-    """Test MongoDB collections for Private VIP Base"""
-    
-    def test_private_base_collection_accessible(self):
-        """Test that private_base collection is accessible via API"""
-        # This tests the cloud stock endpoint which interacts with private_base
-        response = requests.get(f"{BASE_URL}/api/cloud-stock")
-        assert response.status_code == 200
-        print("✅ Cloud stock (related to private_base) accessible")
+        print("✅ Admin settings endpoint working")
     
     def test_distribute_cloud_stock_endpoint(self):
         """Test distribute cloud stock endpoint exists"""
-        response = requests.post(f"{BASE_URL}/api/cloud-stock/distribute")
+        response = requests.post(f"{BASE_URL}/api/admin/cloud-stock/distribute")
         # Should return 200 or 400 (if no stock), not 404
         assert response.status_code in [200, 400, 422]
         print(f"✅ Distribute cloud stock endpoint exists (status: {response.status_code})")
 
 
-class TestMembershipEndpoints:
-    """Test membership-related endpoints"""
+class TestAdminMembershipEndpoints:
+    """Test membership-related admin endpoints"""
     
-    def test_get_memberships(self):
-        """Test getting memberships list"""
-        response = requests.get(f"{BASE_URL}/api/memberships")
+    def test_get_admin_memberships(self):
+        """Test getting memberships list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/memberships")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Memberships endpoint working - {len(data)} memberships")
+        print(f"✅ Admin memberships endpoint working - {len(data)} memberships")
     
-    def test_get_deposits(self):
-        """Test getting deposits list"""
-        response = requests.get(f"{BASE_URL}/api/deposits")
+    def test_get_admin_deposits(self):
+        """Test getting deposits list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/deposits")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Deposits endpoint working - {len(data)} deposits")
+        print(f"✅ Admin deposits endpoint working - {len(data)} deposits")
     
-    def test_get_stock(self):
-        """Test getting stock list"""
-        response = requests.get(f"{BASE_URL}/api/stock")
+    def test_get_admin_stock(self):
+        """Test getting stock list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/stock")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Stock endpoint working - {len(data)} items")
+        print(f"✅ Admin stock endpoint working - {len(data)} items")
 
 
-class TestBaseManagement:
-    """Test base management endpoints"""
+class TestAdminBaseManagement:
+    """Test base management admin endpoints"""
     
-    def test_get_bases(self):
-        """Test getting bases list"""
-        response = requests.get(f"{BASE_URL}/api/bases")
+    def test_get_admin_bases(self):
+        """Test getting bases list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/bases")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        print(f"✅ Bases endpoint working - {len(data)} bases")
+        print(f"✅ Admin bases endpoint working - {len(data)} bases")
+
+
+class TestAdminProductsEndpoints:
+    """Test products admin endpoints"""
+    
+    def test_get_admin_products(self):
+        """Test getting products list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/products")
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data, list)
+        print(f"✅ Admin products endpoint working - {len(data)} products")
+
+
+class TestAdminPurchasesEndpoints:
+    """Test purchases admin endpoints"""
+    
+    def test_get_admin_purchases(self):
+        """Test getting purchases list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/purchases")
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data, list)
+        print(f"✅ Admin purchases endpoint working - {len(data)} purchases")
+
+
+class TestAdminTicketsEndpoints:
+    """Test support tickets admin endpoints"""
+    
+    def test_get_admin_tickets(self):
+        """Test getting tickets list via admin endpoint"""
+        response = requests.get(f"{BASE_URL}/api/admin/tickets")
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data, list)
+        print(f"✅ Admin tickets endpoint working - {len(data)} tickets")
 
 
 class TestTelegramBotFunctions:
