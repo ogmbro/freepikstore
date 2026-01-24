@@ -704,28 +704,36 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
         
         if filename.lower().endswith('.zip'):
             with zipfile.ZipFile(archive_path, 'r') as zf:
-                for name in zf.namelist():
-                    if name.endswith('.txt') and not name.startswith('__MACOSX'):
+                all_files = zf.namelist()
+                logger.info(f"ZIP contains {len(all_files)} items: {all_files[:10]}")
+                for name in all_files:
+                    basename = os.path.basename(name)
+                    if basename.lower().endswith('.txt') and not name.startswith('__MACOSX') and not basename.startswith('.'):
                         try:
                             content = zf.read(name)
                             extracted_files.append({
-                                'filename': os.path.basename(name),
+                                'filename': basename,
                                 'content': content
                             })
+                            logger.info(f"Extracted: {basename}")
                         except Exception as e:
                             logger.error(f"Error reading {name}: {e}")
         
         elif filename.lower().endswith('.rar'):
             try:
                 with rarfile.RarFile(archive_path, 'r') as rf:
-                    for name in rf.namelist():
-                        if name.endswith('.txt'):
+                    all_files = rf.namelist()
+                    logger.info(f"RAR contains {len(all_files)} items: {all_files[:10]}")
+                    for name in all_files:
+                        basename = os.path.basename(name)
+                        if basename.lower().endswith('.txt') and not basename.startswith('.'):
                             try:
                                 content = rf.read(name)
                                 extracted_files.append({
-                                    'filename': os.path.basename(name),
+                                    'filename': basename,
                                     'content': content
                                 })
+                                logger.info(f"Extracted: {basename}")
                             except Exception as e:
                                 logger.error(f"Error reading {name}: {e}")
             except Exception as e:
@@ -957,28 +965,36 @@ _Use /add for single file with validation_
         
         if filename.lower().endswith('.zip'):
             with zipfile.ZipFile(archive_path, 'r') as zf:
-                for name in zf.namelist():
-                    if name.endswith('.txt') and not name.startswith('__MACOSX'):
+                all_files = zf.namelist()
+                logger.info(f"ZIP contains {len(all_files)} items: {all_files[:10]}")
+                for name in all_files:
+                    basename = os.path.basename(name)
+                    if basename.lower().endswith('.txt') and not name.startswith('__MACOSX') and not basename.startswith('.'):
                         try:
                             content = zf.read(name)
                             extracted_files.append({
-                                'filename': os.path.basename(name),
+                                'filename': basename,
                                 'content': content
                             })
+                            logger.info(f"Extracted: {basename}")
                         except Exception as e:
                             logger.error(f"Error reading {name}: {e}")
         
         elif filename.lower().endswith('.rar'):
             try:
                 with rarfile.RarFile(archive_path, 'r') as rf:
-                    for name in rf.namelist():
-                        if name.endswith('.txt'):
+                    all_files = rf.namelist()
+                    logger.info(f"RAR contains {len(all_files)} items: {all_files[:10]}")
+                    for name in all_files:
+                        basename = os.path.basename(name)
+                        if basename.lower().endswith('.txt') and not basename.startswith('.'):
                             try:
                                 content = rf.read(name)
                                 extracted_files.append({
-                                    'filename': os.path.basename(name),
+                                    'filename': basename,
                                     'content': content
                                 })
+                                logger.info(f"Extracted: {basename}")
                             except Exception as e:
                                 logger.error(f"Error reading {name}: {e}")
             except Exception as e:
