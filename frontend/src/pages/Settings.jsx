@@ -32,6 +32,7 @@ export default function Settings() {
     exchange_rate: 120,
     reseller_price_per_account: 150,
     download_cookies_price: 599,
+    reseller_discount_percent: 10,
     deposit_agent_username: "OGM010",
     bot_token: "",
     cryptopay_token: "",
