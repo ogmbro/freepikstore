@@ -3097,6 +3097,7 @@ Please try again with a smaller quantity or wait for new stock.
     
     # Process purchase with valid items only
     actual_price = (reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)) * len(valid_items)
+    per_item_price = reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)
     
     await db.users.update_one(
         {"telegram_id": telegram_id},
@@ -3112,7 +3113,9 @@ Please try again with a smaller quantity or wait for new stock.
                 "$set": {
                     "sold": True,
                     "sold_to": telegram_id,
-                    "sold_at": datetime.now(timezone.utc).isoformat()
+                    "sold_at": datetime.now(timezone.utc).isoformat(),
+                    "sold_via": "reseller",
+                    "price_at_sale": per_item_price
                 }
             }
         )
@@ -3122,10 +3125,12 @@ Please try again with a smaller quantity or wait for new stock.
         await db.purchases.insert_one({
             "id": generate_id(),
             "user_telegram_id": telegram_id,
+            "stock_id": item['id'],
+            "email": item.get('email'),
             "product_name": "Freepik Premium",
             "plan": item['plan'],
             "credits": item['credits'],
-            "price": reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120),
+            "price": per_item_price,
             "currency": user['currency'],
             "purchase_type": "reseller",
             "created_at": datetime.now(timezone.utc).isoformat()
