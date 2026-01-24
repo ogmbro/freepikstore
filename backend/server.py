@@ -4940,20 +4940,11 @@ _Please try the cookie. If not working, contact support._
             else:
                 capture_caption = format_capture_message(validation, acc)
             
-            # Generate open URL
-            open_url = await generate_open_url(cookie_text, validation, acc)
-            
-            # Create inline keyboard with Open Account button
-            open_keyboard = InlineKeyboardMarkup([
-                [InlineKeyboardButton("🚀 Open Account", url=open_url)]
-            ])
-            
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
                 caption=capture_caption,
-                parse_mode='Markdown',
-                reply_markup=open_keyboard
+                parse_mode='Markdown'
             )
         except Exception as e:
             logger.error(f"Failed to send membership account: {e}")
