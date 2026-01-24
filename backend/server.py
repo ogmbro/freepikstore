@@ -4962,7 +4962,7 @@ async def handle_deposit_text(update, context, text, telegram_id):
             # Add CryptoPay option (auto payment)
             if crypto_pay:
                 keyboard.insert(0, [InlineKeyboardButton(
-                    "⚡ CryptoPay (Auto - USDT/TON/BTC)",
+                    "⚡ CryptoPay (Auto - USDT)",
                     callback_data="deposit_cryptopay"
                 )])
             
