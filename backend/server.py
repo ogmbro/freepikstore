@@ -5012,12 +5012,11 @@ async def show_private_vip_menu(update, telegram_id, context):
 ✨ *Premium VIP Benefits*
 ━━━━━━━━━━━━━━━━━━━━
 
-🌟 *Lifetime VIP Access*
-📦 Daily premium accounts
+🌟 *Private VIP Base Access*
+📦 Super high quality private accounts
 👥 Same accounts as all VIP members
 🔒 Exclusive VIP-only stock
 💎 Priority support
-🎯 Best quality accounts
 
 ━━━━━━━━━━━━━━━━━━━━
 💰 *Price:* {currency_symbol} *{vip_price_display:,.0f}*
@@ -5027,7 +5026,7 @@ async def show_private_vip_menu(update, telegram_id, context):
 """
         
         keyboard = [
-            [InlineKeyboardButton(f"👑 Buy VIP - {currency_symbol} {vip_price_display:,.0f}", callback_data="buy_vip_membership")],
+            [InlineKeyboardButton(f"👑 Buy Private VIP - {currency_symbol} {vip_price_display:,.0f}", callback_data="buy_vip_membership")],
             [InlineKeyboardButton("🔙 Back to Menu", callback_data="back_to_menu")]
         ]
         
