@@ -6314,70 +6314,24 @@ Click "🎫 Membership" to collect daily accounts!
             except:
                 pass
         
-        elif action == 'distribute_private':
+        elif action == 'set_vip_limit':
             try:
-                accounts_per_member = int(text.strip())
-                if accounts_per_member <= 0:
+                vip_limit = int(text.strip())
+                if vip_limit <= 0:
                     await update.message.reply_text("❌ Enter a valid number (e.g., 5)", parse_mode='Markdown')
                     return True
                 
-                # Get private base members
-                private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
-                if not private_members:
-                    await update.message.reply_text("❌ No members in Private VIP Base.", parse_mode='Markdown')
-                    return True
-                
-                total_needed = len(private_members) * accounts_per_member
-                
-                # Get available cloud stock (not distributed)
-                available = await db.cloud_stock.find({"distributed": {"$ne": True}}, {"_id": 0}).to_list(total_needed)
-                
-                if len(available) < total_needed:
-                    await update.message.reply_text(
-                        f"❌ Not enough Cloud Stock!\n\n"
-                        f"Needed: {total_needed} ({len(private_members)} members × {accounts_per_member})\n"
-                        f"Available: {len(available)}",
-                        parse_mode='Markdown'
-                    )
-                    return True
-                
-                # Distribute accounts
-                today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
-                distributed_ids = []
-                
-                for i, stock in enumerate(available[:total_needed]):
-                    member_idx = i // accounts_per_member
-                    member_id = private_members[member_idx]['telegram_id']
-                    
-                    await db.cloud_stock.update_one(
-                        {"id": stock['id']},
-                        {
-                            "$set": {
-                                "distributed": True,
-                                "distributed_to": "private_base",
-                                "private_member_id": member_id,
-                                "distributed_date": today
-                            }
-                        }
-                    )
-                    distributed_ids.append(stock['id'])
-                
-                # Record distribution
-                await db.private_distributions.insert_one({
-                    "date": today,
-                    "accounts_count": accounts_per_member,
-                    "members_count": len(private_members),
-                    "total_distributed": len(distributed_ids),
-                    "stock_ids": distributed_ids,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
+                # Save VIP daily limit to settings
+                await db.settings.update_one(
+                    {"type": "global"},
+                    {"$set": {"vip_daily_limit": vip_limit}},
+                    upsert=True
+                )
                 
                 await update.message.reply_text(
-                    f"✅ *Private Distribution Complete!*\n\n"
-                    f"📅 Date: {today}\n"
-                    f"👑 Members: {len(private_members)}\n"
-                    f"📦 Per Member: {accounts_per_member}\n"
-                    f"📊 Total: {len(distributed_ids)} accounts",
+                    f"✅ *VIP Daily Limit Updated!*\n\n"
+                    f"📦 New Limit: *{vip_limit}* accounts/day per VIP member\n\n"
+                    f"_VIP members can now collect {vip_limit} accounts daily from Cloud Stock._",
                     parse_mode='Markdown'
                 )
             except ValueError:
