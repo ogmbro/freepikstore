@@ -5981,6 +5981,116 @@ Click "🎫 Membership" to collect daily accounts!
             username_safe = username.replace('_', '\\_')
             await update.message.reply_text(f"✅ Deposit Agent set to *@{username_safe}*\n\n_Users will now be redirected to this agent for deposits._", parse_mode='Markdown')
         
+        elif action == 'add_private_member':
+            user_id = text.strip()
+            # Check if user exists
+            user = await db.users.find_one({"telegram_id": user_id}, {"_id": 0})
+            if not user:
+                await update.message.reply_text(f"❌ User `{user_id}` not found. They need to /start the bot first.", parse_mode='Markdown')
+                return True
+            
+            # Check if already in private base
+            existing = await db.private_base.find_one({"telegram_id": user_id})
+            if existing:
+                await update.message.reply_text(f"⚠️ User `{user_id}` is already in Private VIP Base.", parse_mode='Markdown')
+                return True
+            
+            # Add to private base
+            await db.private_base.insert_one({
+                "telegram_id": user_id,
+                "added_at": datetime.now(timezone.utc).isoformat(),
+                "added_by": telegram_id
+            })
+            
+            username_safe = (user.get('username') or 'N/A').replace('_', '\\_')
+            await update.message.reply_text(
+                f"✅ *Added to Private VIP Base*\n\n"
+                f"👤 @{username_safe}\n"
+                f"🆔 `{user_id}`",
+                parse_mode='Markdown'
+            )
+            
+            # Notify user
+            try:
+                await bot.send_message(
+                    int(user_id),
+                    "👑 *Welcome to Private VIP Base!*\n\n"
+                    "You now have access to exclusive premium accounts.\n\n"
+                    "Click '🎫 Membership' to collect your accounts!",
+                    parse_mode='Markdown'
+                )
+            except:
+                pass
+        
+        elif action == 'distribute_private':
+            try:
+                accounts_per_member = int(text.strip())
+                if accounts_per_member <= 0:
+                    await update.message.reply_text("❌ Enter a valid number (e.g., 5)", parse_mode='Markdown')
+                    return True
+                
+                # Get private base members
+                private_members = await db.private_base.find({}, {"_id": 0}).to_list(100)
+                if not private_members:
+                    await update.message.reply_text("❌ No members in Private VIP Base.", parse_mode='Markdown')
+                    return True
+                
+                total_needed = len(private_members) * accounts_per_member
+                
+                # Get available cloud stock (not distributed)
+                available = await db.cloud_stock.find({"distributed": {"$ne": True}}, {"_id": 0}).to_list(total_needed)
+                
+                if len(available) < total_needed:
+                    await update.message.reply_text(
+                        f"❌ Not enough Cloud Stock!\n\n"
+                        f"Needed: {total_needed} ({len(private_members)} members × {accounts_per_member})\n"
+                        f"Available: {len(available)}",
+                        parse_mode='Markdown'
+                    )
+                    return True
+                
+                # Distribute accounts
+                today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+                distributed_ids = []
+                
+                for i, stock in enumerate(available[:total_needed]):
+                    member_idx = i // accounts_per_member
+                    member_id = private_members[member_idx]['telegram_id']
+                    
+                    await db.cloud_stock.update_one(
+                        {"id": stock['id']},
+                        {
+                            "$set": {
+                                "distributed": True,
+                                "distributed_to": "private_base",
+                                "private_member_id": member_id,
+                                "distributed_date": today
+                            }
+                        }
+                    )
+                    distributed_ids.append(stock['id'])
+                
+                # Record distribution
+                await db.private_distributions.insert_one({
+                    "date": today,
+                    "accounts_count": accounts_per_member,
+                    "members_count": len(private_members),
+                    "total_distributed": len(distributed_ids),
+                    "stock_ids": distributed_ids,
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                })
+                
+                await update.message.reply_text(
+                    f"✅ *Private Distribution Complete!*\n\n"
+                    f"📅 Date: {today}\n"
+                    f"👑 Members: {len(private_members)}\n"
+                    f"📦 Per Member: {accounts_per_member}\n"
+                    f"📊 Total: {len(distributed_ids)} accounts",
+                    parse_mode='Markdown'
+                )
+            except ValueError:
+                await update.message.reply_text("❌ Invalid number. Enter e.g., 5", parse_mode='Markdown')
+        
         elif action == 'add_payment_method':
             if '|' not in text:
                 await update.message.reply_text("❌ Invalid format. Use: `name|number`", parse_mode='Markdown')
