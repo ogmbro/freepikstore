@@ -10109,6 +10109,12 @@ async def api_health_check():
 async def startup():
     # Initialize settings
     await get_settings()
+    
+    # Check if bot should be disabled (for preview environment when deployed version is running)
+    if os.environ.get('DISABLE_BOT', 'false').lower() == 'true':
+        logger.info("Bot is disabled via DISABLE_BOT=true. Only API will run.")
+        return
+    
     # Auto-start bot (don't crash if token is invalid)
     try:
         await start_bot()
