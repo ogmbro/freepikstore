@@ -4568,6 +4568,56 @@ Would you like to buy {available_count} accounts?
     
     # We have enough valid items - proceed with purchase
     await complete_reseller_purchase(query, telegram_id, valid_items[:quantity], user, settings, context)
+
+
+async def complete_reseller_purchase(query, telegram_id, valid_items, user, settings, context):
+    """Complete the reseller purchase after validation"""
+    reseller_price_bdt = settings.get('reseller_price_per_account', 150)
+    
+    actual_price = (reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)) * len(valid_items)
+    per_item_price = reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)
+    
+    # Deduct balance
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$inc": {"balance": -actual_price, "total_purchases": len(valid_items)}}
+    )
+    
+    # Mark valid items as sold and record purchases
+    purchased_items = []
+    for item in valid_items:
+        await db.stock.update_one(
+            {"id": item['id']},
+            {
+                "$set": {
+                    "sold": True,
+                    "sold_to": telegram_id,
+                    "sold_at": datetime.now(timezone.utc).isoformat(),
+                    "sold_via": "reseller",
+                    "price_at_sale": per_item_price
+                }
+            }
+        )
+        purchased_items.append(item)
+        
+        # Record purchase
+        await db.purchases.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "stock_id": item['id'],
+            "email": item.get('email'),
+            "product_name": "Freepik Premium",
+            "plan": item.get('plan', 'Premium'),
+            "credits": item.get('credits', 0),
+            "price": per_item_price,
+            "currency": user['currency'],
+            "purchase_type": "reseller",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Get terms for reseller from settings
+    terms = settings.get('terms_messages', {}).get('reseller', 
+        "Wholesale accounts have AI Credits (Min 18k - Max 20000k).\nIf account is invalid or damaged within 18 hours, we will refund your balance.")
     
     # Send summary message
     updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
@@ -4598,26 +4648,36 @@ Support: @OGM010
     
     await query.message.reply_text(summary_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
-    # Send files with full capture details
+    # Send files with validation data from earlier
     import io
     for item in purchased_items:
-        file_content = base64.b64decode(item['file_content'])
-        cookie_text = file_content.decode('utf-8', errors='replace')
-        
-        # Get fresh validation with full capture for each item
-        item_validation = await validate_cookie_for_purchase(cookie_text)
-        
-        file_buffer = io.BytesIO(file_content)
-        file_buffer.name = item['filename']
-        
-        # Use full capture message
-        capture_caption = format_capture_message(item_validation, item)
-        
-        await context.bot.send_document(
-            chat_id=query.message.chat_id,
-            document=file_buffer,
-            caption=capture_caption
-        )
+        try:
+            file_content = base64.b64decode(item['file_content'])
+            file_buffer = io.BytesIO(file_content)
+            file_buffer.name = item.get('filename', f"{item.get('email', 'account')}.txt")
+            
+            # Use stored validation data
+            validation = item.get('validation', {})
+            if validation:
+                capture_caption = format_capture_message(validation, item)
+            else:
+                capture_caption = f"""
+✅ *Account Delivered*
+
+📧 Email: `{item.get('email', 'N/A')}`
+🎯 Plan: *{item.get('plan', 'N/A')}*
+💎 Credits: *{item.get('credits', 0):,}*
+"""
+            
+            await context.bot.send_document(
+                chat_id=query.message.chat_id,
+                document=file_buffer,
+                caption=capture_caption,
+                parse_mode='Markdown'
+            )
+            await asyncio.sleep(0.3)
+        except Exception as e:
+            logger.error(f"Failed to send reseller account: {e}")
     
     # Notify admin about purchase
     total_credits = sum(item.get('credits', 0) for item in purchased_items)
