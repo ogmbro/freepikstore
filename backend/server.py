@@ -1351,6 +1351,134 @@ async def clear_membership_command(update: Update, context):
         )
 
 
+async def admin_help_command(update: Update, context):
+    """Handle /ahelp command - Shows all admin commands and their usage
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    help_text = """
+🔐 *ADMIN COMMAND GUIDE*
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📦 *STOCK MANAGEMENT*
+━━━━━━━━━━━━━━━━━━━━
+
+`/add` - Add single cookie or ZIP/RAR with validation
+↳ Reply to a .txt file or ZIP/RAR
+↳ Validates each cookie before adding
+↳ Auto-prices 18k-20k credits at ৳150
+
+`/madd` - Mass add from ZIP/RAR without validation
+↳ Reply to ZIP/RAR file
+↳ Adds all .txt files directly
+↳ Faster but no validation
+
+`/addcloud` - Add to cloud stock (for membership)
+↳ Reply to ZIP/RAR file
+↳ Goes to cloud\\_stock collection
+↳ Used for membership/VIP delivery
+
+`/clears` - Clear regular stock
+↳ `/clears` - Clear unsold only
+↳ `/clears all` - Clear everything (incl. sold)
+
+━━━━━━━━━━━━━━━━━━━━
+
+👥 *MEMBERSHIP MANAGEMENT*
+━━━━━━━━━━━━━━━━━━━━
+
+`/clearm` - Clear membership data
+↳ `/clearm` - Clear claims only (keep members)
+↳ `/clearm all` - Clear everything
+
+`/bonus` - Give bonus accounts to members
+↳ `/bonus 3` - Give 3 extra accounts today
+↳ All members can claim once
+
+━━━━━━━━━━━━━━━━━━━━
+
+🔍 *COOKIE TOOLS*
+━━━━━━━━━━━━━━━━━━━━
+
+`/ck` - Check a cookie file
+↳ Reply to .txt cookie file
+↳ Shows credits, plan, status, etc.
+
+`/refund` - Process user refund request
+↳ User replies to purchased cookie
+↳ Validates and refunds if invalid
+
+━━━━━━━━━━━━━━━━━━━━
+
+⚙️ *BOT CONTROL*
+━━━━━━━━━━━━━━━━━━━━
+
+`/admin` - Open in-bot admin panel
+↳ Manage users, stock, settings
+↳ View stats and broadcasts
+
+`/start` - Restart user session
+`/ahelp` - Show this help message
+
+━━━━━━━━━━━━━━━━━━━━
+
+📊 *STOCK FLOW GUIDE*
+━━━━━━━━━━━━━━━━━━━━
+
+*Regular Stock* (`db.stock`)
+├─ Credits ≥18k → Reseller Panel
+├─ Credits <18k → Download Cookies
+└─ Buy AI Credit section
+
+*Cloud Stock* (`db.cloud_stock`)
+├─ Membership daily accounts
+└─ VIP/Private base accounts
+
+━━━━━━━━━━━━━━━━━━━━
+
+💰 *PRICING RULES*
+━━━━━━━━━━━━━━━━━━━━
+
+• 18k-20k credits → Auto ৳150
+• Reseller gets discount (configurable)
+• Credits <18k → Download section only
+
+━━━━━━━━━━━━━━━━━━━━
+
+📁 *FILE PATTERNS SUPPORTED*
+━━━━━━━━━━━━━━━━━━━━
+
+Pattern 1:
+`[email@domain.com] Credits[12345] Plan[Premium].txt`
+
+Pattern 2:
+`Credits [12345] [email@domain.com] [Premium].txt`
+
+━━━━━━━━━━━━━━━━━━━━
+
+🌐 *WEB ADMIN PANEL*
+━━━━━━━━━━━━━━━━━━━━
+
+Access via browser for:
+• Dashboard & Analytics
+• User Management
+• Stock Upload (bulk)
+• Settings Configuration
+• Base Management
+
+━━━━━━━━━━━━━━━━━━━━
+_Tip: Use /admin for quick access to bot admin panel_
+"""
+    
+    await update.message.reply_text(help_text, parse_mode='Markdown')
+
+
 async def add_cloud_command(update: Update, context):
     """Handle /addcloud command - Admin adds stock from ZIP/RAR without validation
     Usage: Reply to a ZIP/RAR file with /addcloud
