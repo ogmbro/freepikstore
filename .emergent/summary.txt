@@ -3,131 +3,145 @@ The user wants to create a Telegram e-commerce bot for selling premium AI tool a
 
 **PRODUCT REQUIREMENTS:**
 
-*   **Admin Panel (Web UI):** Full control over the bot, including user management, mass cookie upload, dynamic pricing for all products (including individual items), manual deposit gateway management, and a support system.
+*   **Admin Panel (Web UI):** Full control over the bot, including user management, mass cookie upload, dynamic pricing, manual deposit gateway management, and a support system. A field to manage reseller discounts was added.
 *   **Telegram Bot (User-facing):**
-    *   **Product Sales:** Sell Custom AI Credit accounts and Download Cookies (fixed-price items). Each cookie file is sold to only one person.
-    *   **Reseller System:** A restricted panel for approved resellers to buy accounts, including a custom amount purchase option.
-    *   **Membership System (Regular & VIP):** A subscription feature where members can claim a set number of accounts daily. All members in a base (Regular or VIP) receive the same accounts for that day. Includes a separate purchase flow for VIP.
-    *   **Core Features:** Multi-currency support (BDT/USD), a professional manual deposit flow, an automated crypto deposit flow (CryptoPay), user profile, and configurable T&Cs.
-    *   **In-Bot Admin Panel:** A comprehensive  command accessible only to a specific admin ID, allowing management of users, memberships, stock, prices, broadcasts, and settings directly from Telegram.
+    *   **Product Sales:** Sell Custom AI Credit accounts and Download Cookies.
+    *   **Reseller System:** A panel for approved resellers to buy accounts in bulk. This system was reworked to check accounts one-by-one with delays and handle partial availability.
+    *   **Membership System (Regular & VIP):** A subscription feature where members can claim a set number of accounts daily. This was heavily modified to use a separate  collection and deliver accounts unchecked with an on-demand Check Account button.
+    *   **Core Features:** Multi-currency support (BDT/USD), a professional manual deposit flow, an automated crypto deposit flow (CryptoPay - now limited to USDT).
+    *   **In-Bot Admin Panel:** A comprehensive  command.
     *   **Utility Commands:**
-        *   : Validate a cookie file and check its credits.
-        *   : Allow users to request a refund for an invalid purchased cookie within a warranty period.
-        *   : Admin-only command to add a single cookie file (or a ZIP/RAR archive with validation) to stock by replying to it.
-        *   : Admin-only command to bulk-add all cookies from a ZIP/RAR archive *without* validation.
-        *   : Admin-only command to grant a specific number of extra daily accounts to all members.
+        *   : Validate a cookie file.
+        *   : Request a refund for an invalid cookie.
+        *   : Admin-only command to add a single cookie/archive with validation.
+        *   : Admin-only command to bulk-add cookies from an archive without validation.
+        *   : Admin-only command to grant extra daily accounts.
+        *   : (New) Admin command to clear stock with confirmation.
+        *   : (New) Admin command to add stock to a separate  collection without validation.
+        *   : (New) Admin command to clear membership data.
+        *   : (New) Admin command providing a comprehensive guide to all commands.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a FastAPI backend, a React admin panel, and a MongoDB database. The backend runs a  instance which is the core of the application.
+A full-stack application with a FastAPI backend, a React admin panel, and a MongoDB database. The backend runs a  instance. The application is feature-rich but the entire backend logic is in a monolithic  file which has grown significantly larger and more complex.
 
-*   **Admin Panel (Web):** Functional pages for Dashboard, Users, Stock (with bulk ZIP upload), Settings, and Base Management.
-*   **Telegram Bot:** The bot is feature-rich and operational, but has some stability issues.
-    *   **VIP System:** Fully re-implemented. It's now a single group where all members get the same daily accounts. Purchase is handled by contacting the admin. The admin can set the price, daily limit, and manage members.
-    *   **Refund System:** A  command has been implemented. It checks purchase warranty and validates the cookie before issuing a refund. Purchase records were updated to store  for better tracking.
-    *   **Admin Commands:** , , and  commands have been created for streamlined stock and member management.
-    *   **Filename Parsing:** The system now supports two different filename patterns for extracting cookie details during upload.
-    *   **Code Health:** The  monolith has grown even larger. Dead code from a previous Open Account feature has been partially removed.
+- **Dual Stock System:** The bot now operates with two distinct stock collections:  (for direct purchases and reseller panel) and  (for the Membership and VIP systems).
+- **Admin Panel:** A Reseller Discount setting has been added to the Settings page.
+- **Telegram Bot:** Many new commands have been added (, , , ). The Membership and Reseller purchasing flows have been completely overhauled to improve validation reliability and user experience. Health check endpoints (, ) were added for deployment readiness.
 
 **Last working item**:
-*   Last item agent was working: The user requested that the  command (which previously only handled single files) should also support ZIP/RAR archives. When a ZIP/RAR is provided, the bot should extract all cookie files, validate each one, and only add the valid ones to the stock.
+*   Last item agent was working: The user reported that the Reseller Panel purchase flow gets stuck on Checking account.... The agent attempted to fix this by adding a timeout wrapper, then replacing the validation logic with the one from the  command, and finally fixing a missing  import. However, the user provided a screenshot showing it is still stuck. The agent was investigating this hang.
 *   Status: IN PROGRESS
 *   Agent Testing Done: N
 *   Which testing method agent to use? backend testing agent
 *   User Testing Done: N
 
 **All Pending/In progress Issue list**:
-*   Issue 1: Bot conflict from previous fork (P0)
-*   Issue 2: Reseller bulk purchase incompleteness (P1)
-*   Issue 3:  command Purchase Not Found error (P1)
-*   Issue 4: Bot responsiveness may degrade under load (P2)
-*   Issue 5: Welcome message not updating for the user (P3)
+*   Issue 1: Reseller panel purchase gets stuck during validation (P0)
+*   Issue 2: Deployment readiness check failing (P1)
+*   Issue 3:  command Purchase Not Found error (P2)
+*   Issue 4: Welcome message not updating for the user (P2)
+*   Issue 5: Bot responsiveness may degrade under load (P3)
 
 Issues Detail:
-*   **Issue 1: Bot conflict from previous fork**
-    *   **Description:** A Conflict: terminated by other getUpdates request error frequently appears in the logs, indicating another bot instance is running. This is a critical blocker causing instability.
-    *   **Attempted fixes:** The agent has confirmed the error's origin.
-    *   **Next debug checklist:** The only solution is for the user to generate a **new bot token** via  and provide it to the agent to update in the environment.
-    *   **Why fix this issue and what will be achieved with the fix?** This will stabilize the bot, ensure data integrity, and provide a reliable user experience.
-    *   **Status:** BLOCKED
+*   **Issue 1: Reseller panel purchase gets stuck during validation**
+    *   **Description:** When a user tries to buy accounts from the reseller panel, the bot sends a Checking account 1... message and hangs indefinitely.
+    *   **Attempted fixes:**
+        1.  Added an  timeout wrapper.
+        2.  Replaced the custom validation logic with the more robust one from the  command.
+        3.  Fixed a  in the  function.
+    *   **Next debug checklist:**
+        1.  Examine the  function (lines ~2201-2550 in ), which was recently refactored to mirror . It might be hanging on a network request despite timeouts.
+        2.  Add extensive logging inside this function to pinpoint the exact line where it gets stuck (e.g., before/after each ).
+        3.  The  timeout might not be working as expected if the blocking  call doesn't yield control. Consider wrapping the validation call in  within the reseller processing loop.
+    *   **Why fix this issue and what will be achieved with the fix?** The reseller panel is a core feature and is currently unusable. Fixing it will restore a key revenue stream.
+    *   **Status:** IN PROGRESS
     *   **Is recurring issue?** Y
     *   **Should Test frontend/backend/both after fix?** backend
-    *   **Blocked on other issue:** User action (providing a new token).
-*   **Issue 2: Reseller bulk purchase incompleteness**
-    *   **Description:** A user reported buying 9 accounts from the reseller panel but only receiving 4 before the bot stopped sending messages.
-    *   **Attempted fixes:** The agent identified a  error, caused by special characters in email addresses. The agent removed  from the capture messages.
-    *   **Next debug checklist:** The user needs to test the reseller bulk purchase again to confirm the fix works.
-    *   **Status:** USER VERIFICATION PENDING
+    *   **Blocked on other issue:** None
+
+*   **Issue 2: Deployment readiness check failing**
+    *   **Description:** The user is trying to deploy the application, but it's failing. The deployment agent was called and identified two issues: 404 errors for  and a bot token rejection.
+    *   **Attempted fixes:**
+        1.  Added  and  endpoints to  to satisfy Kubernetes liveness probes.
+        2.  Wrapped the bot startup sequence in a  block to prevent an invalid token from crashing the entire FastAPI server.
+    *   **Next debug checklist:** The deployment agent also reported that  files are missing in the build context. The next agent needs to investigate *why*. It's likely that  files are in the  file and are not being included in the deployment package. This needs to be confirmed and a solution proposed (e.g., using production environment variables instead of committing  files).
+    *   **Why fix this issue and what will be achieved with the fix?** This is a blocker for deploying the application to a stable, 24/7 production environment.
+    *   **Status:** IN PROGRESS
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** backend
+    *   **Blocked on other issue:** None
+
 *   **Issue 3:  command Purchase Not Found error**
-    *   **Description:** When the user tried to use the  command, they received a Purchase Not Found error.
-    *   **Attempted fixes:** The agent suspected a string vs. integer  mismatch in the database query. A fix was implemented to handle both types and add debug logging.
-    *   **Next debug checklist:** The user needs to test the  command on a newly purchased item to see if the error is resolved. The logic might still fail on older purchases made before  was added to the purchase records.
+    *   **Description:** The user reported a Purchase Not Found error when using .
+    *   **Attempted fixes:** A fix was implemented in the previous session to handle string vs. integer  mismatches.
+    *   **Next debug checklist:** Awaiting user feedback to confirm if the fix works on a newly purchased item.
     *   **Status:** USER VERIFICATION PENDING
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** backend
-*   **Issue 4: Bot responsiveness may degrade under load.**
-    *   **Description:** Synchronous  calls block the async event loop.
-    *   **Attempted fixes:** Calls are wrapped in .
-    *   **Next debug checklist:** A long-term solution is to refactor all blocking I/O (network, file operations) to use fully async libraries like  and .
-    *   **Why fix this issue and what will be achieved with the fix?** Prevents the bot from becoming unresponsive during I/O-heavy operations like cookie validation.
+
+*   **Issue 4: Welcome message not updating for the user**
+    *   **Description:** A user reported seeing an old welcome message despite updates in the code and database.
+    *   **Attempted fixes:** Code and DB values were updated.
+    *   **Next debug checklist:** Verify the  logic again. The issue might be with Telegram caching. Ask the user to clear chat history.
     *   **Status:** NOT STARTED
     *   **Is recurring issue?** Y
     *   **Should Test frontend/backend/both after fix?** backend
-*   **Issue 5: Welcome message not updating for the user**
-    *   **Description:** The user reports seeing an old welcome message even after the agent updated the code and the database entry for it.
-    *   **Attempted fixes:** The agent updated the default message in  and also ran a  command to force-update the value in MongoDB.
-    *   **Next debug checklist:**
-        1.  Verify the  logic again to ensure existing users are shown the updated message.
-        2.  Consider that Telegram might be caching the message. Ask the user to clear chat history and try  again.
-        3.  As a last resort, deleting the user's record from the  collection would force them through the new user flow.
-    *   **Status:** IN PROGRESS
+
+*   **Issue 5: Bot responsiveness may degrade under load.**
+    *   **Description:** Synchronous  calls block the async event loop.
+    *   **Attempted fixes:** Some calls were wrapped in , but many remain.
+    *   **Next debug checklist:** Long-term solution is to refactor all blocking I/O (network, file operations) to use  and . This is part of the larger  refactoring task.
+    *   **Status:** NOT STARTED
     *   **Is recurring issue?** Y
     *   **Should Test frontend/backend/both after fix?** backend
 
 **In progress Task List**:
-*   **Task 1: Test  command with ZIP/RAR archive (P0)**
-    *   **Where to resume:** The implementation in  and  in  is complete.
-    *   **What needs to be done:** Prepare a test ZIP file with a mix of valid, invalid, and duplicate cookies. Use the  command on it and verify that only the new, valid cookies are added to the stock and the summary message is correct.
-    *   **What will be achieved with this?** A robust, admin-friendly way to bulk-upload and validate stock.
-    *   **Status:** IN PROGRESS
-    *   **Should Test frontend/backend/both after fix?** backend
-    *   **Blocked on something:** None.
+None.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **Refactor  (P0):** This file is now critically oversized (>8,000 lines) and difficult to maintain. It must be broken down into modules (e.g., , , , ).
-    *   **Sales Analytics Dashboard (P1):** Implement a dashboard in the web admin panel to track sales, revenue, and top products.
-    *   **Promo Codes & Discounts (P1):** Create a system for generating and managing discount codes.
+    *   **Refactor  (P0):** This is the highest priority technical debt. The file is unmaintainably large (>10,000 lines), making bug fixes and new features risky and slow. It must be broken down into logical modules (e.g., , , , , ).
+    *   **Unify Stock System (P1):** The current dual-collection system ( and ) is confusing. They should be merged into a single  collection with a field like .
+    *   **Sales Analytics Dashboard (P1):** Implement a dashboard in the web admin panel.
+    *   **Promo Codes & Discounts (P1):** Create a system for managing discount codes.
 *   **Future Tasks:**
-    *   **User Purchase History (P2):** Allow users to view their past purchases directly within the bot.
-    *   **Referral System (P2):** Implement a system where users earn a balance for referring new customers.
-    *   **VIP Expiration Date (P2):** Add an expiration date to VIP memberships to allow for time-limited access.
+    *   **User Purchase History (P2):** Allow users to view their purchase history in the bot.
+    *   **Referral System (P2):** Implement a user referral system.
+    *   **VIP Expiration Date (P2):** Add expiration dates to VIP memberships.
 
 **Completed work in this session**
-- **Private VIP Base Feature:** Implemented and iterated on the VIP system. It now functions as an exclusive membership tier where all members receive the same daily accounts. Purchase is handled via admin contact, and the admin has full control over members, price, and daily limits. Includes custom-styled invoice messages.
-- **Refund System ():** Created a  command for users to request automated refunds for invalid cookies within a warranty period.
-- **Admin Commands:**
-    - : For adding a single cookie (or a ZIP/RAR with validation).
-    - : For mass-adding cookies from a ZIP/RAR *without* validation.
-    - : For granting extra daily accounts to all members.
-- **Reseller Panel:** Added a Custom Amount button for bulk purchases.
-- **Code Cleanup:** Removed the frontend page (), route, and API endpoint for the defunct Open Account feature.
-- **Filename Parser:** Extended file parsing logic to support a second common filename format.
-- **Welcome Message:** Updated the default welcome message to be specific to the Freepik store.
-- **Auto-Pricing Logic:** Added logic to  and  to automatically set the price of accounts with 18k-20k credits to ৳150.
-- **Bug Fixes:**
-    - Fixed a  by escaping special characters in user-facing data.
-    - Fixed a callback handler ordering issue that prevented the Buy VIP button from working.
+- **Deployment Readiness:** Added  endpoints and made bot startup more resilient to token errors.
+- **New Admin Commands:**
+    - : To clear stock with confirmation.
+    - : To add stock to the separate  collection.
+    - : To clear membership data, claims, and distributions.
+    - : A comprehensive help guide for all admin commands.
+- **Reseller Discount Feature:** Implemented a configurable percentage discount for resellers, manageable from the admin panel.
+- **Membership System Overhaul:**
+    - Switched stock source to .
+    - Implemented on-demand validation: accounts are sent with a Check Account button.
+    - Added live progress updates () to the check button.
+    - Fixed bug allowing normal users to claim unlimited bonuses; admin can still claim unlimitedly.
+- **Reseller Panel Rework:**
+    - Switched to a sequential, one-by-one validation process with delays.
+    - Invalid accounts are now forwarded to the admin for manual review.
+    - Implemented a confirmation flow for partial purchases if not enough valid accounts are found.
+    - Accounts with credits < 18k are now automatically filtered out and moved.
+- **Critical Bug Fixes:**
+    - **Resolved Bot Conflict:** Successfully updated the bot token to a new one provided by the user, resolving the  error.
+    - **Fixed  data:** Updated 40 items in  to set .
+    - **Fixed :** Corrected the target database collection and resolved a /tmp/fileiItKfj error.
+- **UI/UX Improvements:**
+    - Limited CryptoPay deposit options to only show USDT.
+    - Refined the message format for membership account delivery.
 
 **Earlier issues found/mentioned but not fixed**
-- All known issues are covered in the **All Pending/In progress Issue list**.
+All known issues are covered in the **All Pending/In progress Issue list**.
 
 **Known issue recurrence from previous fork**
-*   **Bot Conflict:** The  error persists from the last session and is the highest priority operational issue.
-*   **Status:** BLOCKED
+- **Bot Conflict:** This was a major recurring issue from the previous fork. **Status: RESOLVED** by updating the bot token.
 
 **Code Architecture**
 
@@ -135,62 +149,61 @@ Issues Detail:
 **Key Technical Concepts**
 *   **Backend:** FastAPI, , Motor (async MongoDB).
 *   **Frontend:** React, TailwindCSS, Shadcn/UI, .
-*   **Database:** MongoDB.
-*   **Concurrency:**  is used to run synchronous code (like  and file I/O) in the async  event loop.
-*   **File Handling:**  and  libraries are used for archive extraction.
+*   **Database:** MongoDB, now with a confusing dual-collection stock system ( and ).
+*   **Concurrency:** Heavy reliance on  for delays and some  for blocking calls. The core validation logic is synchronous ().
 
 **key DB schema**
-*   **users:** 
 *   **stock:** 
-*   **purchases:** 
-*   **private_base:** 
+*   **cloud_stock:** A new collection, structurally similar to , used for membership/VIP. 
 *   **memberships:** 
+*   **membership_claims:** 
+*   **bonus_claims:** 
+*   **base_distributions:** 
 *   **settings:** 
 
 **changes in tech stack**
-*    library was installed and added to .
+- No new libraries were added.
 
 **All files of reference**
-*   : **CRITICAL FILE.** The entire backend logic is in this monolith. It was heavily modified throughout the session.
-*   : Updated to include .
-*   : Updated with new features and changes.
+*   : The monolith where almost all changes were made.
+*   : Modified to add the reseller discount UI.
+*   : Bot token was updated.
 
 **Areas that need refactoring**:
-*   : This is the top priority. The file's massive size makes development slow and risky. It needs to be broken into logical modules.
-*   ** Data Type:** The inconsistent use of string vs. integer for  across the database and code has caused multiple bugs and should be standardized.
-*   **Dead Code ():** The  MongoDB collection, created for the now-removed Open Account feature, is likely still present and should be dropped.
+*   : **CRITICAL PRIORITY.** This file is dangerously large. It needs to be broken down into smaller, manageable modules (handlers, services, models, API routes) to ensure the project's long-term viability.
+*   **Dual Stock System:** The  and  collections should be merged into one to simplify logic and reduce bugs. A new field can differentiate the stock types.
+*   **Synchronous Code:** All  calls should be replaced with an async-native library like  to prevent blocking the event loop.
 
 **key api endpoints**
-*   Most interaction is handled through the Telegram bot, not REST APIs.
-*   : For the web admin panel to upload stock.
+*    & : (New) Simple health check endpoints for deployment monitoring.
+*   : Updated to handle .
+*   Most functionality is driven by the Telegram bot handlers, not REST APIs.
 
 **Critical Info for New Agent**
-*   **Bot Conflict is Blocker #1:** You must guide the user to **generate a new bot token**. Do not start new features until this is resolved, as testing will be unreliable.
-*   **Beware of :** The monolith is extremely fragile. Changes can have unforeseen side effects. Refactoring this file should be a top priority.
-*   ** is Ambiguous:** When querying for users or members, always be prepared to handle  as either a string or an integer to avoid bugs.
-*   **Stateful Commands:** Many commands are multi-step (e.g., click button -> reply with text). The bot uses  to track the user's state. Be aware of this when debugging or creating new commands.
+*   **Focus on the Stuck Reseller Panel:** The immediate priority is fixing the bug where the reseller purchase flow hangs. The user has provided a screenshot. Start by debugging  in .
+*   **Deployment Blockers:** The next priority is to resolve the deployment issues. Investigate why the deployment agent reports missing  files (it's likely a  issue) and advise the user on the correct way to handle production secrets.
+*   **Refactor :** You MUST prioritize and plan the refactoring of . The current state is unsustainable. Propose a plan to the user to break it down into smaller modules.
+*   **Dual Stock System:** Be aware that  is for direct buys/resellers, and  is for memberships/VIP. This is a major source of confusion and potential bugs.
 
 **documents and test reports created in this job**
-*   
-*    (updated)
+- None.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Request:** Create  command to bulk-add cookies from a ZIP/RAR file *without* validation. **Status: Completed.**
-2.  **Request:** Update  command to handle ZIP/RAR files *with* validation for each cookie. **Status: In Progress (implementation done, testing pending).**
-3.  **Request:** Auto-set price to ৳150 for accounts with 18k-20k credits. **Status: Completed.**
-4.  **Request:** Make the VIP invoice message more attractive. **Status: Completed.**
-5.  **Request:** Update the bot's welcome message to be Freepik-specific. **Status: Completed (but user reports not seeing the change).**
-6.  **Report:** User reports still seeing the old welcome message. **Status: In Progress.**
-7.  **Report:** User confirms the welcome message is still not updated. **Status: In Progress.**
-8.  **Question:** Does a user get a refund if the account check result is Expired? **Status: Answered (Yes, if within warranty).**
-9.  **Request:** Create a  command for admin to give extra daily accounts to members. **Status: Completed.**
-10. **Request:** Add support for a new filename pattern: . **Status: Completed.**
+1.  **Request:** Create  command for admin. (Completed)
+2.  **Request:** Call deployment agent to check for deployment readiness due to bot stopping. (Completed, led to identifying issues)
+3.  **Report:** User explained the bot stops when the agent sleeps. (Agent explained this is expected and deployment is the solution)
+4.  **Request:** Call deployer agent again and run health check. (Completed)
+5.  **User Message:** (Image) Showed reseller check process is stuck. (In Progress)
+6.  **Request:** Make this checking function same like /ck command. (Completed, but still stuck)
+7.  **User Message:** (Image) Showed the  is still stuck. (In Progress)
+8.  **Request:** Create a command to clear the membership database. (Completed,  created)
+9.  **Request:** Create  admin help command. (Completed)
+10. **Report/Request:** A series of requests to fix the reseller panel: check one-by-one, add delays, forward invalid accounts to admin, handle partial purchases, and filter low-credit accounts. (Completed, but resulted in the stuck bug)
 
 **Project Health Check:**
 *   **Broken:**
-    *   The bot is operationally unstable due to the conflict with another running instance.
-    *   The welcome message feature is not working as expected for the end-user.
-    *   The inconsistent  data type is a recurring source of bugs.
+    *   The Reseller Panel purchase flow is non-functional, as it hangs during account validation.
+    *   The application cannot be deployed to production due to unresolved configuration issues (likely related to  files).
 *   **Mocked:** None.
 
 **3rd Party Integrations**
@@ -200,16 +213,16 @@ Issues Detail:
 *   **zipfile:** (Standard library) For extracting ZIP archives.
 
 **Testing status**
-*   **Testing agent used after significant changes:** YES,  was used to test the Private VIP Base feature, resulting in .
+*   **Testing agent used after significant changes:** NO
 *   **Troubleshoot agent used after agent stuck in loop:** NO
-*   **Test files created:** None.
-*   **Known regressions:** The welcome message feature appears to have regressed or is not functioning correctly for existing users.
+*   **Test files created:** None
+*   **Known regressions:** The reseller panel, after being reworked, is now completely stuck during validation, which is a major regression.
 
 **Credentials to test flow:**
 *   **Admin Panel Login:** username , password .
-*   **Telegram Bot Admin:** The  command is restricted to the user with Telegram ID .
+*   **Telegram Bot Admin:** The  command and other admin features are restricted to the user with Telegram ID .
 
 **What agent forgot to execute**
-*   The agent did not perform a final test of the updated  command (for ZIP/RAR with validation).
-*   User confirmation for the fixes related to the reseller bulk purchase bug and the  Purchase Not Found bug was not received.
-*   The  database collection, a remnant of a removed feature, was not explicitly cleaned up.</analysis>
+- The agent did not fully resolve the deployment issue reported by the deployment subagent. While health checks were added, the root cause of missing .env files was not investigated (it is likely a  issue).
+- Several older issues ( bug, welcome message) are still pending user verification, and the agent did not follow up on them.
+- A full regression test was not performed after the massive number of changes and additions, leading to the critical bug in the reseller panel.</analysis>
