@@ -7221,6 +7221,9 @@ Your cookie files are being sent...
     
     await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
+    # Log the number of accounts being sent
+    logger.info(f"[Membership] Sending {len(all_accounts)} accounts to user {telegram_id} (daily_limit was {daily_limit})")
+    
     # Send ALL accounts as files with full capture
     import io
     for acc in all_accounts:
