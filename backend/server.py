@@ -4343,7 +4343,7 @@ Please deposit more funds to continue.
     await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def process_reseller_buy(query, telegram_id, data, context):
-    """Process reseller bulk purchase with cookie validation"""
+    """Process reseller bulk purchase with cookie validation - one by one with delays"""
     quantity = int(data.split("_")[2])
     
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
@@ -4354,14 +4354,17 @@ async def process_reseller_buy(query, telegram_id, data, context):
     # Get settings
     settings = await get_settings()
     reseller_price_bdt = settings.get('reseller_price_per_account', 150)
+    admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
     
     # Calculate total price
     total_price_bdt = reseller_price_bdt * quantity
     
     if user['currency'] == 'USD':
         total_price = total_price_bdt / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
     else:
         total_price = total_price_bdt
+        currency_symbol = "৳"
     
     # Check balance
     if user['balance'] < total_price:
@@ -4379,27 +4382,32 @@ Please deposit more funds to continue.
         )
         return
     
-    # Check available stock - get more than needed in case some are invalid
-    available_stock = await db.stock.find({"sold": False}, {"_id": 0}).to_list(quantity * 2)
+    # Check available stock - only accounts with credits >= 18k for resellers
+    # Credits < 18k go to download cookies section
+    available_stock = await db.stock.find({
+        "sold": False,
+        "credits": {"$gte": 18000}  # Only 18k+ credits for resellers
+    }, {"_id": 0}).to_list(quantity * 3)
     
-    if len(available_stock) < quantity:
+    if len(available_stock) == 0:
         await query.message.reply_text(
-            f"❌ Not enough stock! Only {len(available_stock)} accounts available.",
+            "❌ No stock available for resellers at the moment.",
             reply_markup=get_main_keyboard()
         )
         return
     
-    # Validate and collect valid items with progress updates
+    # Validate accounts ONE BY ONE with delays
     progress_msg = await query.message.reply_text(
-        f"🔄 *Checking {quantity} accounts...*\n\n"
+        f"🔄 *Checking accounts one by one...*\n\n"
         f"✅ Valid: 0\n"
         f"❌ Invalid: 0\n"
-        f"📊 Progress: 0/{len(available_stock)}",
+        f"📊 Progress: 0/{min(len(available_stock), quantity * 2)}\n\n"
+        f"_Please wait, checking with delays to ensure accuracy..._",
         parse_mode='Markdown'
     )
     
     valid_items = []
-    invalid_count = 0
+    invalid_items = []
     checked_count = 0
     
     for item in available_stock:
@@ -4408,41 +4416,94 @@ Please deposit more funds to continue.
         
         checked_count += 1
         
-        # Update progress every 3 checks
-        if checked_count % 3 == 0 or checked_count == 1:
-            try:
-                await progress_msg.edit_text(
-                    f"🔄 *Checking accounts...*\n\n"
-                    f"✅ Valid: {len(valid_items)}\n"
-                    f"❌ Invalid: {invalid_count}\n"
-                    f"📊 Progress: {checked_count}/{min(len(available_stock), quantity + invalid_count + 5)}",
-                    parse_mode='Markdown'
-                )
-            except:
-                pass
+        # Update progress for each check
+        try:
+            await progress_msg.edit_text(
+                f"🔄 *Checking account {checked_count}...*\n\n"
+                f"✅ Valid: {len(valid_items)}\n"
+                f"❌ Invalid: {len(invalid_items)}\n"
+                f"📊 Progress: {checked_count}/{min(len(available_stock), quantity + len(invalid_items) + 5)}\n\n"
+                f"_Checking: {item.get('email', 'Unknown')[:30]}..._",
+                parse_mode='Markdown'
+            )
+        except:
+            pass
         
-        # Validate this cookie
+        # Validate this cookie - check twice for accuracy
         file_content = base64.b64decode(item['file_content'])
         cookie_text = file_content.decode('utf-8', errors='replace')
         
-        validation = await validate_cookie_for_purchase(cookie_text)
+        validation = await validate_cookie_for_purchase(cookie_text, retry_count=2)
         
         if validation['valid']:
-            valid_items.append(item)
+            # Check if credits from validation are less than 18k - move to download section
+            actual_credits = validation.get('credits', item.get('credits', 0))
+            if actual_credits < 18000:
+                # Move to download cookies section (update stock type)
+                await db.stock.update_one(
+                    {"id": item['id']},
+                    {"$set": {
+                        "credits": actual_credits,
+                        "stock_type": "download_cookie",
+                        "moved_at": datetime.now(timezone.utc).isoformat(),
+                        "moved_reason": "credits_below_18k"
+                    }}
+                )
+                # Forward to admin
+                try:
+                    await context.bot.send_message(
+                        chat_id=admin_id,
+                        text=f"📥 *Account Moved to Download Cookies*\n\n"
+                             f"📧 Email: `{item.get('email', 'N/A')}`\n"
+                             f"💎 Credits: *{actual_credits:,}* (below 18k)\n"
+                             f"🎯 Plan: {item.get('plan', 'N/A')}\n\n"
+                             f"_Moved from reseller stock to download cookies._",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
+                continue
+            
+            valid_items.append({**item, 'validation': validation})
         else:
-            invalid_count += 1
-            # Mark invalid item as sold/removed
+            invalid_items.append({**item, 'error': validation.get('error', 'Unknown')})
+            
+            # Forward invalid account to admin for manual check (don't mark as sold)
+            try:
+                # Send file to admin
+                import io
+                file_buffer = io.BytesIO(file_content)
+                file_buffer.name = item.get('filename', f"{item.get('email', 'account')}.txt")
+                
+                await context.bot.send_document(
+                    chat_id=admin_id,
+                    document=file_buffer,
+                    caption=f"⚠️ *Invalid Account Detected (Reseller Check)*\n\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"📧 Email: `{item.get('email', 'N/A')}`\n"
+                            f"🎯 Plan: *{item.get('plan', 'N/A')}*\n"
+                            f"💎 Credits: *{item.get('credits', 0):,}*\n"
+                            f"━━━━━━━━━━━━━━━━━━━━\n"
+                            f"❌ Error: _{validation.get('error', 'Unknown')}_\n\n"
+                            f"_Please check manually and re-add if valid._\n"
+                            f"Stock ID: `{item.get('id')}`",
+                    parse_mode='Markdown'
+                )
+            except Exception as e:
+                logger.error(f"Failed to forward invalid account to admin: {e}")
+            
+            # Mark as needs_review instead of removing completely
             await db.stock.update_one(
                 {"id": item['id']},
-                {
-                    "$set": {
-                        "sold": True,
-                        "sold_to": "INVALID_REMOVED",
-                        "sold_at": datetime.now(timezone.utc).isoformat(),
-                        "invalid_reason": validation['error']
-                    }
-                }
+                {"$set": {
+                    "needs_review": True,
+                    "review_reason": validation.get('error', 'Unknown'),
+                    "review_date": datetime.now(timezone.utc).isoformat()
+                }}
             )
+        
+        # Add 2-3 second delay between checks to avoid rate limiting
+        await asyncio.sleep(2.5)
     
     # Delete progress message
     try:
@@ -4452,82 +4513,61 @@ Please deposit more funds to continue.
     
     # Check if we found enough valid items
     if len(valid_items) < quantity:
-        await query.message.reply_text(
-            f"""
-❌ *Not enough valid stock!*
+        if len(valid_items) == 0:
+            await query.message.reply_text(
+                f"""
+❌ *No Valid Accounts Found!*
 
 ━━━━━━━━━━━━━━━━━━━━
 📦 Requested: *{quantity}* accounts
-✅ Valid found: *{len(valid_items)}* accounts
-❌ Invalid removed: *{invalid_count}* accounts
+✅ Valid found: *0* accounts
+❌ Invalid: *{len(invalid_items)}* accounts
 ━━━━━━━━━━━━━━━━━━━━
 
-Please try again with a smaller quantity or wait for new stock.
+Invalid accounts have been forwarded to admin for manual review.
+Please try again later or contact support.
 """,
-            reply_markup=get_main_keyboard(),
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Ask user if they want to buy available valid accounts
+        available_count = len(valid_items)
+        available_price = (reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)) * available_count
+        
+        # Store valid items in context for later use
+        context.user_data['pending_reseller_items'] = valid_items
+        context.user_data['pending_reseller_price'] = available_price
+        
+        keyboard = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton(f"✅ Yes, Buy {available_count} ({currency_symbol}{available_price:.0f})", callback_data=f"reseller_accept_{available_count}"),
+                InlineKeyboardButton("❌ No, Cancel", callback_data="reseller_cancel_partial")
+            ]
+        ])
+        
+        await query.message.reply_text(
+            f"""
+⚠️ *Only {available_count} Valid Accounts Available*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Requested: *{quantity}* accounts
+✅ Valid found: *{available_count}* accounts
+❌ Invalid: *{len(invalid_items)}* accounts
+━━━━━━━━━━━━━━━━━━━━
+
+💰 Price for {available_count} accounts: *{currency_symbol} {available_price:.0f}*
+
+Would you like to buy {available_count} accounts?
+""",
+            reply_markup=keyboard,
             parse_mode='Markdown'
         )
         return
     
-    # Process purchase with valid items only
-    actual_price = (reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)) * len(valid_items)
-    per_item_price = reseller_price_bdt if user['currency'] == 'BDT' else reseller_price_bdt / settings.get('exchange_rate', 120)
-    
-    await db.users.update_one(
-        {"telegram_id": telegram_id},
-        {"$inc": {"balance": -actual_price, "total_purchases": len(valid_items)}}
-    )
-    
-    # Mark valid items as sold and collect files
-    purchased_items = []
-    for item in valid_items:
-        await db.stock.update_one(
-            {"id": item['id']},
-            {
-                "$set": {
-                    "sold": True,
-                    "sold_to": telegram_id,
-                    "sold_at": datetime.now(timezone.utc).isoformat(),
-                    "sold_via": "reseller",
-                    "price_at_sale": per_item_price
-                }
-            }
-        )
-        purchased_items.append(item)
-        
-        # Record purchase
-        await db.purchases.insert_one({
-            "id": generate_id(),
-            "user_telegram_id": telegram_id,
-            "stock_id": item['id'],
-            "email": item.get('email'),
-            "product_name": "Freepik Premium",
-            "plan": item['plan'],
-            "credits": item['credits'],
-            "price": per_item_price,
-            "currency": user['currency'],
-            "purchase_type": "reseller",
-            "created_at": datetime.now(timezone.utc).isoformat()
-        })
-    
-    # Get terms for reseller from settings
-    terms = settings.get('terms_messages', {}).get('reseller', 
-        "Wholesale accounts have AI Credits (Min 18k - Max 20000k).\nIf account is invalid or damaged within 18 hours, we will refund your balance.")
-    
-    # Notify admin if invalid stock was found
-    if invalid_count > 0:
-        try:
-            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
-            await context.bot.send_message(
-                chat_id=admin_id,
-                text=f"⚠️ *Invalid Stock Found During Reseller Purchase*\n\n"
-                     f"User: @{user.get('username', 'N/A')}\n"
-                     f"Invalid accounts removed: {invalid_count}\n"
-                     f"Valid accounts delivered: {len(valid_items)}",
-                parse_mode='Markdown'
-            )
-        except:
-            pass
+    # We have enough valid items - proceed with purchase
+    await complete_reseller_purchase(query, telegram_id, valid_items[:quantity], user, settings, context)
     
     # Send summary message
     updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
