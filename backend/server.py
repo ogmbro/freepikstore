@@ -1397,9 +1397,9 @@ async def add_cloud_command(update: Update, context):
                         email = match.group(2)
                         plan = match.group(3)
                 
-                # Check for duplicates by content hash
+                # Check for duplicates by content hash in cloud_stock
                 content_hash = hashlib.md5(file_content).hexdigest()
-                existing = await db.stock.find_one({"content_hash": content_hash})
+                existing = await db.cloud_stock.find_one({"content_hash": content_hash})
                 if existing:
                     duplicate_count += 1
                     continue
@@ -1409,7 +1409,7 @@ async def add_cloud_command(update: Update, context):
                 if 18000 <= credits <= 20000:
                     custom_price = 150
                 
-                # Add to stock
+                # Add to cloud_stock collection
                 stock_data = {
                     "id": generate_id(),
                     "file_content": base64.b64encode(file_content).decode('utf-8'),
@@ -1428,7 +1428,7 @@ async def add_cloud_command(update: Update, context):
                 if custom_price:
                     stock_data["custom_price_bdt"] = custom_price
                 
-                await db.stock.insert_one(stock_data)
+                await db.cloud_stock.insert_one(stock_data)
                 added_count += 1
                 
                 # Update progress every 20 files
