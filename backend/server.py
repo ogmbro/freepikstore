@@ -7182,8 +7182,110 @@ _Click the button below to verify account status._
             "account_ids": [acc['id'] for acc in accounts],
             "claimed_at": datetime.now(timezone.utc).isoformat()
         })
+
+
+async def handle_check_account_callback(query, data, context):
+    """Handle the Check Account button callback for membership accounts"""
+    import asyncio
     
-    # Delete progress message
+    account_id = data.replace("check_acc_", "")
+    
+    # Show checking status
+    await query.answer("🔄 Checking account...", show_alert=False)
+    
+    try:
+        # Find the account in cloud_stock
+        account = await db.cloud_stock.find_one({"id": account_id}, {"_id": 0})
+        
+        if not account:
+            # Try regular stock
+            account = await db.stock.find_one({"id": account_id}, {"_id": 0})
+        
+        if not account:
+            await query.answer("❌ Account not found in database!", show_alert=True)
+            return
+        
+        # Get the cookie content and validate
+        file_content = base64.b64decode(account['file_content'])
+        cookie_text = file_content.decode('utf-8', errors='replace')
+        
+        # Validate the cookie (with retry)
+        validation = await validate_cookie_for_purchase(cookie_text, retry_count=2)
+        
+        # Build the updated caption based on validation result
+        if validation['valid']:
+            # Valid account - show full capture details
+            country_flags = {
+                "US": "🇺🇸", "GB": "🇬🇧", "CA": "🇨🇦", "AU": "🇦🇺", "DE": "🇩🇪", "FR": "🇫🇷",
+                "ES": "🇪🇸", "IT": "🇮🇹", "BR": "🇧🇷", "MX": "🇲🇽", "IN": "🇮🇳", "JP": "🇯🇵",
+                "KR": "🇰🇷", "TR": "🇹🇷", "NL": "🇳🇱", "PL": "🇵🇱", "TH": "🇹🇭", "VN": "🇻🇳",
+                "PH": "🇵🇭", "ID": "🇮🇩", "MY": "🇲🇾", "SG": "🇸🇬", "AE": "🇦🇪", "SA": "🇸🇦"
+            }
+            
+            country_code = validation.get('country', 'N/A')
+            country_flag = country_flags.get(country_code.upper() if country_code else '', '🌍')
+            
+            credits = validation.get('credits', account.get('credits', 0))
+            credits_total = validation.get('credits_total', 0)
+            if credits_total > 0:
+                credits_str = f"{credits:,}/{credits_total:,}"
+            else:
+                credits_str = f"{credits:,}"
+            
+            # Payment info
+            payment_info = ""
+            payment_brand = validation.get('payment_brand', 'N/A')
+            card_last4 = validation.get('card_last4', '')
+            if payment_brand and payment_brand != 'N/A':
+                if card_last4:
+                    payment_info = f"💳 Payment: {payment_brand} ****{card_last4}"
+                else:
+                    payment_info = f"💳 Payment: {payment_brand}"
+            
+            new_caption = f"""
+✅ *Status: ACTIVE*
+
+👤 User: *{validation.get('username', 'N/A')}*
+📧 Email: `{validation.get('email', account.get('email', 'N/A'))}`
+🎯 Plan: *{validation.get('plan', account.get('plan', 'N/A'))}*
+{country_flag} Country: *{country_code}*
+━━━━━━━━━━━━━━━━━━━━
+💎 Credits: *{credits_str}*
+📅 Next Billing: *{validation.get('next_billing', 'N/A')}*
+{payment_info}
+━━━━━━━━━━━━━━━━━━━━
+✅ *Verified Premium Account*
+"""
+        else:
+            # Invalid account
+            new_caption = f"""
+⚠️ *Invalid/Expired Account*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{account.get('email', 'N/A')}`
+🎯 Plan: *{account.get('plan', 'N/A')}*
+💎 Credits: *{account.get('credits', 0):,}*
+━━━━━━━━━━━━━━━━━━━━
+❌ Status: _{validation.get('error', 'Unknown error')}_
+
+_Please try the cookie manually. It may work with manual login._
+"""
+        
+        # Update the message caption (remove the check button)
+        try:
+            await query.message.edit_caption(
+                caption=new_caption,
+                parse_mode='Markdown',
+                reply_markup=None  # Remove the check button after checking
+            )
+        except Exception as e:
+            logger.error(f"Error updating caption: {e}")
+            await query.answer(f"✅ Check complete! Status: {'Valid' if validation['valid'] else 'Invalid'}", show_alert=True)
+        
+    except Exception as e:
+        logger.error(f"Error checking account {account_id}: {e}")
+        await query.answer(f"❌ Error: {str(e)[:50]}", show_alert=True)
+
 
 # ============== ADMIN BOT PANEL HANDLERS ==============
 
