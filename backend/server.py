@@ -10147,16 +10147,26 @@ async def startup():
     # Initialize settings
     await get_settings()
     
-    # Try to get token from database first (allows updating via admin panel)
+    # USE .env token directly - it's the source of truth
+    # The .env file has the correct token set during deployment
+    env_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+    if env_token and len(env_token) > 20:
+        TELEGRAM_BOT_TOKEN = env_token
+        logger.info(f"[STARTUP] Using token from .env: {env_token[:15]}...{env_token[-5:]}")
+    else:
+        logger.error("[STARTUP] No valid TELEGRAM_BOT_TOKEN in environment!")
+        return
+    
+    # Also update the database with the correct token from .env
     try:
-        settings = await db.settings.find_one({"type": "global"})
-        if settings and settings.get('bot_token'):
-            db_token = settings.get('bot_token').strip()
-            if db_token and len(db_token) > 20:  # Valid token length
-                TELEGRAM_BOT_TOKEN = db_token
-                logger.info(f"[STARTUP] Using token from database: {db_token[:15]}...{db_token[-5:]}")
+        await db.settings.update_one(
+            {"type": "global"},
+            {"$set": {"bot_token": TELEGRAM_BOT_TOKEN}},
+            upsert=True
+        )
+        logger.info("[STARTUP] Updated database with correct token from .env")
     except Exception as e:
-        logger.warning(f"[STARTUP] Could not read token from database: {e}")
+        logger.warning(f"[STARTUP] Could not update token in database: {e}")
     
     # Initialize bot object with correct token
     bot = Bot(token=TELEGRAM_BOT_TOKEN)
