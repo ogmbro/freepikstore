@@ -7158,18 +7158,12 @@ Each account has a *Check Account* button to verify status.
             file_buffer = io.BytesIO(file_content)
             file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
             
-            # Initial caption - unchecked status
+            # Initial caption - unchecked status (simple format)
             caption = f"""
 🍪 *Account Delivered*
-
-━━━━━━━━━━━━━━━━━━━━
-📧 Email: `{acc.get('email', 'N/A')}`
-🎯 Plan: *{acc.get('plan', 'N/A')}*
-💎 Credits: *{acc.get('credits', 0):,}*
-━━━━━━━━━━━━━━━━━━━━
 ⏳ Status: *Unchecked*
 
-_Click the button below to verify account status._
+_Click the Check Account button to verify account status._
 """
             
             # Inline button to check account
