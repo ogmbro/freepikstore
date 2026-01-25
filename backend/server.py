@@ -7211,8 +7211,24 @@ async def handle_check_account_callback(query, data, context):
     
     account_id = data.replace("check_acc_", "")
     
-    # Show checking status
+    # Show checking status in popup
     await query.answer("🔄 Checking account...", show_alert=False)
+    
+    # Update caption to show "Checking..." status
+    try:
+        checking_caption = """
+🍪 *Account Delivered*
+⏳ Status: *Checking...*
+
+_Please wait while we verify the account._
+"""
+        await query.message.edit_caption(
+            caption=checking_caption,
+            parse_mode='Markdown',
+            reply_markup=None  # Remove button while checking
+        )
+    except Exception as e:
+        logger.error(f"Error updating to checking status: {e}")
     
     try:
         # Find the account in cloud_stock
@@ -7223,7 +7239,10 @@ async def handle_check_account_callback(query, data, context):
             account = await db.stock.find_one({"id": account_id}, {"_id": 0})
         
         if not account:
-            await query.answer("❌ Account not found in database!", show_alert=True)
+            await query.message.edit_caption(
+                caption="❌ Account not found in database!",
+                parse_mode='Markdown'
+            )
             return
         
         # Get the cookie content and validate
