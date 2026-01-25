@@ -6951,6 +6951,7 @@ Come back later! 😊{extra_msg}
         if base_distribution:
             # Base already has accounts for today - give same accounts to this member
             accounts = base_distribution.get('accounts', [])
+            logger.info(f"Using existing distribution for base {base_id}: {len(accounts)} accounts")
         else:
             # No distribution yet - create new distribution for this base
             # Get random accounts from main stock (mix of high and low credits)
@@ -6961,10 +6962,10 @@ Come back later! 😊{extra_msg}
             ]
             
             all_available = await db.stock.aggregate(pipeline).to_list(daily_limit * 3)
-        
-        if not all_available:
-            await query.message.reply_text(
-                """
+            
+            if not all_available:
+                await query.message.reply_text(
+                    """
 📦 *No Accounts Available*
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -6973,10 +6974,10 @@ Stock is currently empty!
 Please wait for admin to upload new accounts or contact support.
 ━━━━━━━━━━━━━━━━━━━━
 """,
-                reply_markup=get_main_keyboard(),
-                parse_mode='Markdown'
-            )
-            return
+                    reply_markup=get_main_keyboard(),
+                    parse_mode='Markdown'
+                )
+                return
         
         # Sort by credits to mix high and low
         all_available.sort(key=lambda x: x.get('credits', 0))
