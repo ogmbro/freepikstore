@@ -4691,16 +4691,41 @@ Support: @OGM010
             await asyncio.sleep(0.3)
         except Exception as e:
             logger.error(f"Failed to send reseller account: {e}")
+
+
+async def handle_reseller_accept_partial(query, telegram_id, context):
+    """Handle user accepting to buy partial (available) accounts"""
+    valid_items = context.user_data.get('pending_reseller_items', [])
+    available_price = context.user_data.get('pending_reseller_price', 0)
     
-    # Notify admin about purchase
-    total_credits = sum(item.get('credits', 0) for item in purchased_items)
-    await notify_admin_purchase(
-        user=user,
-        purchase_type="Reseller Bulk",
-        items_count=quantity,
-        total_price=total_price,
-        credits=total_credits
-    )
+    if not valid_items:
+        await query.message.reply_text(
+            "❌ Session expired. Please try again.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        return
+    
+    settings = await get_settings()
+    
+    # Check balance again
+    if user['balance'] < available_price:
+        await query.message.reply_text(
+            f"❌ Insufficient balance. Required: {available_price:.2f} {user['currency']}",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    # Clear pending data
+    context.user_data.pop('pending_reseller_items', None)
+    context.user_data.pop('pending_reseller_price', None)
+    
+    # Complete the purchase
+    await complete_reseller_purchase(query, telegram_id, valid_items, user, settings, context)
+
 
 async def show_buy_confirmation(query, telegram_id, data, context):
     """Show confirmation with T&C before Custom AI Credit purchase"""
