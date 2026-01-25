@@ -2320,8 +2320,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 )
             
             sub_resp = await asyncio.to_thread(get_subscription)
-        
-        if sub_resp.status_code == 200:
+            
+            if sub_resp.status_code == 200:
             try:
                 sub_data = sub_resp.json()
                 
