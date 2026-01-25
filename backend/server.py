@@ -2376,13 +2376,18 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             except:
                 pass
         
-        result['valid'] = True
-        return result
-        
-    except Exception as e:
-        logger.error(f"Cookie validation error: {e}")
-        result['error'] = str(e)[:50]
-        return result
+            result['valid'] = True
+            return result
+            
+        except Exception as e:
+            logger.error(f"Cookie validation error (attempt {attempt + 1}): {e}")
+            if attempt < retry_count - 1:
+                await asyncio.sleep(1)
+                continue
+            result['error'] = str(e)[:50]
+            return result
+    
+    return result
 
 
 
