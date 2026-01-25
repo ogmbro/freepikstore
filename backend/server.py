@@ -6978,66 +6978,68 @@ Please wait for admin to upload new accounts or contact support.
                     parse_mode='Markdown'
                 )
                 return
-        
-        # Sort by credits to mix high and low
-        all_available.sort(key=lambda x: x.get('credits', 0))
-        
-        # Select accounts - mix high and low credits
-        accounts = []
-        if len(all_available) <= daily_limit:
-            accounts = all_available
-        else:
-            # Take some from high, some from low, some from middle
-            high_credit = all_available[-len(all_available)//3:]  # Top 1/3
-            low_credit = all_available[:len(all_available)//3]    # Bottom 1/3
-            mid_credit = all_available[len(all_available)//3:-len(all_available)//3]  # Middle
             
-            # Randomly pick from each group
-            import random
-            random.shuffle(high_credit)
-            random.shuffle(low_credit)
-            random.shuffle(mid_credit)
+            # Sort by credits to mix high and low
+            all_available.sort(key=lambda x: x.get('credits', 0))
             
-            # Mix them up - prioritize variety
-            mixed = []
-            sources = [high_credit, mid_credit, low_credit]
-            idx = 0
-            while len(mixed) < daily_limit and any(sources):
-                source = sources[idx % 3]
-                if source:
-                    mixed.append(source.pop())
-                idx += 1
-                # Remove empty sources
-                sources = [s for s in sources if s]
+            # Select accounts - mix high and low credits
+            accounts = []
+            if len(all_available) <= daily_limit:
+                accounts = all_available
+            else:
+                # Take some from high, some from low, some from middle
+                high_credit = all_available[-len(all_available)//3:]  # Top 1/3
+                low_credit = all_available[:len(all_available)//3]    # Bottom 1/3
+                mid_credit = all_available[len(all_available)//3:-len(all_available)//3]  # Middle
+                
+                # Randomly pick from each group
+                import random
+                random.shuffle(high_credit)
+                random.shuffle(low_credit)
+                random.shuffle(mid_credit)
+                
+                # Mix them up - prioritize variety
+                mixed = []
+                sources = [high_credit, mid_credit, low_credit]
+                idx = 0
+                while len(mixed) < daily_limit and any(sources):
+                    source = sources[idx % 3]
+                    if source:
+                        mixed.append(source.pop())
+                    idx += 1
+                    # Remove empty sources
+                    sources = [s for s in sources if s]
+                
+                accounts = mixed[:daily_limit]
             
-            accounts = mixed[:daily_limit]
-        
-        if not accounts:
-            await query.message.reply_text(
-                "❌ No accounts available for distribution today.",
-                reply_markup=get_main_keyboard()
-            )
-            return
-        
-        # Mark accounts as distributed to this base (not sold yet - base members share)
-        for acc in accounts:
-            await db.stock.update_one(
-                {"id": acc['id']},
-                {"$set": {
-                    "distributed_to_base": base_id,
-                    "distribution_date": today
-                }}
-            )
-        
-        # Save base distribution record
-        await db.base_distributions.insert_one({
-            "id": generate_id(),
-            "base_id": base_id,
-            "distribution_date": today,
-            "accounts": accounts,
-            "account_ids": [acc['id'] for acc in accounts],
-            "created_at": datetime.now(timezone.utc).isoformat()
-        })
+            if not accounts:
+                await query.message.reply_text(
+                    "❌ No accounts available for distribution today.",
+                    reply_markup=get_main_keyboard()
+                )
+                return
+            
+            # Mark accounts as distributed to this base (not sold yet - base members share)
+            for acc in accounts:
+                await db.stock.update_one(
+                    {"id": acc['id']},
+                    {"$set": {
+                        "distributed_to_base": base_id,
+                        "distribution_date": today
+                    }}
+                )
+            
+            # Save base distribution record
+            await db.base_distributions.insert_one({
+                "id": generate_id(),
+                "base_id": base_id,
+                "distribution_date": today,
+                "accounts": accounts,
+                "account_ids": [acc['id'] for acc in accounts],
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            logger.info(f"Created new distribution for base {base_id}: {len(accounts)} accounts")
     
     if not accounts:
         await query.message.reply_text(
