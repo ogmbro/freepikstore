@@ -6937,18 +6937,18 @@ Come back later! 😊{extra_msg}
     
     # For bonus collection, we need different accounts from regular distribution
     if is_bonus_collection:
-        # Get fresh random accounts for bonus
+        # Get fresh random accounts for bonus from cloud_stock
         pipeline = [
             {"$match": {"sold": False}},
             {"$sample": {"size": daily_limit}},
             {"$project": {"_id": 0}}
         ]
         
-        accounts = await db.stock.aggregate(pipeline).to_list(daily_limit)
+        accounts = await db.cloud_stock.aggregate(pipeline).to_list(daily_limit)
         
         if not accounts:
             await query.message.reply_text(
-                "❌ No stock available for bonus!",
+                "❌ No cloud stock available for bonus!",
                 reply_markup=get_main_keyboard()
             )
             return
@@ -6965,14 +6965,14 @@ Come back later! 😊{extra_msg}
             logger.info(f"Using existing distribution for base {base_id}: {len(accounts)} accounts")
         else:
             # No distribution yet - create new distribution for this base
-            # Get random accounts from main stock (mix of high and low credits)
+            # Get random accounts from cloud_stock (mix of high and low credits)
             pipeline = [
                 {"$match": {"sold": False}},
                 {"$sample": {"size": daily_limit * 3}},  # Get more for better mix
                 {"$project": {"_id": 0}}
             ]
             
-            all_available = await db.stock.aggregate(pipeline).to_list(daily_limit * 3)
+            all_available = await db.cloud_stock.aggregate(pipeline).to_list(daily_limit * 3)
             
             if not all_available:
                 await query.message.reply_text(
