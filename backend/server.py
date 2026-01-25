@@ -10,6 +10,10 @@ import base64
 import random
 import hashlib
 import secrets
+import tempfile
+import shutil
+import zipfile
+import rarfile
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
