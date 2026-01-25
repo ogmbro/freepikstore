@@ -57,8 +57,8 @@ if CRYPTOPAY_API_TOKEN:
     crypto_pay = CryptoPay(token=CRYPTOPAY_API_TOKEN)
     logger.info("CryptoPay initialized successfully")
 
-# Initialize Telegram Bot
-bot = Bot(token=TELEGRAM_BOT_TOKEN)
+# Initialize Telegram Bot - will be properly initialized in startup with DB token
+bot = None  # Initialized later with correct token
 telegram_app = None
 
 # ============== PYDANTIC MODELS ==============
