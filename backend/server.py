@@ -10137,8 +10137,25 @@ async def api_health_check():
 
 @app.on_event("startup")
 async def startup():
+    global bot, TELEGRAM_BOT_TOKEN
+    
     # Initialize settings
     await get_settings()
+    
+    # Try to get token from database first (allows updating via admin panel)
+    try:
+        settings = await db.settings.find_one({"type": "global"})
+        if settings and settings.get('bot_token'):
+            db_token = settings.get('bot_token').strip()
+            if db_token and len(db_token) > 20:  # Valid token length
+                TELEGRAM_BOT_TOKEN = db_token
+                logger.info(f"[STARTUP] Using token from database: {db_token[:15]}...{db_token[-5:]}")
+    except Exception as e:
+        logger.warning(f"[STARTUP] Could not read token from database: {e}")
+    
+    # Initialize bot object with correct token
+    bot = Bot(token=TELEGRAM_BOT_TOKEN)
+    logger.info(f"[STARTUP] Bot initialized with token: {TELEGRAM_BOT_TOKEN[:15]}...{TELEGRAM_BOT_TOKEN[-5:]}")
     
     # Log environment info for debugging
     disable_bot_val = os.environ.get('DISABLE_BOT', 'NOT_SET')
