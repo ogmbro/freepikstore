@@ -1242,6 +1242,115 @@ async def clear_stock_command(update: Update, context):
         )
 
 
+async def clear_membership_command(update: Update, context):
+    """Handle /clearm command - Admin clears membership database
+    Usage: /clearm (clears claims only) or /clearm all (clears everything)
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    try:
+        args = context.args
+        clear_all = len(args) > 0 and args[0].lower() == 'all'
+        
+        # Check if confirmation is pending
+        if context.user_data.get('clear_membership_pending'):
+            if context.user_data.get('clear_membership_all'):
+                # Delete ALL membership data
+                members_count = await db.memberships.count_documents({})
+                claims_count = await db.membership_claims.count_documents({})
+                bonus_claims_count = await db.bonus_claims.count_documents({})
+                distributions_count = await db.base_distributions.count_documents({})
+                bonuses_count = await db.bonuses.count_documents({})
+                
+                await db.memberships.delete_many({})
+                await db.membership_claims.delete_many({})
+                await db.bonus_claims.delete_many({})
+                await db.base_distributions.delete_many({})
+                await db.bonuses.delete_many({})
+                
+                context.user_data['clear_membership_pending'] = False
+                context.user_data['clear_membership_all'] = False
+                
+                await update.message.reply_text(
+                    f"🗑️ *All Membership Data Cleared!*\n\n"
+                    f"👥 Members deleted: *{members_count}*\n"
+                    f"📥 Claims deleted: *{claims_count}*\n"
+                    f"🎁 Bonus claims deleted: *{bonus_claims_count}*\n"
+                    f"📦 Distributions deleted: *{distributions_count}*\n"
+                    f"🎁 Bonuses deleted: *{bonuses_count}*",
+                    parse_mode='Markdown'
+                )
+            else:
+                # Delete only today's claims and distributions (keep members)
+                today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+                
+                claims_result = await db.membership_claims.delete_many({})
+                bonus_claims_result = await db.bonus_claims.delete_many({})
+                distributions_result = await db.base_distributions.delete_many({})
+                
+                context.user_data['clear_membership_pending'] = False
+                
+                await update.message.reply_text(
+                    f"🗑️ *Membership Claims Cleared!*\n\n"
+                    f"📥 Claims deleted: *{claims_result.deleted_count}*\n"
+                    f"🎁 Bonus claims deleted: *{bonus_claims_result.deleted_count}*\n"
+                    f"📦 Distributions deleted: *{distributions_result.deleted_count}*\n\n"
+                    f"_Members list preserved._",
+                    parse_mode='Markdown'
+                )
+            return
+        
+        # Get counts for confirmation message
+        members_count = await db.memberships.count_documents({})
+        claims_count = await db.membership_claims.count_documents({})
+        bonus_claims_count = await db.bonus_claims.count_documents({})
+        distributions_count = await db.base_distributions.count_documents({})
+        bonuses_count = await db.bonuses.count_documents({})
+        
+        if clear_all:
+            # Confirm clearing ALL membership data
+            context.user_data['clear_membership_pending'] = True
+            context.user_data['clear_membership_all'] = True
+            await update.message.reply_text(
+                f"⚠️ *Confirm Clear ALL Membership Data*\n\n"
+                f"👥 Members: *{members_count}*\n"
+                f"📥 Claims: *{claims_count}*\n"
+                f"🎁 Bonus claims: *{bonus_claims_count}*\n"
+                f"📦 Distributions: *{distributions_count}*\n"
+                f"🎁 Bonuses: *{bonuses_count}*\n\n"
+                f"⚠️ _This will delete ALL membership data including members!_\n\n"
+                f"Type `/clearm` again to confirm.",
+                parse_mode='Markdown'
+            )
+        else:
+            # Confirm clearing only claims/distributions
+            context.user_data['clear_membership_pending'] = True
+            context.user_data['clear_membership_all'] = False
+            await update.message.reply_text(
+                f"⚠️ *Confirm Clear Membership Claims*\n\n"
+                f"📥 Claims to delete: *{claims_count}*\n"
+                f"🎁 Bonus claims to delete: *{bonus_claims_count}*\n"
+                f"📦 Distributions to delete: *{distributions_count}*\n\n"
+                f"👥 Members preserved: *{members_count}*\n\n"
+                f"_Use `/clearm all` to delete everything including members._\n\n"
+                f"Type `/clearm` again to confirm.",
+                parse_mode='Markdown'
+            )
+        
+    except Exception as e:
+        logger.error(f"Clear membership error: {e}")
+        await update.message.reply_text(
+            f"❌ *Error:* {str(e)[:200]}",
+            parse_mode='Markdown'
+        )
+
+
 async def add_cloud_command(update: Update, context):
     """Handle /addcloud command - Admin adds stock from ZIP/RAR without validation
     Usage: Reply to a ZIP/RAR file with /addcloud
