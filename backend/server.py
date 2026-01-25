@@ -10094,16 +10094,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Health check endpoint for Kubernetes
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for Kubernetes liveness/readiness probes"""
+    return {"status": "healthy", "service": "freepik-bot-api"}
+
+@app.get("/api/health")
+async def api_health_check():
+    """Health check endpoint under /api prefix"""
+    return {"status": "healthy", "service": "freepik-bot-api"}
+
 @app.on_event("startup")
 async def startup():
     # Initialize settings
     await get_settings()
-    # Auto-start bot
+    # Auto-start bot (don't crash if token is invalid)
     try:
         await start_bot()
         logger.info("Telegram bot started successfully")
     except Exception as e:
         logger.error(f"Failed to start bot: {e}")
+        logger.warning("Bot failed to start but API will continue running. Please check TELEGRAM_BOT_TOKEN.")
 
 @app.on_event("shutdown")
 async def shutdown():
