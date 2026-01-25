@@ -7159,6 +7159,25 @@ _Click the button below to verify account status._
     
     # Record this member's claim
     if is_bonus_collection:
+        # Record bonus claim
+        await db.bonus_claims.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "date": today,
+            "accounts_count": len(accounts),
+            "account_ids": [acc['id'] for acc in accounts],
+            "claimed_at": datetime.now(timezone.utc).isoformat()
+        })
+    else:
+        # Record regular claim
+        await db.membership_claims.insert_one({
+            "id": generate_id(),
+            "user_telegram_id": telegram_id,
+            "base_id": base_id,
+            "accounts_count": len(accounts),
+            "account_ids": [acc['id'] for acc in accounts],
+            "claimed_at": datetime.now(timezone.utc).isoformat()
+        })
     
     # Delete progress message
     try:
