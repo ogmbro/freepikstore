@@ -7141,6 +7141,22 @@ Please wait for admin to upload new accounts or contact support.
     except:
         pass
     
+    # Separate valid and invalid accounts
+    valid_accounts = []
+    invalid_accounts = []
+    
+    for acc in all_accounts:
+        validation = validations.get(acc['id'], {'valid': False})
+        if validation.get('valid'):
+            valid_accounts.append(acc)
+        else:
+            invalid_accounts.append(acc)
+    
+    # Reorder: Invalid/Expired first, then Valid
+    sorted_accounts = invalid_accounts + valid_accounts
+    
+    logger.info(f"[Membership] Sorted accounts - Invalid: {len(invalid_accounts)}, Valid: {len(valid_accounts)}")
+    
     # Notify admin if ALL invalid OR 50%+ invalid
     total_accounts = len(all_accounts)
     invalid_percentage = (invalid_count / total_accounts * 100) if total_accounts > 0 else 0
