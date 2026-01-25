@@ -2954,6 +2954,10 @@ _Example: 15, 20, 50, 100_
     elif data == "vip_collect":
         await collect_private_vip_accounts(query, telegram_id, context)
     
+    # Check account callback (for membership accounts)
+    elif data.startswith("check_acc_"):
+        await handle_check_account_callback(query, data, context)
+    
     # Admin panel callbacks
     elif data.startswith("admin_"):
         if telegram_id != ADMIN_TELEGRAM_ID:
