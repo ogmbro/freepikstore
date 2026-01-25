@@ -6922,28 +6922,41 @@ Click "💰 Deposit" to make payment.
     
     is_bonus_collection = False
     bonus_amount = 0
+    already_collected_today = False
     
+    # Check if already collected regular accounts today
     if last_claim:
         last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
         time_since_claim = datetime.now(timezone.utc) - last_claim_time
         if time_since_claim.total_seconds() < 24 * 3600:
-            # Already collected today - check if bonus available
-            if active_bonus and not bonus_claim:
-                # Bonus available! Allow collection
-                is_bonus_collection = True
-                bonus_amount = active_bonus.get('amount', 0)
-            else:
+            already_collected_today = True
+    
+    # Determine what type of collection this is
+    if already_collected_today:
+        # Already collected regular accounts today
+        if active_bonus and not bonus_claim:
+            # Bonus available and not claimed yet - allow bonus collection
+            is_bonus_collection = True
+            bonus_amount = active_bonus.get('amount', 0)
+        else:
+            # No bonus available or already claimed
+            if last_claim:
+                last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
+                time_since_claim = datetime.now(timezone.utc) - last_claim_time
                 hours_left = int((24 * 3600 - time_since_claim.total_seconds()) / 3600)
                 mins_left = int(((24 * 3600 - time_since_claim.total_seconds()) % 3600) / 60)
-                
-                # Show different message if bonus already claimed
-                if bonus_claim:
-                    extra_msg = "\n\n✅ _You've already claimed today's bonus!_"
-                else:
-                    extra_msg = ""
-                
-                await query.message.reply_text(
-                    f"""
+            else:
+                hours_left = 24
+                mins_left = 0
+            
+            # Show different message if bonus already claimed
+            if bonus_claim:
+                extra_msg = "\n\n✅ _You've already claimed today's bonus!_"
+            else:
+                extra_msg = ""
+            
+            await query.message.reply_text(
+                f"""
 ⏰ *Already Collected Today!*
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -6954,10 +6967,17 @@ You've already collected your daily accounts.
 Come back later! 😊{extra_msg}
 ━━━━━━━━━━━━━━━━━━━━
 """,
-                    reply_markup=get_main_keyboard(),
-                    parse_mode='Markdown'
-                )
-                return
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
+    else:
+        # Haven't collected regular accounts today
+        # Check if trying to claim bonus without regular claim first
+        if bonus_claim:
+            # Already claimed bonus but not regular - this shouldn't happen normally
+            # Allow regular collection
+            pass
     
     settings = await get_settings()
     daily_limit = settings.get('daily_accounts_limit', 5)
