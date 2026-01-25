@@ -6864,7 +6864,10 @@ Click "💰 Deposit" to make payment.
     # Check if already collected today
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     last_claim = await db.membership_claims.find_one({
-        "user_telegram_id": telegram_id
+        "$or": [
+            {"user_telegram_id": telegram_id},
+            {"user_telegram_id": str(telegram_id)}
+        ]
     }, sort=[("claimed_at", -1)])
     
     # Check for active bonus
@@ -6874,7 +6877,10 @@ Click "💰 Deposit" to make payment.
     
     # Check if already claimed bonus today
     bonus_claim = await db.bonus_claims.find_one({
-        "user_telegram_id": telegram_id,
+        "$or": [
+            {"user_telegram_id": telegram_id},
+            {"user_telegram_id": str(telegram_id)}
+        ],
         "date": today
     })
     
