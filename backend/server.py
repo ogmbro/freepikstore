@@ -7252,13 +7252,15 @@ Your cookie files are being sent...{status_msg}
 ✅ *Accounts Collected!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📦 Accounts: *{len(all_accounts)}*
+📦 Total Accounts: *{len(sorted_accounts)}*
+✅ Valid: *{valid_count}*
+❌ Invalid/Expired: *{invalid_count}*
 💎 Total Credits: *{total_credits:,}*
 🏷️ Base: *#{base_id}*
 📅 Date: *{today}*
 ━━━━━━━━━━━━━━━━━━━━
 
-Your cookie files are being sent...
+Sending invalid/expired accounts first, then valid accounts...
 
 ⏰ Next collection in *24 hours*{status_msg}
 """
@@ -7266,44 +7268,73 @@ Your cookie files are being sent...
     await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
     
     # Log the number of accounts being sent
-    logger.info(f"[Membership] Sending {len(all_accounts)} accounts to user {telegram_id} (daily_limit was {daily_limit})")
+    logger.info(f"[Membership] Sending {len(sorted_accounts)} accounts to user {telegram_id} (Invalid: {invalid_count}, Valid: {valid_count})")
     
-    # Send ALL accounts as files with full capture
+    # Send accounts as files - Invalid/Expired first, then Valid
     import io
-    for acc in all_accounts:
+    
+    # Send invalid accounts first with warning
+    if invalid_accounts:
+        await query.message.reply_text(
+            f"⚠️ *Sending {len(invalid_accounts)} Invalid/Expired Accounts:*",
+            parse_mode='Markdown'
+        )
+    
+    for acc in invalid_accounts:
         try:
             file_content = base64.b64decode(acc['file_content'])
-            cookie_text = file_content.decode('utf-8', errors='replace')
             file_buffer = io.BytesIO(file_content)
             file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
             
-            # Get validation result for capture message
             validation = validations.get(acc['id'], {})
             
-            # Add warning if invalid
-            if not validation.get('valid'):
-                capture_caption = f"""
-⚠️ Account May Be Expired
+            capture_caption = f"""
+⚠️ *Invalid/Expired Account*
 
 ━━━━━━━━━━━━━━━━━━━━
-📧 Email: {acc.get('email', 'N/A')}
-🎯 Plan: {acc.get('plan', 'N/A')}
-💎 Credits: {acc.get('credits', 0):,}
+📧 Email: `{acc.get('email', 'N/A')}`
+🎯 Plan: *{acc.get('plan', 'N/A')}*
+💎 Credits: *{acc.get('credits', 0):,}*
 ━━━━━━━━━━━━━━━━━━━━
-❌ Status: {validation.get('error', 'Unknown error')}
+❌ Status: _{validation.get('error', 'Unknown error')}_
 
-Please try the cookie. If not working, contact support.
+_Please try the cookie. If not working, contact support._
 """
-            else:
-                capture_caption = format_capture_message(validation, acc)
+            
+            await context.bot.send_document(
+                chat_id=query.message.chat_id,
+                document=file_buffer,
+                caption=capture_caption,
+                parse_mode='Markdown'
+            )
+            await asyncio.sleep(0.3)  # Small delay between sends
+        except Exception as e:
+            logger.error(f"Failed to send invalid membership account: {e}")
+    
+    # Send valid accounts
+    if valid_accounts:
+        await query.message.reply_text(
+            f"✅ *Sending {len(valid_accounts)} Valid Accounts:*",
+            parse_mode='Markdown'
+        )
+    
+    for acc in valid_accounts:
+        try:
+            file_content = base64.b64decode(acc['file_content'])
+            file_buffer = io.BytesIO(file_content)
+            file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
+            
+            validation = validations.get(acc['id'], {})
+            capture_caption = format_capture_message(validation, acc)
             
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
                 document=file_buffer,
                 caption=capture_caption
             )
+            await asyncio.sleep(0.3)  # Small delay between sends
         except Exception as e:
-            logger.error(f"Failed to send membership account: {e}")
+            logger.error(f"Failed to send valid membership account: {e}")
 
 # ============== ADMIN BOT PANEL HANDLERS ==============
 
