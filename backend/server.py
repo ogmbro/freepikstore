@@ -5937,10 +5937,15 @@ async def handle_photo(update: Update, context):
 
 # ============== MEMBERSHIP FUNCTIONS ==============
 
-async def get_user_membership(telegram_id: str):
-    """Get active membership for a user"""
+async def get_user_membership(telegram_id):
+    """Get active membership for a user - handles both string and int telegram_id"""
+    # Try both string and int formats
     membership = await db.memberships.find_one({
-        "user_telegram_id": telegram_id,
+        "$or": [
+            {"user_telegram_id": telegram_id},
+            {"user_telegram_id": str(telegram_id)},
+            {"user_telegram_id": int(telegram_id) if str(telegram_id).isdigit() else telegram_id}
+        ],
         "is_active": True,
         "end_date": {"$gt": datetime.now(timezone.utc).isoformat()}
     }, {"_id": 0})
