@@ -6911,14 +6911,20 @@ Click "💰 Deposit" to make payment.
         "date": today
     }, sort=[("created_at", -1)])
     
-    # Check if already claimed bonus today
-    bonus_claim = await db.bonus_claims.find_one({
-        "$or": [
-            {"user_telegram_id": telegram_id},
-            {"user_telegram_id": str(telegram_id)}
-        ],
-        "date": today
-    })
+    # Check if user is admin
+    admin_id = int(os.environ.get('ADMIN_TELEGRAM_ID', '1517013110'))
+    is_admin = (telegram_id == admin_id or telegram_id == str(admin_id))
+    
+    # Check if already claimed bonus today (skip for admin)
+    bonus_claim = None
+    if not is_admin:
+        bonus_claim = await db.bonus_claims.find_one({
+            "$or": [
+                {"user_telegram_id": telegram_id},
+                {"user_telegram_id": str(telegram_id)}
+            ],
+            "date": today
+        })
     
     is_bonus_collection = False
     bonus_amount = 0
@@ -6934,12 +6940,13 @@ Click "💰 Deposit" to make payment.
     # Determine what type of collection this is
     if already_collected_today:
         # Already collected regular accounts today
-        if active_bonus and not bonus_claim:
-            # Bonus available and not claimed yet - allow bonus collection
+        # Admin can always collect bonus if active, normal users need bonus_claim check
+        if active_bonus and (is_admin or not bonus_claim):
+            # Bonus available and (admin OR not claimed yet) - allow bonus collection
             is_bonus_collection = True
             bonus_amount = active_bonus.get('amount', 0)
         else:
-            # No bonus available or already claimed
+            # No bonus available or already claimed (for non-admin)
             if last_claim:
                 last_claim_time = datetime.fromisoformat(last_claim['claimed_at'].replace('Z', '+00:00'))
                 time_since_claim = datetime.now(timezone.utc) - last_claim_time
