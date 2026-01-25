@@ -7093,51 +7093,72 @@ Please wait for admin to upload new accounts or contact support.
         )
         return
     
-    # Validate accounts and collect valid ones with progress
-    progress_msg = await query.message.reply_text(
-        f"🔄 *Checking {len(accounts)} accounts...*\n\n"
-        f"✅ Valid: 0\n"
-        f"❌ Invalid: 0",
-        parse_mode='Markdown'
-    )
+    # Send accounts WITHOUT validation - each with a "Check Account" button
+    import io
     
-    all_accounts = []  # All accounts to deliver
-    valid_count = 0
-    invalid_count = 0
-    validations = {}  # Store validation results for capture message
+    # Calculate total credits from stored data
+    total_credits = sum(acc.get('credits', 0) for acc in accounts)
     
-    for i, acc in enumerate(accounts):
+    # Show summary first
+    success_text = f"""
+✅ *Accounts Ready for Collection!*
+
+━━━━━━━━━━━━━━━━━━━━
+📦 Total Accounts: *{len(accounts)}*
+💎 Total Credits: *{total_credits:,}*
+🏷️ Base: *#{base_id}*
+📅 Date: *{today}*
+━━━━━━━━━━━━━━━━━━━━
+
+📤 Sending your accounts...
+Each account has a *Check Account* button to verify status.
+
+⏰ Next collection in *24 hours*
+"""
+    
+    await query.message.reply_text(success_text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
+    
+    logger.info(f"[Membership] Sending {len(accounts)} accounts to user {telegram_id} without pre-validation")
+    
+    # Send each account with inline check button
+    for acc in accounts:
         try:
             file_content = base64.b64decode(acc['file_content'])
-            cookie_text = file_content.decode('utf-8', errors='replace')
+            file_buffer = io.BytesIO(file_content)
+            file_buffer.name = acc.get('filename', f"{acc.get('plan', 'Freepik')}.txt")
             
-            validation = await validate_cookie_for_purchase(cookie_text)
-            validations[acc['id']] = validation
-            all_accounts.append(acc)
+            # Initial caption - unchecked status
+            caption = f"""
+🍪 *Account Delivered*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{acc.get('email', 'N/A')}`
+🎯 Plan: *{acc.get('plan', 'N/A')}*
+💎 Credits: *{acc.get('credits', 0):,}*
+━━━━━━━━━━━━━━━━━━━━
+⏳ Status: *Unchecked*
+
+_Click the button below to verify account status._
+"""
             
-            if validation['valid']:
-                valid_count += 1
-            else:
-                invalid_count += 1
+            # Inline button to check account
+            keyboard = InlineKeyboardMarkup([
+                [InlineKeyboardButton("🔍 Check Account", callback_data=f"check_acc_{acc['id']}")]
+            ])
             
-            # Update progress
-            if (i + 1) % 2 == 0 or i == len(accounts) - 1:
-                try:
-                    await progress_msg.edit_text(
-                        f"🔄 *Checking accounts...*\n\n"
-                        f"✅ Valid: {valid_count}\n"
-                        f"❌ Invalid: {invalid_count}\n"
-                        f"📊 Progress: {i + 1}/{len(accounts)}",
-                        parse_mode='Markdown'
-                    )
-                except:
-                    pass
+            await context.bot.send_document(
+                chat_id=query.message.chat_id,
+                document=file_buffer,
+                caption=caption,
+                parse_mode='Markdown',
+                reply_markup=keyboard
+            )
+            await asyncio.sleep(0.3)  # Small delay between sends
         except Exception as e:
-            logger.error(f"Error validating membership account: {e}")
-            # Still add the account even if validation failed
-            all_accounts.append(acc)
-            validations[acc['id']] = {'valid': False, 'error': str(e)[:30]}
-            invalid_count += 1
+            logger.error(f"Failed to send membership account: {e}")
+    
+    # Record this member's claim
+    if is_bonus_collection:
     
     # Delete progress message
     try:
