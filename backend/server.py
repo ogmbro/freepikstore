@@ -4409,6 +4409,8 @@ Please deposit more funds to continue.
         return
     
     # Validate accounts ONE BY ONE with delays
+    import asyncio
+    
     progress_msg = await query.message.reply_text(
         f"🔄 *Checking accounts one by one...*\n\n"
         f"✅ Valid: 0\n"
