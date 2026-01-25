@@ -6925,10 +6925,12 @@ Come back later! 😊{extra_msg}
     
     settings = await get_settings()
     daily_limit = settings.get('daily_accounts_limit', 5)
+    logger.info(f"[Membership] Daily limit from settings: {daily_limit}")
     
     # If bonus collection, use bonus amount instead
     if is_bonus_collection:
         daily_limit = bonus_amount
+        logger.info(f"[Membership] Bonus collection, using amount: {daily_limit}")
     
     base_id = membership['base_id']
     
