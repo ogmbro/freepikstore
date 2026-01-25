@@ -10023,13 +10023,18 @@ async def get_purchases():
 # Bot status
 @api_router.get("/bot/status")
 async def get_bot_status():
+    global telegram_app
     try:
-        bot_info = await bot.get_me()
-        return {
-            "running": True,
-            "username": bot_info.username,
-            "name": bot_info.first_name
-        }
+        # Use telegram_app if available (it has the correct token)
+        if telegram_app and telegram_app.bot:
+            bot_info = await telegram_app.bot.get_me()
+            return {
+                "running": True,
+                "username": bot_info.username,
+                "name": bot_info.first_name
+            }
+        else:
+            return {"running": False, "error": "Bot not started"}
     except Exception as e:
         return {"running": False, "error": str(e)}
 
