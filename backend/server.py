@@ -7032,7 +7032,7 @@ Please wait for admin to upload new accounts or contact support.
             
             # Mark accounts as distributed to this base (not sold yet - base members share)
             for acc in accounts:
-                await db.stock.update_one(
+                await db.cloud_stock.update_one(
                     {"id": acc['id']},
                     {"$set": {
                         "distributed_to_base": base_id,
