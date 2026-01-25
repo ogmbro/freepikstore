@@ -10106,10 +10106,15 @@ async def start_bot():
 async def stop_bot():
     global telegram_app
     if telegram_app:
-        await telegram_app.updater.stop()
-        await telegram_app.stop()
-        await telegram_app.shutdown()
-        telegram_app = None
+        try:
+            if telegram_app.updater and telegram_app.updater.running:
+                await telegram_app.updater.stop()
+            await telegram_app.stop()
+            await telegram_app.shutdown()
+        except Exception as e:
+            logger.warning(f"Error stopping bot: {e}")
+        finally:
+            telegram_app = None
         return {"success": True, "message": "Bot stopped"}
     return {"success": True, "message": "Bot was not running"}
 
