@@ -10064,16 +10064,11 @@ async def restart_bot_endpoint():
 async def start_bot():
     global telegram_app, TELEGRAM_BOT_TOKEN
     
-    # Try to get token from database first (allows updating via admin panel)
-    try:
-        settings = await db.settings.find_one({"type": "global"})
-        if settings and settings.get('bot_token'):
-            db_token = settings.get('bot_token').strip()
-            if db_token and len(db_token) > 20:  # Valid token length
-                TELEGRAM_BOT_TOKEN = db_token
-                logger.info(f"[BOT] Using token from database: {db_token[:15]}...{db_token[-5:]}")
-    except Exception as e:
-        logger.warning(f"[BOT] Could not read token from database: {e}")
+    # USE .env token - it's the source of truth
+    env_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+    if env_token and len(env_token) > 20:
+        TELEGRAM_BOT_TOKEN = env_token
+        logger.info(f"[BOT] Using token from .env: {env_token[:15]}...{env_token[-5:]}")
     
     if telegram_app is None:
         logger.info(f"[BOT] Starting with token: {TELEGRAM_BOT_TOKEN[:15]}...{TELEGRAM_BOT_TOKEN[-5:]}")
