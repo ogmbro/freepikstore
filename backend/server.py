@@ -2927,6 +2927,19 @@ _Example: 15, 20, 50, 100_
     elif data.startswith("confirm_reseller_"):
         await process_reseller_buy(query, telegram_id, data.replace("confirm_", ""), context)
     
+    elif data.startswith("reseller_accept_"):
+        # User accepts to buy available valid accounts
+        await handle_reseller_accept_partial(query, telegram_id, context)
+    
+    elif data == "reseller_cancel_partial":
+        # User cancels partial purchase
+        context.user_data.pop('pending_reseller_items', None)
+        context.user_data.pop('pending_reseller_price', None)
+        await query.message.reply_text(
+            "❌ Purchase cancelled. No charges were made.",
+            reply_markup=get_main_keyboard()
+        )
+    
     elif data.startswith("download_buy_"):
         await process_download_buy(query, telegram_id, data, context)
     
