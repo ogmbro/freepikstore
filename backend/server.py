@@ -61,6 +61,13 @@ if CRYPTOPAY_API_TOKEN:
 bot = None  # Initialized later with correct token
 telegram_app = None
 
+def get_bot():
+    """Get the bot instance - uses telegram_app.bot if available"""
+    global bot, telegram_app
+    if telegram_app and telegram_app.bot:
+        return telegram_app.bot
+    return bot
+
 # ============== PYDANTIC MODELS ==============
 
 class UserCreate(BaseModel):
