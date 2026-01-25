@@ -39,6 +39,11 @@ db = client[os.environ['DB_NAME']]
 # Telegram Bot Token - Must be set in environment
 TELEGRAM_BOT_TOKEN = os.environ['TELEGRAM_BOT_TOKEN']
 ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+
+# Log token info for debugging (masked for security)
+_token_prefix = TELEGRAM_BOT_TOKEN[:15] if TELEGRAM_BOT_TOKEN else "NOT_SET"
+_token_suffix = TELEGRAM_BOT_TOKEN[-10:] if TELEGRAM_BOT_TOKEN else "NOT_SET"
+print(f"[STARTUP] Bot Token: {_token_prefix}...{_token_suffix}")
 ADMIN_PASSWORD_HASH = None
 
 # Configure logging
