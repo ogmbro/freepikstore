@@ -2322,60 +2322,60 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             sub_resp = await asyncio.to_thread(get_subscription)
             
             if sub_resp.status_code == 200:
-            try:
-                sub_data = sub_resp.json()
-                
-                # Extract billing info
-                billing = sub_data.get('billing', {})
-                result['username'] = billing.get('customerName', 'N/A')
-                result['country'] = billing.get('customerCountryCode', 'N/A')
-                result['email'] = billing.get('customerBillingEmail', 'N/A')
-                
-                # Extract payment method info
-                payment_method = sub_data.get('paymentMethod', {})
-                result['payment_brand'] = payment_method.get('brand') or payment_method.get('humanReadableTypeField', 'N/A')
-                
-                masked_number = payment_method.get('maskedNumber')
-                if masked_number:
-                    result['card_last4'] = masked_number.replace('*', '')
-                else:
-                    result['card_last4'] = payment_method.get('humanReadableValueField', 'N/A')
-                
-                # Extract purchase/subscription info
-                purchases = sub_data.get('purchases', [])
-                if purchases and len(purchases) > 0:
-                    purchase = purchases[0]
-                    result['status'] = purchase.get('purchaseStatus', 'N/A')
+                try:
+                    sub_data = sub_resp.json()
                     
-                    # Get product info
-                    product = purchase.get('purchaseProduct', {})
-                    result['plan'] = product.get('productName', 'N/A')
+                    # Extract billing info
+                    billing = sub_data.get('billing', {})
+                    result['username'] = billing.get('customerName', 'N/A')
+                    result['country'] = billing.get('customerCountryCode', 'N/A')
+                    result['email'] = billing.get('customerBillingEmail', 'N/A')
                     
-                    next_billing = purchase.get('purchaseNextBillingDate', '')
-                    if next_billing:
-                        result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
-            except Exception as e:
-                logger.error(f"Error parsing subscription data: {e}")
-        
-        # Get credits if wallet_id exists
-        if wallet_id:
-            try:
-                def get_wallet():
-                    return requests.get(
-                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
-                        cookies=cookies,
-                        headers=headers,
-                        timeout=15
-                    )
-                
-                wallet_resp = await asyncio.to_thread(get_wallet)
-                if wallet_resp.status_code == 200:
-                    wallet_data = wallet_resp.json()
-                    result['credits'] = wallet_data.get('totalCreditsAvailable', 0)
-                    result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
-            except:
-                pass
-        
+                    # Extract payment method info
+                    payment_method = sub_data.get('paymentMethod', {})
+                    result['payment_brand'] = payment_method.get('brand') or payment_method.get('humanReadableTypeField', 'N/A')
+                    
+                    masked_number = payment_method.get('maskedNumber')
+                    if masked_number:
+                        result['card_last4'] = masked_number.replace('*', '')
+                    else:
+                        result['card_last4'] = payment_method.get('humanReadableValueField', 'N/A')
+                    
+                    # Extract purchase/subscription info
+                    purchases = sub_data.get('purchases', [])
+                    if purchases and len(purchases) > 0:
+                        purchase = purchases[0]
+                        result['status'] = purchase.get('purchaseStatus', 'N/A')
+                        
+                        # Get product info
+                        product = purchase.get('purchaseProduct', {})
+                        result['plan'] = product.get('productName', 'N/A')
+                        
+                        next_billing = purchase.get('purchaseNextBillingDate', '')
+                        if next_billing:
+                            result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
+                except Exception as e:
+                    logger.error(f"Error parsing subscription data: {e}")
+            
+            # Get credits if wallet_id exists
+            if wallet_id:
+                try:
+                    def get_wallet():
+                        return requests.get(
+                            f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                            cookies=cookies,
+                            headers=headers,
+                            timeout=15
+                        )
+                    
+                    wallet_resp = await asyncio.to_thread(get_wallet)
+                    if wallet_resp.status_code == 200:
+                        wallet_data = wallet_resp.json()
+                        result['credits'] = wallet_data.get('totalCreditsAvailable', 0)
+                        result['credits_total'] = wallet_data.get('totalCreditsOfPlan', 0)
+                except:
+                    pass
+            
             result['valid'] = True
             return result
             
