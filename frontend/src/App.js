@@ -56,14 +56,14 @@ function App() {
           <BrowserRouter>
             <Routes>
               {/* Store Routes - Public */}
-              <Route path="/store" element={<StoreLayout><HomePage /></StoreLayout>} />
-              <Route path="/store/shop" element={<StoreLayout><ShopPage /></StoreLayout>} />
-              <Route path="/store/category/:categoryId" element={<StoreLayout><CategoryPage /></StoreLayout>} />
-              <Route path="/store/cart" element={<StoreLayout><CartPage /></StoreLayout>} />
-              <Route path="/store/checkout" element={<StoreLayout><CheckoutPage /></StoreLayout>} />
-              <Route path="/store/login" element={<StoreLayout><LoginPage /></StoreLayout>} />
-              <Route path="/store/register" element={<StoreLayout><RegisterPage /></StoreLayout>} />
-              <Route path="/store/account" element={<StoreLayout><AccountPage /></StoreLayout>} />
+              <Route path="/store" element={<HomePage />} />
+              <Route path="/store/shop" element={<ShopPage />} />
+              <Route path="/store/category/:categoryId" element={<CategoryPage />} />
+              <Route path="/store/cart" element={<CartPage />} />
+              <Route path="/store/checkout" element={<CheckoutPage />} />
+              <Route path="/store/login" element={<LoginPage />} />
+              <Route path="/store/register" element={<RegisterPage />} />
+              <Route path="/store/account" element={<AccountPage />} />
 
               {/* Admin Routes */}
               <Route
