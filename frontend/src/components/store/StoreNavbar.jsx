@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, ShoppingCart, User, Menu, X, Store } from 'lucide-react';
+import { Sun, Moon, ShoppingCart, User, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 
 const StoreNavbar = () => {
@@ -28,7 +28,7 @@ const StoreNavbar = () => {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/store" className="flex items-center space-x-2">
-            <Store className={`h-8 w-8 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+            <img src="/images/logo.jpg" alt="AI Bazaar" className="h-10 w-10 rounded-lg object-contain" />
             <span className={`text-xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
               AI Bazaar
             </span>
