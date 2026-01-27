@@ -2704,6 +2704,9 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     next_billing = str(validation.get('next_billing', 'N/A'))
     payment_brand = str(validation.get('payment_brand', 'N/A'))
     card_last4 = str(validation.get('card_last4', ''))
+    account_type = str(validation.get('account_type', 'Individual'))
+    team_name = str(validation.get('team_name', 'N/A'))
+    team_members = validation.get('team_members', 0)
     
     # Format credits
     if credits_total > 0:
@@ -2719,6 +2722,15 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
         else:
             payment_info = f"💳 Payment: {payment_brand}\n"
     
+    # Build team info
+    team_info = ""
+    if account_type == 'Team Owner':
+        team_info = f"👥 Account: Team Owner\n🏢 Team: {team_name}\n👤 Members: {team_members}\n"
+    elif account_type == 'Team Member':
+        team_info = f"👥 Account: Team Member\n🏢 Team: {team_name}\n"
+    else:
+        team_info = f"👤 Account: Individual\n"
+    
     # Status emoji
     status_emoji = "✅" if status.lower() == 'active' else "⚠️"
     
@@ -2732,6 +2744,7 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
 🎯 Plan: {plan}
 {country_flag} Country: {country_code}
 ━━━━━━━━━━━━━━━━━━━━
+{team_info}━━━━━━━━━━━━━━━━━━━━
 💎 Credits: {credits_str}
 📅 Next Billing: {next_billing}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
