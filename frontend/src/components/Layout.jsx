@@ -19,15 +19,15 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/stock", label: "Stock", icon: Package },
-  { path: "/cloud-upload", label: "Cloud Upload", icon: Cloud },
-  { path: "/bases", label: "Base Management", icon: Hash },
-  { path: "/products", label: "Products", icon: ShoppingBag },
-  { path: "/users", label: "Users", icon: Users },
-  { path: "/deposits", label: "Deposits", icon: Wallet },
-  { path: "/support", label: "Support", icon: MessageSquare },
-  { path: "/settings", label: "Settings", icon: Settings },
+  { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/admin/stock", label: "Stock", icon: Package },
+  { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
+  { path: "/admin/bases", label: "Base Management", icon: Hash },
+  { path: "/admin/products", label: "Products", icon: ShoppingBag },
+  { path: "/admin/users", label: "Users", icon: Users },
+  { path: "/admin/deposits", label: "Deposits", icon: Wallet },
+  { path: "/admin/support", label: "Support", icon: MessageSquare },
+  { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Layout({ children, onLogout }) {
