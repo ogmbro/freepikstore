@@ -7763,7 +7763,7 @@ Please wait for admin to upload new accounts or contact support.
 
 ━━━━━━━━━━━━━━━━━━━━
 📦 Total Accounts: *{len(accounts)}*
-💎 Total Credits: *{total_credits:,}*
+💎 Total Credits: *{format_credits(total_credits)}*
 🏷️ Base: *#{base_id}*
 📅 Date: *{today}*
 ━━━━━━━━━━━━━━━━━━━━
