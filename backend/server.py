@@ -5499,7 +5499,7 @@ _Reason: {validation['error']}_
 
 ━━━━━━━━━━━━━━━━━━━━
 📧 Account: `{stock_item['email']}`
-💎 Credits: *{stock_item['credits']:,}*
+💎 Credits: *{format_credits(stock_item['credits'])}*
 📋 Plan: *{stock_item['plan']}*
 💰 Price: *{price:.2f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
