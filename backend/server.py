@@ -7478,7 +7478,7 @@ Please wait for admin to upload accounts.
 ━━━━━━━━━━━━━━━━━━━━
 📦 Accounts: *{len(all_accounts)}*
 ✅ Valid: *{valid_count}*
-💎 Credits: *{total_credits:,}*
+💎 Credits: *{format_credits(total_credits)}*
 ━━━━━━━━━━━━━━━━━━━━
 """
         
