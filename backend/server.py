@@ -2123,7 +2123,7 @@ Contact support for assistance: @OGM010
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: `{validation.get('email', 'N/A')}`
 🎯 Plan: *{validation.get('plan', 'N/A')}*
-💎 Credits: *{validation.get('credits', 0):,}*
+💎 Credits: *{format_credits(validation.get('credits', 0))}*
 ✅ Status: *VALID*
 ━━━━━━━━━━━━━━━━━━━━
 
