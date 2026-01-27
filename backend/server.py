@@ -5168,7 +5168,7 @@ Support: @OGM010
 
 📧 Email: `{item.get('email', 'N/A')}`
 🎯 Plan: *{item.get('plan', 'N/A')}*
-💎 Credits: *{item.get('credits', 0):,}*
+💎 Credits: *{format_credits(item.get('credits', 0))}*
 {team_info}"""
             
             await context.bot.send_document(
