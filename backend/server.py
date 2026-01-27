@@ -887,6 +887,9 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
         price_auto_count = 0
         
         for i, file_data in enumerate(extracted_files):
+            # Yield to event loop - allow bot to respond to other users
+            await asyncio.sleep(0.1)
+            
             try:
                 file_content = file_data['content']
                 file_name = file_data['filename']
