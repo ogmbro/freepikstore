@@ -5935,6 +5935,83 @@ _"{message_text}"_
     await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 
+async def handle_zinipay_deposit(query, telegram_id, context):
+    """Handle ZiniPay deposit - bKash, Nagad, Rocket (Auto)"""
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount = deposit_data.get('amount', 0)
+    
+    if amount <= 0:
+        await query.message.reply_text(
+            "❌ Invalid amount. Please start the deposit process again.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    
+    # Convert to BDT if USD
+    if user['currency'] == 'USD':
+        settings = await get_settings()
+        amount_bdt = amount * settings.get('exchange_rate', 120)
+    else:
+        amount_bdt = amount
+    
+    await query.message.edit_text(
+        f"🔄 *Creating payment link...*\n\n"
+        f"💰 Amount: *৳{amount_bdt:.2f}*\n\n"
+        f"_Please wait..._",
+        parse_mode='Markdown'
+    )
+    
+    # Create ZiniPay payment
+    username = query.from_user.username or query.from_user.first_name or ""
+    payment_url, error = await create_zinipay_payment(amount_bdt, telegram_id, username)
+    
+    if error:
+        await query.message.edit_text(
+            f"❌ *Payment Error*\n\n{error}\n\nPlease try again or use another payment method.",
+            parse_mode='Markdown',
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")]
+            ])
+        )
+        return
+    
+    text = f"""
+📱 *ZiniPay Payment*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *৳{amount_bdt:.2f}*
+━━━━━━━━━━━━━━━━━━━━
+
+✅ *Supported Methods:*
+• bKash
+• Nagad  
+• Rocket
+
+━━━━━━━━━━━━━━━━━━━━
+📝 *Instructions:*
+1️⃣ Click "Pay Now" button
+2️⃣ Select your payment method
+3️⃣ Complete payment
+4️⃣ Balance updates automatically!
+━━━━━━━━━━━━━━━━━━━━
+
+⚡ *Auto-credit:* Your balance will be updated instantly after successful payment.
+"""
+    
+    keyboard = [
+        [InlineKeyboardButton("💳 Pay Now", url=payment_url)],
+        [InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")]
+    ]
+    
+    # Clear deposit flow state
+    context.user_data.pop('deposit_step', None)
+    context.user_data.pop('deposit_data', None)
+    
+    await query.message.edit_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
 async def handle_cryptopay_deposit(query, telegram_id, context):
     """Handle CryptoPay deposit - Show crypto options"""
     deposit_data = context.user_data.get('deposit_data', {})
