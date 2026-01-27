@@ -2873,11 +2873,8 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     team_name = str(validation.get('team_name', 'N/A'))
     team_members = validation.get('team_members', 0)
     
-    # Format credits
-    if credits_total > 0:
-        credits_str = f"{credits:,}/{credits_total:,}"
-    else:
-        credits_str = f"{credits:,}"
+    # Format credits using helper function
+    credits_str = format_credits(credits, credits_total)
     
     # Build payment info
     payment_info = ""
