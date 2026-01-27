@@ -2362,7 +2362,10 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'credits_available': 0,
             'credits_total': 0,
             'payment_failed': False,
-            'expired': False
+            'expired': False,
+            'account_type': 'Individual',
+            'team_name': 'N/A',
+            'team_members': 0
         }
         
         if sub_resp.status_code == 200:
@@ -2375,6 +2378,14 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 result['username'] = billing.get('customerName', 'N/A')
                 result['country'] = billing.get('customerCountryCode', 'N/A')
                 result['email'] = billing.get('customerBillingEmail', 'N/A')
+                
+                # Check if company/team account from billing
+                is_company = billing.get('customerIsCompany', False)
+                company_name = billing.get('customerCompanyName', '')
+                if is_company or company_name:
+                    result['account_type'] = 'Team Owner'
+                    result['team_name'] = company_name or 'Business Account'
+                    logger.info(f"[Team Check] Detected company account: {company_name}")
                 
                 # Extract payment method info
                 payment_method = sub_data.get('paymentMethod', {})
