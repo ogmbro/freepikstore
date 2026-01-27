@@ -152,15 +152,78 @@ const AccountPage = () => {
             >
               {/* User Info */}
               <div className="text-center mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
-                <div className={`w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center ${theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'}`}>
-                  <User className={`h-10 w-10 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+                <div className={`w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center overflow-hidden ${
+                  user?.picture 
+                    ? '' 
+                    : user?.auth_provider === 'telegram' 
+                      ? 'bg-[#0088cc]/20' 
+                      : theme === 'light' ? 'bg-blue-100' : 'bg-blue-500/20'
+                }`}>
+                  {user?.picture ? (
+                    <img src={user.picture} alt={user.name} className="w-full h-full object-cover" />
+                  ) : user?.auth_provider === 'telegram' ? (
+                    <Send className="h-10 w-10 text-[#0088cc]" />
+                  ) : (
+                    <User className={`h-10 w-10 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`} />
+                  )}
                 </div>
                 <h2 className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
                   {user?.name || 'User'}
                 </h2>
-                <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                  {user?.email}
-                </p>
+                
+                {/* Show email or telegram username */}
+                {user?.email && (
+                  <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                    {user.email}
+                  </p>
+                )}
+                {user?.telegram_username && (
+                  <p className={`text-sm text-[#0088cc]`}>
+                    @{user.telegram_username}
+                  </p>
+                )}
+                {user?.telegram_id && !user?.telegram_username && (
+                  <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                    ID: {user.telegram_id}
+                  </p>
+                )}
+
+                {/* Auth Provider Badge */}
+                <div className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs ${
+                  user?.auth_provider === 'telegram' 
+                    ? 'bg-[#0088cc]/10 text-[#0088cc]' 
+                    : user?.auth_provider === 'google'
+                      ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+                      : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
+                }`}>
+                  {getAuthProviderIcon()}
+                  <span className="capitalize">{user?.auth_provider || 'Email'}</span>
+                </div>
+
+                {/* Membership badges for Telegram users */}
+                {user?.auth_provider === 'telegram' && (
+                  <div className="flex flex-wrap justify-center gap-2 mt-3">
+                    {user?.is_premium && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">
+                        <Crown className="h-3 w-3" />
+                        Premium
+                      </span>
+                    )}
+                    {user?.is_reseller && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400">
+                        <Star className="h-3 w-3" />
+                        Reseller
+                      </span>
+                    )}
+                    {user?.membership_type && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400">
+                        <BadgeCheck className="h-3 w-3" />
+                        {user.membership_type}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <div className={`mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400'}`}>
                   <Wallet className="h-4 w-4" />
                   <span className="font-medium">৳{(user?.balance || 0).toFixed(0)}</span>
