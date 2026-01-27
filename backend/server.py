@@ -647,7 +647,10 @@ _Use /madd for bulk upload WITHOUT validation_
             "product_id": product_id,
             "sold": False,
             "added_by": "admin_command",
-            "added_at": datetime.now(timezone.utc).isoformat()
+            "added_at": datetime.now(timezone.utc).isoformat(),
+            "account_type": validation.get('account_type', 'Individual'),
+            "team_name": validation.get('team_name', 'N/A'),
+            "team_members": validation.get('team_members', 0)
         }
         
         if custom_price:
