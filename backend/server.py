@@ -778,6 +778,7 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
         import rarfile
         import tempfile
         import shutil
+        import asyncio
         
         # Download the file
         file = await context.bot.get_file(replied_msg.document.file_id)
