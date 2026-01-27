@@ -10968,27 +10968,53 @@ async def get_store_products(category: str = None, sort: str = "newest"):
 
 @api_router.get("/store/products/featured")
 async def get_featured_products():
-    # Get some available stock items as featured
-    stock_items = await db.stock.find(
-        {"sold": False},
-        {"_id": 0, "file_content": 0}
+    products = []
+    settings = await get_settings()
+    
+    # 1. Get featured store products first
+    featured_store = await db.store_products.find(
+        {"is_active": True, "featured": True, "stock_quantity": {"$gt": 0}},
+        {"_id": 0, "delivery_content": 0}
     ).limit(8).to_list(8)
     
-    settings = await get_settings()
-    products = []
-    
-    for item in stock_items:
-        price = get_item_price(item, settings.get("product_pricing", {}))
+    for item in featured_store:
         products.append({
-            "id": item.get("id", str(item.get("_id", ""))),
-            "name": item.get("plan", "Premium Account"),
-            "email": item.get("email", ""),
-            "description": f"{item.get('plan', 'Premium')} Account",
+            "id": item.get("id"),
+            "name": item.get("name", "Product"),
+            "email": "",
+            "description": item.get("description", ""),
             "category": item.get("category", "ai-tools"),
-            "price": price,
-            "credits": item.get("credits", 0),
-            "account_type": item.get("account_type", "Individual"),
-            "plan": item.get("plan", "Premium")
+            "price": item.get("price", 0),
+            "original_price": item.get("original_price"),
+            "image": item.get("image_url"),
+            "credits": None,
+            "product_type": "store"
+        })
+    
+    # 2. Fill remaining slots with stock items
+    remaining = 8 - len(products)
+    if remaining > 0:
+        stock_items = await db.stock.find(
+            {"sold": False},
+            {"_id": 0, "file_content": 0}
+        ).limit(remaining).to_list(remaining)
+        
+        for item in stock_items:
+            price = get_item_price(item, settings.get("product_pricing", {}))
+            products.append({
+                "id": item.get("id", str(item.get("_id", ""))),
+                "name": item.get("plan", "Premium Account"),
+                "email": item.get("email", ""),
+                "description": f"{item.get('plan', 'Premium')} Account",
+                "category": item.get("category", "ai-tools"),
+                "price": price,
+                "credits": item.get("credits", 0),
+                "account_type": item.get("account_type", "Individual"),
+                "plan": item.get("plan", "Premium"),
+                "product_type": "stock"
+            })
+    
+    return {"products": products}
         })
     
     return {"products": products}
