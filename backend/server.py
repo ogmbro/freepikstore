@@ -3476,6 +3476,9 @@ Please select your preferred contact method:
     elif data == "deposit_cryptopay":
         await handle_cryptopay_deposit(query, telegram_id, context)
     
+    elif data == "deposit_zinipay":
+        await handle_zinipay_deposit(query, telegram_id, context)
+    
     elif data.startswith("cryptopay_asset_"):
         await create_cryptopay_invoice(query, telegram_id, data, context)
     
