@@ -10558,7 +10558,7 @@ async def zinipay_webhook(request: Request):
                 "type": "deposit",
                 "amount": amount,
                 "currency": "BDT",
-                "method": f"ZiniPay ({payment_method})",
+                "method": f"Mobile Payment ({payment_method})",
                 "status": "completed",
                 "transaction_id": transaction_id,
                 "created_at": datetime.now(timezone.utc).isoformat()
