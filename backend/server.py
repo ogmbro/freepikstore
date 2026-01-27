@@ -4991,13 +4991,23 @@ Support: @OGM010
             if validation:
                 capture_caption = format_capture_message(validation, item)
             else:
+                # Build team info if available
+                account_type = item.get('account_type', 'Individual')
+                team_info = ""
+                if account_type == 'Team Owner':
+                    team_info = f"👥 Account: *Team Owner*\n🏢 Team: *{item.get('team_name', 'N/A')}*\n"
+                elif account_type == 'Team Member':
+                    team_info = f"👥 Account: *Team Member*\n"
+                else:
+                    team_info = f"👤 Account: *Individual*\n"
+                
                 capture_caption = f"""
 ✅ *Account Delivered*
 
 📧 Email: `{item.get('email', 'N/A')}`
 🎯 Plan: *{item.get('plan', 'N/A')}*
 💎 Credits: *{item.get('credits', 0):,}*
-"""
+{team_info}"""
             
             await context.bot.send_document(
                 chat_id=query.message.chat_id,
