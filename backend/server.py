@@ -2718,6 +2718,9 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         
         session_resp = await asyncio.to_thread(check_freepik_session)
         
+        # Yield to event loop
+        await asyncio.sleep(0)
+        
         logger.info(f"[Validation] Session API status: {session_resp.status_code}")
         
         if session_resp.status_code in [401, 500, 204]:
