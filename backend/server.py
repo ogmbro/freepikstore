@@ -10970,6 +10970,158 @@ ChatGPT Plus 1 Month,GPT-4 access with faster responses,ai-tools,350,500,Login c
     )
 
 
+# ============== STORE AUTH ENDPOINTS ==============
+
+class TelegramLoginRequest(BaseModel):
+    telegram_id: str
+
+class GoogleLoginRequest(BaseModel):
+    session_id: str
+
+# Google OAuth Login
+@api_router.post("/store/auth/google")
+async def store_google_login(data: GoogleLoginRequest):
+    """Login/Register with Google OAuth via Emergent Auth"""
+    try:
+        # Exchange session_id for user data from Emergent Auth
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": data.session_id}
+            )
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            google_data = response.json()
+    except Exception as e:
+        logger.error(f"Google auth error: {e}")
+        raise HTTPException(status_code=401, detail="Google authentication failed")
+    
+    email = google_data.get("email", "").lower()
+    name = google_data.get("name", "")
+    picture = google_data.get("picture", "")
+    
+    if not email:
+        raise HTTPException(status_code=400, detail="Email not provided by Google")
+    
+    # Check if user exists
+    existing_user = await db.store_users.find_one({"email": email})
+    
+    if existing_user:
+        # Update existing user
+        await db.store_users.update_one(
+            {"email": email},
+            {"$set": {
+                "name": name or existing_user.get("name"),
+                "picture": picture,
+                "last_login": datetime.now(timezone.utc).isoformat(),
+                "auth_provider": "google"
+            }}
+        )
+        user = await db.store_users.find_one({"email": email}, {"_id": 0, "password_hash": 0})
+    else:
+        # Create new user
+        user_id = generate_id()
+        user = {
+            "id": user_id,
+            "name": name,
+            "email": email,
+            "picture": picture,
+            "balance": 0.0,
+            "purchases_count": 0,
+            "auth_provider": "google",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.store_users.insert_one(user)
+    
+    return {
+        "success": True,
+        "user": {
+            "id": user.get("id"),
+            "name": user.get("name"),
+            "email": user.get("email"),
+            "picture": user.get("picture"),
+            "balance": user.get("balance", 0.0),
+            "purchases_count": user.get("purchases_count", 0),
+            "auth_provider": "google"
+        }
+    }
+
+# Telegram ID Login
+@api_router.post("/store/auth/telegram")
+async def store_telegram_login(data: TelegramLoginRequest):
+    """Login with Telegram User ID - verifies against bot users database"""
+    telegram_id = data.telegram_id.strip()
+    
+    # Validate telegram_id is numeric
+    if not telegram_id.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid Telegram ID format")
+    
+    telegram_id_int = int(telegram_id)
+    
+    # Look up user in bot's users collection
+    bot_user = await db.users.find_one({"user_id": telegram_id_int}, {"_id": 0})
+    
+    if not bot_user:
+        raise HTTPException(
+            status_code=404, 
+            detail="User not found. Please start our Telegram bot first by sending /start command."
+        )
+    
+    # Get user's purchase history from bot
+    purchases = await db.purchases.find(
+        {"user_id": telegram_id_int},
+        {"_id": 0}
+    ).sort("purchased_at", -1).to_list(100)
+    
+    # Check if store_user exists for this telegram user
+    existing_store_user = await db.store_users.find_one({"telegram_id": telegram_id_int})
+    
+    if existing_store_user:
+        # Update with latest bot data
+        await db.store_users.update_one(
+            {"telegram_id": telegram_id_int},
+            {"$set": {
+                "name": bot_user.get("first_name", "") + " " + bot_user.get("last_name", ""),
+                "telegram_username": bot_user.get("username"),
+                "balance": bot_user.get("balance", 0.0),
+                "last_login": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        store_user = await db.store_users.find_one({"telegram_id": telegram_id_int}, {"_id": 0, "password_hash": 0})
+    else:
+        # Create new store user linked to telegram
+        user_id = generate_id()
+        full_name = (bot_user.get("first_name", "") + " " + bot_user.get("last_name", "")).strip() or f"User {telegram_id}"
+        store_user = {
+            "id": user_id,
+            "telegram_id": telegram_id_int,
+            "telegram_username": bot_user.get("username"),
+            "name": full_name,
+            "balance": bot_user.get("balance", 0.0),
+            "purchases_count": len(purchases),
+            "auth_provider": "telegram",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.store_users.insert_one(store_user)
+    
+    return {
+        "success": True,
+        "user": {
+            "id": store_user.get("id"),
+            "telegram_id": telegram_id_int,
+            "telegram_username": bot_user.get("username"),
+            "name": store_user.get("name"),
+            "balance": bot_user.get("balance", 0.0),
+            "purchases_count": len(purchases),
+            "auth_provider": "telegram",
+            "is_premium": bot_user.get("is_premium", False),
+            "is_reseller": bot_user.get("is_reseller", False),
+            "membership_type": bot_user.get("membership_type")
+        }
+    }
+
 # Store Auth
 @api_router.post("/store/auth/register")
 async def store_register(user_data: StoreUserCreate):
