@@ -10908,32 +10908,53 @@ async def store_login(credentials: StoreUserLogin):
 # Store Products
 @api_router.get("/store/products")
 async def get_store_products(category: str = None, sort: str = "newest"):
-    query = {"sold": False}
-    # Only filter by category if specified and not "all" or "ai-tools" (default for Freepik)
-    if category and category != "all" and category != "ai-tools":
-        query["category"] = category
-    
-    # Get available stock items
-    stock_items = await db.stock.find(query, {"_id": 0, "file_content": 0}).to_list(100)
-    
-    # Transform to products
     products = []
     settings = await get_settings()
     
-    for item in stock_items:
-        price = get_item_price(item, settings.get("product_pricing", {}))
-        products.append({
-            "id": item.get("id", str(item.get("_id", ""))),
-            "name": item.get("plan", "Premium Account"),
-            "email": item.get("email", ""),
-            "description": f"{item.get('plan', 'Premium')} Account",
-            "category": item.get("category", "ai-tools"),
-            "price": price,
-            "credits": item.get("credits", 0),
-            "account_type": item.get("account_type", "Individual"),
-            "team_name": item.get("team_name"),
-            "plan": item.get("plan", "Premium")
-        })
+    # 1. Get products from store_products collection (new products)
+    store_query = {"is_active": True}
+    if category and category != "all":
+        store_query["category"] = category
+    
+    store_products = await db.store_products.find(store_query, {"_id": 0, "delivery_content": 0}).to_list(200)
+    
+    for item in store_products:
+        if item.get("stock_quantity", 0) > 0:
+            products.append({
+                "id": item.get("id"),
+                "name": item.get("name", "Product"),
+                "email": "",
+                "description": item.get("description", ""),
+                "category": item.get("category", "ai-tools"),
+                "price": item.get("price", 0),
+                "original_price": item.get("original_price"),
+                "image": item.get("image_url"),
+                "credits": None,
+                "account_type": None,
+                "plan": None,
+                "product_type": "store"
+            })
+    
+    # 2. Get cookie stock items (only for ai-tools or all categories)
+    if not category or category == "all" or category == "ai-tools":
+        stock_query = {"sold": False}
+        stock_items = await db.stock.find(stock_query, {"_id": 0, "file_content": 0}).to_list(100)
+        
+        for item in stock_items:
+            price = get_item_price(item, settings.get("product_pricing", {}))
+            products.append({
+                "id": item.get("id", str(item.get("_id", ""))),
+                "name": item.get("plan", "Premium Account"),
+                "email": item.get("email", ""),
+                "description": f"{item.get('plan', 'Premium')} Account",
+                "category": item.get("category", "ai-tools"),
+                "price": price,
+                "credits": item.get("credits", 0),
+                "account_type": item.get("account_type", "Individual"),
+                "team_name": item.get("team_name"),
+                "plan": item.get("plan", "Premium"),
+                "product_type": "stock"
+            })
     
     # Sort products
     if sort == "price-low":
