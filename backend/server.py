@@ -5008,10 +5008,11 @@ Please deposit more funds to continue.
     
     # Check available stock - only accounts with credits >= 18k for resellers
     # Credits < 18k go to download cookies section
+    # Fetch ALL available stock - keep checking until we find enough valid accounts
     available_stock = await db.stock.find({
         "sold": False,
         "credits": {"$gte": 18000}  # Only 18k+ credits for resellers
-    }, {"_id": 0}).to_list(quantity * 3)
+    }, {"_id": 0}).to_list(None)  # No limit - check all stock
     
     if len(available_stock) == 0:
         await query.message.reply_text(
@@ -5027,8 +5028,8 @@ Please deposit more funds to continue.
         f"🔄 *Checking accounts one by one...*\n\n"
         f"✅ Valid: 0\n"
         f"❌ Invalid: 0\n"
-        f"📊 Progress: 0/{min(len(available_stock), quantity * 2)}\n\n"
-        f"_Please wait, checking with delays to ensure accuracy..._",
+        f"📊 Stock to check: {len(available_stock)}\n\n"
+        f"_Please wait, checking until we find {quantity} valid account(s)..._",
         parse_mode='Markdown'
     )
     
@@ -5041,6 +5042,9 @@ Please deposit more funds to continue.
             break
         
         checked_count += 1
+        
+        # Yield to event loop - allow bot to respond to other users
+        await asyncio.sleep(0.1)
         
         # Update progress for each check
         try:
