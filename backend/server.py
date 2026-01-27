@@ -2632,41 +2632,79 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 logger.error(f"Error fetching wallet info: {e}")
         
         # Step 4: Check if account is Team Owner or Individual
-        try:
-            def get_team_info():
-                return requests.get(
-                    "https://www.freepik.com/api/teams/team",
-                    cookies=cookies,
-                    headers=headers,
-                    timeout=15
-                )
-            
-            team_resp = await asyncio.to_thread(get_team_info)
-            if team_resp.status_code == 200:
-                team_data = team_resp.json()
-                if team_data:
-                    # Check if user is team owner
-                    team_info = team_data.get('data', team_data)
-                    if isinstance(team_info, dict):
-                        team_name = team_info.get('name', '')
-                        team_role = team_info.get('role', team_info.get('userRole', ''))
-                        members = team_info.get('members', team_info.get('membersCount', 0))
+        # Try multiple endpoints to find team info
+        team_endpoints = [
+            "https://www.freepik.com/api/teams/team",
+            "https://www.freepik.com/api/user/teams",
+            "https://www.freepik.com/user/api/teams",
+            "https://www.freepik.com/api/teams/me",
+            "https://www.freepik.com/api/v1/user/team"
+        ]
+        
+        team_found = False
+        for endpoint in team_endpoints:
+            if team_found:
+                break
+            try:
+                def get_team_info(url=endpoint):
+                    return requests.get(url, cookies=cookies, headers=headers, timeout=10)
+                
+                team_resp = await asyncio.to_thread(get_team_info)
+                logger.info(f"[Team Check] {endpoint} -> {team_resp.status_code}")
+                
+                if team_resp.status_code == 200:
+                    team_data = team_resp.json()
+                    logger.info(f"[Team Check] Response: {str(team_data)[:500]}")
+                    
+                    if team_data:
+                        # Check various possible structures
+                        team_info = team_data.get('data', team_data)
                         
-                        if team_name or team_role:
-                            result['team_name'] = team_name or 'N/A'
-                            result['team_members'] = members if isinstance(members, int) else len(members) if isinstance(members, list) else 0
+                        # Handle list response
+                        if isinstance(team_info, list) and len(team_info) > 0:
+                            team_info = team_info[0]
+                        
+                        if isinstance(team_info, dict):
+                            # Try to find team name from various keys
+                            team_name = (team_info.get('name') or 
+                                        team_info.get('teamName') or 
+                                        team_info.get('team_name') or '')
                             
-                            # Determine account type
-                            if team_role and team_role.lower() in ['owner', 'admin']:
-                                result['account_type'] = 'Team Owner'
-                            elif team_name:
-                                result['account_type'] = 'Team Member'
-            elif team_resp.status_code == 404:
-                # No team = Individual account
-                result['account_type'] = 'Individual'
-        except Exception as e:
-            logger.warning(f"Could not fetch team info: {e}")
-            result['account_type'] = 'Individual'
+                            # Try to find role from various keys
+                            team_role = (team_info.get('role') or 
+                                        team_info.get('userRole') or 
+                                        team_info.get('user_role') or
+                                        team_info.get('memberRole') or '')
+                            
+                            # Try to find members count
+                            members = (team_info.get('members') or 
+                                      team_info.get('membersCount') or 
+                                      team_info.get('members_count') or
+                                      team_info.get('totalMembers') or 0)
+                            
+                            # Check if this user is owner
+                            is_owner = team_info.get('isOwner', team_info.get('is_owner', False))
+                            
+                            if team_name or team_role or is_owner:
+                                result['team_name'] = team_name or 'My Team'
+                                result['team_members'] = members if isinstance(members, int) else len(members) if isinstance(members, list) else 0
+                                
+                                # Determine account type
+                                if is_owner or (team_role and team_role.lower() in ['owner', 'admin', 'administrator']):
+                                    result['account_type'] = 'Team Owner'
+                                    team_found = True
+                                elif team_name:
+                                    result['account_type'] = 'Team Member'
+                                    team_found = True
+            except Exception as e:
+                logger.warning(f"[Team Check] Error with {endpoint}: {e}")
+                continue
+        
+        # Also check subscription data for team info (Business plans often have team features)
+        if not team_found and result.get('plan', '').lower() in ['business', 'enterprise', 'team', 'teams']:
+            # Business plans are typically team accounts
+            result['account_type'] = 'Team (Business Plan)'
+            logger.info(f"[Team Check] Detected team via plan type: {result.get('plan')}")
         
         # Final premium check
         if not is_premium:
