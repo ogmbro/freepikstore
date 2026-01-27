@@ -2806,6 +2806,19 @@ async def send_cookie_check_result(checking_msg, result: dict):
         card = escape_markdown_v2(str(result.get('card_last4', '')))
         payment_info = f"💳 *Payment:* {brand} \\*\\*\\*\\*{card}\n"
     
+    # Build team info
+    account_type = result.get('account_type', 'Individual')
+    team_name = escape_markdown_v2(str(result.get('team_name', 'N/A')))
+    team_members = result.get('team_members', 0)
+    
+    team_info = ""
+    if account_type == 'Team Owner':
+        team_info = f"👥 *Account:* Team Owner\n🏢 *Team:* {team_name}\n👤 *Members:* {team_members}\n"
+    elif account_type == 'Team Member':
+        team_info = f"👥 *Account:* Team Member\n🏢 *Team:* {team_name}\n"
+    else:
+        team_info = f"👤 *Account:* Individual\n"
+    
     msg = f"""
 ✅ *COOKIE VALID\\!*
 
@@ -2817,6 +2830,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
 {country_flag} *Country:* {country}
 📅 *Next Billing:* {next_billing}
 ━━━━━━━━━━━━━━━━━━━━
+{team_info}━━━━━━━━━━━━━━━━━━━━
 💎 *Credits:* {credits_str}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
 
