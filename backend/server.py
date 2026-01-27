@@ -4947,7 +4947,7 @@ Please deposit more funds to continue.
                         chat_id=admin_id,
                         text=f"📥 *Account Moved to Download Cookies*\n\n"
                              f"📧 Email: `{item.get('email', 'N/A')}`\n"
-                             f"💎 Credits: *{actual_credits:,}* (below 18k)\n"
+                             f"💎 Credits: *{format_credits(actual_credits)}* (below 18k)\n"
                              f"🎯 Plan: {item.get('plan', 'N/A')}\n\n"
                              f"_Moved from reseller stock to download cookies._",
                         parse_mode='Markdown'
@@ -4974,7 +4974,7 @@ Please deposit more funds to continue.
                             f"━━━━━━━━━━━━━━━━━━━━\n"
                             f"📧 Email: `{item.get('email', 'N/A')}`\n"
                             f"🎯 Plan: *{item.get('plan', 'N/A')}*\n"
-                            f"💎 Credits: *{item.get('credits', 0):,}*\n"
+                            f"💎 Credits: *{format_credits(item.get('credits', 0))}*\n"
                             f"━━━━━━━━━━━━━━━━━━━━\n"
                             f"❌ Error: _{validation.get('error', 'Unknown')}_\n\n"
                             f"_Please check manually and re-add if valid._\n"
