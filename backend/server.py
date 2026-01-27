@@ -3767,16 +3767,28 @@ Select an account based on credits:
             price = price_bdt
             currency_symbol = "Tk"
         
-        # Get full account type
+        # Get account type display
         account_type = item.get('account_type', 'Individual')
-        if account_type == 'Team Owner':
-            type_display = "👥 Team Owner"
-        elif account_type == 'Team Member':
-            type_display = "👥 Team Member"
-        elif account_type == 'Team (Business Plan)':
+        
+        if account_type in ['Team Owner', 'Team Member', 'Team (Business Plan)']:
+            # Show Team Owner for team accounts
             type_display = "👥 Team Owner"
         else:
-            type_display = "👤 Individual"
+            # Show Plan name for Individual accounts
+            plan = item.get('plan', 'Premium')
+            plan_lower = plan.lower()
+            if "essential" in plan_lower:
+                type_display = f"✨ {plan}"
+            elif "pro" in plan_lower:
+                type_display = f"🔥 {plan}"
+            elif "premium+" in plan_lower:
+                type_display = f"💎 {plan}"
+            elif "premium" in plan_lower:
+                type_display = f"⭐ {plan}"
+            elif "business" in plan_lower:
+                type_display = f"💼 {plan}"
+            else:
+                type_display = f"⭐ {plan}"
         
         # Format credits
         def format_credits_short(c):
@@ -3788,7 +3800,7 @@ Select an account based on credits:
         
         credits_display = format_credits_short(item['credits'])
         
-        # Format: Type | Credits | Price
+        # Format: Type/Plan | Credits | Price
         keyboard.append([InlineKeyboardButton(
             f"{type_display} | {credits_display} | {currency_symbol}{price:.0f}",
             callback_data=f"buy_credit_{item['id']}"
