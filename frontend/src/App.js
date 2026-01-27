@@ -28,7 +28,6 @@ import CheckoutPage from "./pages/store/CheckoutPage";
 import LoginPage from "./pages/store/LoginPage";
 import RegisterPage from "./pages/store/RegisterPage";
 import AccountPage from "./pages/store/AccountPage";
-import AccountPageDemo from "./pages/store/AccountPageDemo";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -65,7 +64,6 @@ function App() {
               <Route path="/store/login" element={<StoreLayout><LoginPage /></StoreLayout>} />
               <Route path="/store/register" element={<StoreLayout><RegisterPage /></StoreLayout>} />
               <Route path="/store/account" element={<StoreLayout><AccountPage /></StoreLayout>} />
-              <Route path="/store/account-demo" element={<AccountPageDemo />} />
 
               {/* Admin Routes */}
               <Route
