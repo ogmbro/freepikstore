@@ -10793,6 +10793,65 @@ class StoreCheckout(BaseModel):
     payment_method: str
     total: float
 
+class StoreProductCreate(BaseModel):
+    name: str
+    description: Optional[str] = ""
+    category: str = "ai-tools"
+    price: float
+    original_price: Optional[float] = None
+    delivery_content: Optional[str] = ""
+    delivery_type: str = "credentials"
+    image_url: Optional[str] = ""
+    stock_quantity: int = 1
+    is_active: bool = True
+    featured: bool = False
+
+# ============== ADMIN STORE PRODUCT MANAGEMENT ==============
+
+@api_router.get("/admin/store-products")
+async def get_admin_store_products():
+    """Get all store products for admin management"""
+    products = await db.store_products.find({}, {"_id": 0}).to_list(500)
+    return {"products": products}
+
+@api_router.post("/admin/store-products")
+async def create_store_product(product: StoreProductCreate):
+    """Create a new store product"""
+    product_id = generate_id()
+    product_data = {
+        "id": product_id,
+        **product.model_dump(),
+        "sold_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.store_products.insert_one(product_data)
+    return {"success": True, "product": {k: v for k, v in product_data.items() if k != "_id"}}
+
+@api_router.put("/admin/store-products/{product_id}")
+async def update_store_product(product_id: str, product: StoreProductCreate):
+    """Update an existing store product"""
+    update_data = {
+        **product.model_dump(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    result = await db.store_products.update_one(
+        {"id": product_id},
+        {"$set": update_data}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"success": True}
+
+@api_router.delete("/admin/store-products/{product_id}")
+async def delete_store_product(product_id: str):
+    """Delete a store product"""
+    result = await db.store_products.delete_one({"id": product_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"success": True}
+
+
 # Store Auth
 @api_router.post("/store/auth/register")
 async def store_register(user_data: StoreUserCreate):
