@@ -10805,6 +10805,8 @@ class StoreProductCreate(BaseModel):
     stock_quantity: int = 1
     is_active: bool = True
     featured: bool = False
+    has_variants: bool = False
+    variants: List[dict] = []
 
 # ============== ADMIN STORE PRODUCT MANAGEMENT ==============
 
