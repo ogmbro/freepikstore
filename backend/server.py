@@ -5978,7 +5978,7 @@ async def handle_zinipay_deposit(query, telegram_id, context):
         return
     
     text = f"""
-📱 *ZiniPay Payment*
+📱 *Mobile Payment*
 
 ━━━━━━━━━━━━━━━━━━━━
 💰 Amount: *৳{amount_bdt:.2f}*
