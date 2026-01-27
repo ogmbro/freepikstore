@@ -2974,7 +2974,25 @@ async def send_cookie_check_result(checking_msg, result: dict):
     
     credits_available = result.get('credits_available', 0)
     credits_total = result.get('credits_total', 0)
-    credits_str = escape_markdown_v2(format_credits(credits_available, credits_total))
+    
+    # Format credits - separate lines for total and available
+    def format_num(num):
+        if num >= 1000000:
+            if num % 1000000 == 0:
+                return f"{num // 1000000} Million"
+            else:
+                return f"{num / 1000000:.1f} Million".rstrip('0').rstrip('.')
+        elif num >= 1000:
+            if num % 1000 == 0:
+                return f"{num // 1000}k"
+            else:
+                return f"{num / 1000:.1f}k".rstrip('0').rstrip('.')
+        return str(num)
+    
+    if credits_total > 0:
+        credits_info = f"💎 *Total Credit:* {escape_markdown_v2(format_num(credits_total))}\n💎 *Available Credit:* {escape_markdown_v2(format_num(credits_available))}"
+    else:
+        credits_info = f"💎 *Credits:* {escape_markdown_v2(format_num(credits_available))}"
     
     # Build payment info if available
     payment_info = ""
@@ -3008,7 +3026,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
 📅 *Next Billing:* {next_billing}
 ━━━━━━━━━━━━━━━━━━━━
 {team_info}━━━━━━━━━━━━━━━━━━━━
-💎 *Credits:* {credits_str}
+{credits_info}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
 
 ✅ Premium Account Verified\\!
