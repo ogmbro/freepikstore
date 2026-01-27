@@ -10320,6 +10320,257 @@ async def reply_ticket(ticket_id: str, reply: str = Form(...)):
     
     return {"success": True}
 
+# ============== ZINIPAY INTEGRATION ==============
+
+async def create_zinipay_payment(amount: float, user_telegram_id: str, username: str = ""):
+    """Create a ZiniPay payment and return payment URL"""
+    import requests
+    import uuid
+    
+    if not ZINIPAY_API_KEY:
+        return None, "ZiniPay not configured"
+    
+    # Generate unique invoice ID
+    invoice_id = str(uuid.uuid4())
+    
+    # Get the base URL for webhooks
+    base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://ai-shop-telegram.preview.emergentagent.com')
+    
+    payload = {
+        "amount": str(amount),
+        "redirect_url": f"{base_url}/api/zinipay/success?invoice_id={invoice_id}",
+        "cancel_url": f"{base_url}/api/zinipay/cancel?invoice_id={invoice_id}",
+        "webhook_url": f"{base_url}/api/zinipay/webhook",
+        "cus_name": username or f"User_{user_telegram_id}",
+        "cus_email": f"user_{user_telegram_id}@telegram.bot",
+        "metadata": json.dumps({
+            "telegram_id": str(user_telegram_id),
+            "invoice_id": invoice_id,
+            "amount": amount
+        })
+    }
+    
+    headers = {
+        "zini-api-key": ZINIPAY_API_KEY,
+        "Content-Type": "application/json"
+    }
+    
+    try:
+        response = requests.post(ZINIPAY_CREATE_URL, json=payload, headers=headers, timeout=30)
+        data = response.json()
+        
+        logger.info(f"[ZiniPay] Create payment response: {data}")
+        
+        if data.get('status') == True:
+            # Store pending payment in database
+            await db.zinipay_payments.insert_one({
+                "invoice_id": invoice_id,
+                "telegram_id": str(user_telegram_id),
+                "amount": amount,
+                "status": "pending",
+                "payment_url": data.get('payment_url'),
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            return data.get('payment_url'), None
+        else:
+            return None, data.get('message', 'Failed to create payment')
+    except Exception as e:
+        logger.error(f"[ZiniPay] Error creating payment: {e}")
+        return None, str(e)
+
+async def verify_zinipay_payment(invoice_id: str):
+    """Verify a ZiniPay payment status"""
+    import requests
+    
+    if not ZINIPAY_API_KEY:
+        return None, "ZiniPay not configured"
+    
+    payload = {
+        "invoiceId": invoice_id,
+        "apiKey": ZINIPAY_API_KEY
+    }
+    
+    headers = {
+        "zini-api-key": ZINIPAY_API_KEY,
+        "Content-Type": "application/json"
+    }
+    
+    try:
+        response = requests.post(ZINIPAY_VERIFY_URL, json=payload, headers=headers, timeout=30)
+        data = response.json()
+        
+        logger.info(f"[ZiniPay] Verify payment response: {data}")
+        return data, None
+    except Exception as e:
+        logger.error(f"[ZiniPay] Error verifying payment: {e}")
+        return None, str(e)
+
+@api_router.post("/zinipay/webhook")
+async def zinipay_webhook(request: Request):
+    """Handle ZiniPay webhook for payment completion"""
+    try:
+        data = await request.json()
+        logger.info(f"[ZiniPay Webhook] Received: {data}")
+        
+        invoice_id = data.get('invoiceId') or data.get('invoice_id')
+        status = data.get('status', '').upper()
+        transaction_id = data.get('transaction_id', '')
+        payment_method = data.get('paymentMethod', 'Unknown')
+        
+        if not invoice_id:
+            # Try to extract from metadata
+            metadata = data.get('metadata', {})
+            if isinstance(metadata, str):
+                metadata = json.loads(metadata)
+            invoice_id = metadata.get('invoice_id')
+        
+        if not invoice_id:
+            logger.error("[ZiniPay Webhook] No invoice_id found")
+            return {"status": "error", "message": "No invoice_id"}
+        
+        # Find pending payment
+        payment = await db.zinipay_payments.find_one({"invoice_id": invoice_id})
+        
+        if not payment:
+            logger.error(f"[ZiniPay Webhook] Payment not found: {invoice_id}")
+            return {"status": "error", "message": "Payment not found"}
+        
+        if payment.get('status') == 'completed':
+            logger.info(f"[ZiniPay Webhook] Payment already completed: {invoice_id}")
+            return {"status": "ok", "message": "Already processed"}
+        
+        # Check if payment is successful
+        if status in ['COMPLETED', 'SUCCESS', 'PAID']:
+            telegram_id = payment.get('telegram_id')
+            amount = payment.get('amount', 0)
+            
+            # Update user balance
+            result = await db.users.update_one(
+                {"telegram_id": telegram_id},
+                {"$inc": {"balance": amount}}
+            )
+            
+            # Update payment status
+            await db.zinipay_payments.update_one(
+                {"invoice_id": invoice_id},
+                {"$set": {
+                    "status": "completed",
+                    "transaction_id": transaction_id,
+                    "payment_method": payment_method,
+                    "completed_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Record deposit transaction
+            await db.transactions.insert_one({
+                "id": generate_id(),
+                "telegram_id": telegram_id,
+                "type": "deposit",
+                "amount": amount,
+                "currency": "BDT",
+                "method": f"ZiniPay ({payment_method})",
+                "status": "completed",
+                "transaction_id": transaction_id,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            # Notify user via Telegram
+            try:
+                user = await db.users.find_one({"telegram_id": telegram_id})
+                new_balance = user.get('balance', 0) if user else amount
+                
+                await bot.send_message(
+                    chat_id=int(telegram_id),
+                    text=f"""
+✅ *Payment Successful!*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Amount: *৳{amount:.2f}*
+💳 Method: *{payment_method}*
+🧾 Transaction: `{transaction_id}`
+━━━━━━━━━━━━━━━━━━━━
+💵 New Balance: *৳{new_balance:.2f}*
+━━━━━━━━━━━━━━━━━━━━
+
+Thank you for your deposit! 🎉
+""",
+                    parse_mode='Markdown'
+                )
+            except Exception as e:
+                logger.error(f"[ZiniPay] Failed to notify user: {e}")
+            
+            logger.info(f"[ZiniPay Webhook] Payment completed: {invoice_id}, User: {telegram_id}, Amount: {amount}")
+            return {"status": "ok", "message": "Payment processed"}
+        else:
+            # Payment failed or cancelled
+            await db.zinipay_payments.update_one(
+                {"invoice_id": invoice_id},
+                {"$set": {"status": "failed", "failed_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            return {"status": "ok", "message": "Payment status updated"}
+            
+    except Exception as e:
+        logger.error(f"[ZiniPay Webhook] Error: {e}")
+        return {"status": "error", "message": str(e)}
+
+@api_router.get("/zinipay/success")
+async def zinipay_success(invoice_id: str = None):
+    """Handle ZiniPay success redirect"""
+    if invoice_id:
+        # Verify payment
+        payment = await db.zinipay_payments.find_one({"invoice_id": invoice_id})
+        if payment:
+            return HTMLResponse(content=f"""
+            <html>
+            <head>
+                <title>Payment Successful</title>
+                <style>
+                    body {{ font-family: Arial, sans-serif; text-align: center; padding: 50px; background: #1a1a2e; color: white; }}
+                    .success {{ color: #00ff88; font-size: 24px; }}
+                    .info {{ margin: 20px 0; }}
+                </style>
+            </head>
+            <body>
+                <h1 class="success">✅ Payment Successful!</h1>
+                <div class="info">
+                    <p>Amount: ৳{payment.get('amount', 0):.2f}</p>
+                    <p>Your balance has been updated.</p>
+                    <p>Please return to Telegram to continue.</p>
+                </div>
+                <a href="https://t.me/" style="color: #00aaff;">Return to Telegram</a>
+            </body>
+            </html>
+            """)
+    
+    return HTMLResponse(content="<h1>Payment processed. Return to Telegram.</h1>")
+
+@api_router.get("/zinipay/cancel")
+async def zinipay_cancel(invoice_id: str = None):
+    """Handle ZiniPay cancel redirect"""
+    if invoice_id:
+        await db.zinipay_payments.update_one(
+            {"invoice_id": invoice_id},
+            {"$set": {"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    return HTMLResponse(content="""
+    <html>
+    <head>
+        <title>Payment Cancelled</title>
+        <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; background: #1a1a2e; color: white; }
+            .cancelled { color: #ff6b6b; font-size: 24px; }
+        </style>
+    </head>
+    <body>
+        <h1 class="cancelled">❌ Payment Cancelled</h1>
+        <p>Your payment was cancelled. No amount was deducted.</p>
+        <a href="https://t.me/" style="color: #00aaff;">Return to Telegram</a>
+    </body>
+    </html>
+    """)
+
 # Settings
 @api_router.get("/admin/settings")
 async def get_settings_api():
