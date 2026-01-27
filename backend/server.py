@@ -11015,9 +11015,6 @@ async def get_featured_products():
             })
     
     return {"products": products}
-        })
-    
-    return {"products": products}
 
 # Store Checkout
 @api_router.post("/store/checkout")
