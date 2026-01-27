@@ -10775,6 +10775,251 @@ async def get_bot_status():
     except Exception as e:
         return {"running": False, "error": str(e)}
 
+# ============== STORE API ENDPOINTS ==============
+
+# Store Auth Models
+class StoreUserCreate(BaseModel):
+    name: str
+    email: str
+    password: str
+
+class StoreUserLogin(BaseModel):
+    email: str
+    password: str
+
+class StoreCheckout(BaseModel):
+    user_id: str
+    items: List[dict]
+    payment_method: str
+    total: float
+
+# Store Auth
+@api_router.post("/store/auth/register")
+async def store_register(user_data: StoreUserCreate):
+    # Check if email exists
+    existing = await db.store_users.find_one({"email": user_data.email.lower()})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_id = generate_id()
+    user = {
+        "id": user_id,
+        "name": user_data.name,
+        "email": user_data.email.lower(),
+        "password_hash": hash_password(user_data.password),
+        "balance": 0.0,
+        "purchases_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.store_users.insert_one(user)
+    
+    return {
+        "success": True,
+        "user": {
+            "id": user_id,
+            "name": user_data.name,
+            "email": user_data.email.lower(),
+            "balance": 0.0,
+            "purchases_count": 0,
+            "created_at": user["created_at"]
+        }
+    }
+
+@api_router.post("/store/auth/login")
+async def store_login(credentials: StoreUserLogin):
+    user = await db.store_users.find_one({"email": credentials.email.lower()})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if user.get("password_hash") != hash_password(credentials.password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    return {
+        "success": True,
+        "user": {
+            "id": user["id"],
+            "name": user["name"],
+            "email": user["email"],
+            "balance": user.get("balance", 0.0),
+            "purchases_count": user.get("purchases_count", 0),
+            "created_at": user.get("created_at")
+        }
+    }
+
+# Store Products
+@api_router.get("/store/products")
+async def get_store_products(category: str = None, sort: str = "newest"):
+    query = {"sold": False}
+    if category and category != "all":
+        query["category"] = category
+    
+    # Get available stock items
+    stock_items = await db.stock.find(query, {"_id": 0, "file_content": 0}).to_list(100)
+    
+    # Transform to products
+    products = []
+    settings = await get_settings()
+    
+    for item in stock_items:
+        price = get_item_price(item, settings.get("product_pricing", {}))
+        products.append({
+            "id": item.get("id", str(item.get("_id", ""))),
+            "name": item.get("plan", "Premium Account"),
+            "email": item.get("email", ""),
+            "description": f"{item.get('plan', 'Premium')} Account",
+            "category": item.get("category", "ai-tools"),
+            "price": price,
+            "credits": item.get("credits", 0),
+            "account_type": item.get("account_type", "Individual"),
+            "team_name": item.get("team_name"),
+            "plan": item.get("plan", "Premium")
+        })
+    
+    # Sort products
+    if sort == "price-low":
+        products.sort(key=lambda x: x["price"])
+    elif sort == "price-high":
+        products.sort(key=lambda x: x["price"], reverse=True)
+    elif sort == "newest":
+        pass  # Already in default order
+    
+    return {"products": products}
+
+@api_router.get("/store/products/featured")
+async def get_featured_products():
+    # Get some available stock items as featured
+    stock_items = await db.stock.find(
+        {"sold": False},
+        {"_id": 0, "file_content": 0}
+    ).limit(8).to_list(8)
+    
+    settings = await get_settings()
+    products = []
+    
+    for item in stock_items:
+        price = get_item_price(item, settings.get("product_pricing", {}))
+        products.append({
+            "id": item.get("id", str(item.get("_id", ""))),
+            "name": item.get("plan", "Premium Account"),
+            "email": item.get("email", ""),
+            "description": f"{item.get('plan', 'Premium')} Account",
+            "category": item.get("category", "ai-tools"),
+            "price": price,
+            "credits": item.get("credits", 0),
+            "account_type": item.get("account_type", "Individual"),
+            "plan": item.get("plan", "Premium")
+        })
+    
+    return {"products": products}
+
+# Store Checkout
+@api_router.post("/store/checkout")
+async def store_checkout(checkout_data: StoreCheckout):
+    # Verify user exists
+    user = await db.store_users.find_one({"id": checkout_data.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check balance for balance payment
+    if checkout_data.payment_method == "balance":
+        if user.get("balance", 0) < checkout_data.total:
+            raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    # Process each item
+    purchased_items = []
+    total_spent = 0
+    
+    for item in checkout_data.items:
+        stock_item = await db.stock.find_one({"id": item["product_id"], "sold": False})
+        if not stock_item:
+            continue
+        
+        # Mark as sold
+        await db.stock.update_one(
+            {"id": item["product_id"]},
+            {"$set": {
+                "sold": True,
+                "sold_to": checkout_data.user_id,
+                "sold_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        purchased_items.append({
+            "product_id": item["product_id"],
+            "product_name": stock_item.get("plan", "Premium Account"),
+            "credentials": stock_item.get("file_content", ""),
+            "price": item["price"]
+        })
+        total_spent += item["price"]
+    
+    if not purchased_items:
+        raise HTTPException(status_code=400, detail="No items available for purchase")
+    
+    # Create order record
+    order_id = generate_id()
+    order = {
+        "id": order_id,
+        "user_id": checkout_data.user_id,
+        "items": purchased_items,
+        "total": total_spent,
+        "payment_method": checkout_data.payment_method,
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.store_orders.insert_one(order)
+    
+    # Deduct balance if paying from balance
+    new_balance = user.get("balance", 0)
+    if checkout_data.payment_method == "balance":
+        new_balance = user.get("balance", 0) - total_spent
+        await db.store_users.update_one(
+            {"id": checkout_data.user_id},
+            {"$set": {"balance": new_balance}, "$inc": {"purchases_count": len(purchased_items)}}
+        )
+    
+    # Create purchase records for user
+    for item in purchased_items:
+        await db.store_purchases.insert_one({
+            "id": generate_id(),
+            "user_id": checkout_data.user_id,
+            "order_id": order_id,
+            "product_name": item["product_name"],
+            "credentials": item["credentials"],
+            "price": item["price"],
+            "status": "delivered",
+            "purchased_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {
+        "success": True,
+        "order_id": order_id,
+        "items_count": len(purchased_items),
+        "total": total_spent,
+        "new_balance": new_balance
+    }
+
+# User Purchases
+@api_router.get("/store/user/{user_id}/purchases")
+async def get_user_purchases(user_id: str):
+    purchases = await db.store_purchases.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("purchased_at", -1).to_list(100)
+    
+    return {"purchases": purchases}
+
+# User Transactions
+@api_router.get("/store/user/{user_id}/transactions")
+async def get_user_transactions(user_id: str):
+    transactions = await db.store_transactions.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return {"transactions": transactions}
+
+# ============== END STORE API ENDPOINTS ==============
+
 # Restart bot with new token
 @api_router.post("/bot/restart")
 async def restart_bot_endpoint():
