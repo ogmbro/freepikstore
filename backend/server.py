@@ -193,6 +193,29 @@ class PurchaseRecord(BaseModel):
 
 # ============== HELPER FUNCTIONS ==============
 
+def format_credits(credits: int, show_total: int = None) -> str:
+    """Format credits in human readable format like 10k, 100k, 1.5M"""
+    def format_number(num):
+        if num >= 1000000:
+            # Format millions
+            if num % 1000000 == 0:
+                return f"{num // 1000000}M"
+            else:
+                return f"{num / 1000000:.1f}M".rstrip('0').rstrip('.')
+        elif num >= 1000:
+            # Format thousands
+            if num % 1000 == 0:
+                return f"{num // 1000}k"
+            else:
+                return f"{num / 1000:.1f}k".rstrip('0').rstrip('.')
+        else:
+            return str(num)
+    
+    formatted = format_number(credits)
+    if show_total and show_total > 0:
+        return f"{formatted}/{format_number(show_total)}"
+    return formatted
+
 def parse_filename(filename: str) -> dict:
     """Parse filename patterns:
     Pattern 1: [admin@umine.com] Credits[545783] Plan[Premium+].txt
