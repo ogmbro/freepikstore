@@ -10432,11 +10432,11 @@ async def create_zinipay_payment(amount: float, user_telegram_id: str, username:
         "webhook_url": f"{base_url}/api/zinipay/webhook",
         "cus_name": username or f"User_{user_telegram_id}",
         "cus_email": f"user_{user_telegram_id}@telegram.bot",
-        "metadata": json.dumps({
+        "metadata": {
             "telegram_id": str(user_telegram_id),
             "invoice_id": invoice_id,
             "amount": amount
-        })
+        }
     }
     
     headers = {
