@@ -12,7 +12,8 @@ import {
   Menu,
   X,
   Cloud,
-  Hash
+  Hash,
+  Store
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
@@ -20,10 +21,11 @@ import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 const navItems = [
   { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/admin/stock", label: "Stock", icon: Package },
+  { path: "/admin/store-products", label: "Store Products", icon: Store },
+  { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
   { path: "/admin/bases", label: "Base Management", icon: Hash },
-  { path: "/admin/products", label: "Products", icon: ShoppingBag },
+  { path: "/admin/products", label: "Pricing", icon: ShoppingBag },
   { path: "/admin/users", label: "Users", icon: Users },
   { path: "/admin/deposits", label: "Deposits", icon: Wallet },
   { path: "/admin/support", label: "Support", icon: MessageSquare },
