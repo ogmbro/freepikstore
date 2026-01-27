@@ -2449,6 +2449,49 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             except Exception as e:
                 logger.error(f"Error fetching wallet info: {e}")
         
+        # Step 4: Get team members count if it's a company account
+        if result['account_type'] == 'Team Owner':
+            try:
+                # Try multiple team API endpoints
+                team_endpoints = [
+                    "https://www.freepik.com/api/teams/members",
+                    "https://www.freepik.com/api/team/members",
+                    "https://www.freepik.com/user/api/teams/members",
+                    "https://www.freepik.com/api/v1/team/members"
+                ]
+                
+                for endpoint in team_endpoints:
+                    try:
+                        def get_team_members(url=endpoint):
+                            return requests.get(url, cookies=cookies, headers=headers, timeout=10)
+                        
+                        team_resp = await asyncio.to_thread(get_team_members)
+                        logger.info(f"[Team Members] {endpoint} -> {team_resp.status_code}")
+                        
+                        if team_resp.status_code == 200:
+                            team_data = team_resp.json()
+                            logger.info(f"[Team Members] Response: {str(team_data)[:300]}")
+                            
+                            # Try to extract member count from various structures
+                            if isinstance(team_data, list):
+                                result['team_members'] = len(team_data)
+                                break
+                            elif isinstance(team_data, dict):
+                                members = team_data.get('data', team_data.get('members', team_data.get('items', [])))
+                                if isinstance(members, list):
+                                    result['team_members'] = len(members)
+                                elif isinstance(members, int):
+                                    result['team_members'] = members
+                                else:
+                                    result['team_members'] = team_data.get('total', team_data.get('count', team_data.get('membersCount', 0)))
+                                if result['team_members'] > 0:
+                                    break
+                    except Exception as te:
+                        logger.warning(f"[Team Members] Error with {endpoint}: {te}")
+                        continue
+            except Exception as e:
+                logger.warning(f"[Team Members] Could not fetch team members: {e}")
+        
         # Check if expired
         if result['next_billing'] and result['next_billing'] != 'N/A':
             try:
