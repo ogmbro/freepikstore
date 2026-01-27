@@ -5782,6 +5782,13 @@ async def handle_deposit_text(update, context, text, telegram_id):
                     callback_data="deposit_cryptopay"
                 )])
             
+            # Add ZiniPay option (bKash, Nagad, Rocket - auto payment)
+            if ZINIPAY_API_KEY:
+                keyboard.insert(0, [InlineKeyboardButton(
+                    "📱 bKash/Nagad/Rocket (Auto)",
+                    callback_data="deposit_zinipay"
+                )])
+            
             # Add "Deposit via Agent" option
             agent_username = settings.get('deposit_agent_username', 'OGM010')
             if agent_username:
