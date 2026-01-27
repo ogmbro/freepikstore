@@ -2452,12 +2452,20 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         # Step 4: Get team members count if it's a company account
         if result['account_type'] == 'Team Owner':
             try:
-                # Try multiple team API endpoints
+                # Try multiple team API endpoints based on Freepik's internal API patterns
                 team_endpoints = [
-                    "https://www.freepik.com/api/teams/members",
-                    "https://www.freepik.com/api/team/members",
-                    "https://www.freepik.com/user/api/teams/members",
-                    "https://www.freepik.com/api/v1/team/members"
+                    "https://www.freepik.com/api/teams",
+                    "https://www.freepik.com/api/teams/managed",
+                    "https://www.freepik.com/api/subscription/team",
+                    "https://www.freepik.com/api/subscription/team/members",
+                    "https://www.freepik.com/user/api/team",
+                    "https://www.freepik.com/user/api/team/members",
+                    "https://www.freepik.com/api/user/team",
+                    "https://www.freepik.com/api/user/team/members",
+                    "https://www.freepik.com/api/my-subscription/team",
+                    "https://www.freepik.com/user/api/my-subscription/team",
+                    "https://www.freepik.com/api/v2/teams",
+                    "https://www.freepik.com/api/account/team"
                 ]
                 
                 for endpoint in team_endpoints:
@@ -2470,21 +2478,42 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                         
                         if team_resp.status_code == 200:
                             team_data = team_resp.json()
-                            logger.info(f"[Team Members] Response: {str(team_data)[:300]}")
+                            logger.info(f"[Team Members] Response: {str(team_data)[:500]}")
                             
                             # Try to extract member count from various structures
                             if isinstance(team_data, list):
                                 result['team_members'] = len(team_data)
+                                logger.info(f"[Team Members] Found {len(team_data)} members from list")
                                 break
                             elif isinstance(team_data, dict):
-                                members = team_data.get('data', team_data.get('members', team_data.get('items', [])))
-                                if isinstance(members, list):
+                                # Check for nested data
+                                data = team_data.get('data', team_data)
+                                
+                                # Check various possible keys for members
+                                members = (data.get('members') or 
+                                          data.get('teamMembers') or 
+                                          data.get('team_members') or
+                                          data.get('users') or
+                                          data.get('items') or [])
+                                
+                                if isinstance(members, list) and len(members) > 0:
                                     result['team_members'] = len(members)
-                                elif isinstance(members, int):
+                                    logger.info(f"[Team Members] Found {len(members)} members from dict")
+                                    break
+                                elif isinstance(members, int) and members > 0:
                                     result['team_members'] = members
-                                else:
-                                    result['team_members'] = team_data.get('total', team_data.get('count', team_data.get('membersCount', 0)))
-                                if result['team_members'] > 0:
+                                    logger.info(f"[Team Members] Found {members} members (int)")
+                                    break
+                                
+                                # Check for count fields
+                                count = (data.get('total') or 
+                                        data.get('count') or 
+                                        data.get('membersCount') or
+                                        data.get('totalMembers') or
+                                        data.get('seats_used') or 0)
+                                if count > 0:
+                                    result['team_members'] = count
+                                    logger.info(f"[Team Members] Found {count} members from count field")
                                     break
                     except Exception as te:
                         logger.warning(f"[Team Members] Error with {endpoint}: {te}")
