@@ -2618,6 +2618,43 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             except Exception as e:
                 logger.error(f"Error fetching wallet info: {e}")
         
+        # Step 4: Check if account is Team Owner or Individual
+        try:
+            def get_team_info():
+                return requests.get(
+                    "https://www.freepik.com/api/teams/team",
+                    cookies=cookies,
+                    headers=headers,
+                    timeout=15
+                )
+            
+            team_resp = await asyncio.to_thread(get_team_info)
+            if team_resp.status_code == 200:
+                team_data = team_resp.json()
+                if team_data:
+                    # Check if user is team owner
+                    team_info = team_data.get('data', team_data)
+                    if isinstance(team_info, dict):
+                        team_name = team_info.get('name', '')
+                        team_role = team_info.get('role', team_info.get('userRole', ''))
+                        members = team_info.get('members', team_info.get('membersCount', 0))
+                        
+                        if team_name or team_role:
+                            result['team_name'] = team_name or 'N/A'
+                            result['team_members'] = members if isinstance(members, int) else len(members) if isinstance(members, list) else 0
+                            
+                            # Determine account type
+                            if team_role and team_role.lower() in ['owner', 'admin']:
+                                result['account_type'] = 'Team Owner'
+                            elif team_name:
+                                result['account_type'] = 'Team Member'
+            elif team_resp.status_code == 404:
+                # No team = Individual account
+                result['account_type'] = 'Individual'
+        except Exception as e:
+            logger.warning(f"Could not fetch team info: {e}")
+            result['account_type'] = 'Individual'
+        
         # Final premium check
         if not is_premium:
             result['error'] = 'Account is not premium'
