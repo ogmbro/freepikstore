@@ -7931,7 +7931,7 @@ _Please wait while we verify the account._
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: `{account.get('email', 'N/A')}`
 🎯 Plan: *{account.get('plan', 'N/A')}*
-💎 Credits: *{account.get('credits', 0):,}*
+💎 Credits: *{format_credits(account.get('credits', 0))}*
 ━━━━━━━━━━━━━━━━━━━━
 ❌ Status: _{validation.get('error', 'Unknown error')}_
 
