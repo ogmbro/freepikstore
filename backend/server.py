@@ -10851,6 +10851,122 @@ async def delete_store_product(product_id: str):
         raise HTTPException(status_code=404, detail="Product not found")
     return {"success": True}
 
+# ============== IMAGE UPLOAD ==============
+
+@api_router.post("/admin/upload-image")
+async def upload_product_image(file: UploadFile = File(...)):
+    """Upload a product image and return the URL"""
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: JPG, PNG, WebP, GIF")
+    
+    # Generate unique filename
+    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    filename = f"{generate_id()}.{ext}"
+    
+    # Save file
+    upload_dir = Path(__file__).parent / "uploads" / "products"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    file_path = upload_dir / filename
+    
+    with open(file_path, "wb") as f:
+        content = await file.read()
+        f.write(content)
+    
+    # Return the URL path
+    image_url = f"/api/uploads/products/{filename}"
+    return {"success": True, "image_url": image_url, "filename": filename}
+
+@api_router.get("/uploads/products/{filename}")
+async def serve_product_image(filename: str):
+    """Serve uploaded product images"""
+    from fastapi.responses import FileResponse
+    file_path = Path(__file__).parent / "uploads" / "products" / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path)
+
+# ============== CSV BULK IMPORT ==============
+
+@api_router.post("/admin/store-products/bulk-import")
+async def bulk_import_products(file: UploadFile = File(...)):
+    """
+    Bulk import products from CSV file.
+    CSV format: name,description,category,price,original_price,delivery_content,delivery_type,stock_quantity,is_active,featured
+    """
+    import csv
+    import io
+    
+    if not file.filename.endswith('.csv'):
+        raise HTTPException(status_code=400, detail="Please upload a CSV file")
+    
+    content = await file.read()
+    decoded = content.decode('utf-8')
+    
+    # Parse CSV
+    reader = csv.DictReader(io.StringIO(decoded))
+    
+    created_count = 0
+    errors = []
+    
+    for row_num, row in enumerate(reader, start=2):  # Start at 2 (row 1 is header)
+        try:
+            # Validate required fields
+            if not row.get('name') or not row.get('price'):
+                errors.append(f"Row {row_num}: Missing required fields (name, price)")
+                continue
+            
+            product_id = generate_id()
+            product_data = {
+                "id": product_id,
+                "name": row.get('name', '').strip(),
+                "description": row.get('description', '').strip(),
+                "category": row.get('category', 'ai-tools').strip().lower().replace(' ', '-'),
+                "price": float(row.get('price', 0)),
+                "original_price": float(row.get('original_price')) if row.get('original_price') else None,
+                "delivery_content": row.get('delivery_content', '').strip(),
+                "delivery_type": row.get('delivery_type', 'credentials').strip(),
+                "image_url": row.get('image_url', '').strip(),
+                "stock_quantity": int(row.get('stock_quantity', 1)) if row.get('stock_quantity') else 1,
+                "is_active": row.get('is_active', 'true').lower() in ['true', '1', 'yes'],
+                "featured": row.get('featured', 'false').lower() in ['true', '1', 'yes'],
+                "sold_count": 0,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.store_products.insert_one(product_data)
+            created_count += 1
+            
+        except Exception as e:
+            errors.append(f"Row {row_num}: {str(e)}")
+    
+    return {
+        "success": True,
+        "created_count": created_count,
+        "errors": errors,
+        "message": f"Successfully imported {created_count} products" + (f" with {len(errors)} errors" if errors else "")
+    }
+
+@api_router.get("/admin/store-products/csv-template")
+async def get_csv_template():
+    """Download CSV template for bulk import"""
+    from fastapi.responses import Response
+    
+    template = """name,description,category,price,original_price,delivery_content,delivery_type,stock_quantity,is_active,featured
+Netflix Premium 1 Month,Premium Netflix account with 4K streaming,streaming,199,499,"Email: demo@netflix.com
+Password: demo123",credentials,10,true,true
+Spotify Premium 3 Months,Ad-free music streaming,streaming,249,399,Email: demo@spotify.com,credentials,15,true,false
+NordVPN 1 Year,Fast & secure VPN service,vpn,599,999,Activation code will be sent,instructions,8,true,true
+ChatGPT Plus 1 Month,GPT-4 access with faster responses,ai-tools,350,500,Login credentials,credentials,20,true,true"""
+    
+    return Response(
+        content=template,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=products_template.csv"}
+    )
+
 
 # Store Auth
 @api_router.post("/store/auth/register")
