@@ -11,6 +11,7 @@ import Support from "./pages/Support";
 import Settings from "./pages/Settings";
 import CloudUpload from "./pages/CloudUpload";
 import BaseManagement from "./pages/BaseManagement";
+import StoreProducts from "./pages/StoreProducts";
 import Layout from "./components/Layout";
 import "@/App.css";
 
@@ -83,6 +84,7 @@ function App() {
                       <Routes>
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/stock" element={<Stock />} />
+                        <Route path="/store-products" element={<StoreProducts />} />
                         <Route path="/products" element={<Products />} />
                         <Route path="/users" element={<Users />} />
                         <Route path="/deposits" element={<Deposits />} />
