@@ -57,6 +57,13 @@ if CRYPTOPAY_API_TOKEN:
     crypto_pay = CryptoPay(token=CRYPTOPAY_API_TOKEN)
     logger.info("CryptoPay initialized successfully")
 
+# ZiniPay Configuration (bKash, Nagad, Rocket)
+ZINIPAY_API_KEY = os.environ.get('ZINIPAY_API_KEY', '')
+ZINIPAY_CREATE_URL = "https://api.zinipay.com/v1/payment/create"
+ZINIPAY_VERIFY_URL = "https://api.zinipay.com/v1/payment/verify"
+if ZINIPAY_API_KEY:
+    logger.info("ZiniPay initialized successfully")
+
 # Initialize Telegram Bot - will be properly initialized in startup with DB token
 bot = None  # Initialized later with correct token
 telegram_app = None
