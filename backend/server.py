@@ -972,19 +972,34 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
                 # Add 1 second delay between checks
                 await asyncio.sleep(1)
                 
-                # Update progress every 5 files
-                if (i + 1) % 5 == 0:
-                    try:
-                        await processing_msg.edit_text(
-                            f"🔄 *Validating cookies...*\n\n"
-                            f"✅ Valid: {valid_count}\n"
-                            f"❌ Invalid: {invalid_count}\n"
-                            f"⏭️ Skipped: {skipped_count}\n"
-                            f"📊 Progress: {i + 1}/{len(extracted_files)}",
-                            parse_mode='Markdown'
-                        )
-                    except:
-                        pass
+                # Update progress every file (since we have 1 sec delay anyway)
+                try:
+                    # Format account type for display
+                    type_short = "👥" if account_type == 'Team Owner' else "👤"
+                    
+                    # Format credits for display
+                    def format_num(num):
+                        if num >= 1000000:
+                            return f"{num / 1000000:.1f}M".rstrip('0').rstrip('.')
+                        elif num >= 1000:
+                            return f"{num // 1000}k"
+                        return str(num)
+                    
+                    await processing_msg.edit_text(
+                        f"🔄 *Checking cookies one by one...*\n\n"
+                        f"📊 Progress: {i + 1}/{len(extracted_files)}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━\n"
+                        f"✅ Valid: {valid_count}\n"
+                        f"❌ Invalid: {invalid_count}\n"
+                        f"⏭️ Skipped: {skipped_count}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━\n"
+                        f"📝 Last: `{email[:20]}...`\n"
+                        f"{type_short} Type: *{account_type}*\n"
+                        f"💎 Credits: *{format_num(credits)}*",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
                 
             except Exception as e:
                 logger.error(f"Error validating {file_data.get('filename', 'unknown')}: {e}")
