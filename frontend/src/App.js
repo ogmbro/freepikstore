@@ -28,6 +28,7 @@ import CheckoutPage from "./pages/store/CheckoutPage";
 import LoginPage from "./pages/store/LoginPage";
 import RegisterPage from "./pages/store/RegisterPage";
 import AccountPage from "./pages/store/AccountPage";
+import AccountPageDemo from "./pages/store/AccountPageDemo";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
