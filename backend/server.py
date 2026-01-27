@@ -2206,7 +2206,7 @@ Refunds are only for invalid/expired cookies.
 📦 *Purchase Details:*
 📧 Account: `{stock_item.get('email', 'N/A')}`
 🎯 Plan: *{stock_item.get('plan', 'N/A')}*
-💎 Credits: *{stock_item.get('credits', 0):,}*
+💎 Credits: *{format_credits(stock_item.get('credits', 0))}*
 
 ━━━━━━━━━━━━━━━━━━━━
 💸 *Refund Details:*
