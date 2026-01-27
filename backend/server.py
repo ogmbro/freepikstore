@@ -194,14 +194,14 @@ class PurchaseRecord(BaseModel):
 # ============== HELPER FUNCTIONS ==============
 
 def format_credits(credits: int, show_total: int = None) -> str:
-    """Format credits in human readable format like 10k, 100k, 1.5M"""
+    """Format credits in human readable format like 10k, 100k, 1.5 Million"""
     def format_number(num):
         if num >= 1000000:
             # Format millions
             if num % 1000000 == 0:
-                return f"{num // 1000000}M"
+                return f"{num // 1000000} Million"
             else:
-                return f"{num / 1000000:.1f}M".rstrip('0').rstrip('.')
+                return f"{num / 1000000:.1f} Million".rstrip('0').rstrip('.')
         elif num >= 1000:
             # Format thousands
             if num % 1000 == 0:
@@ -211,10 +211,9 @@ def format_credits(credits: int, show_total: int = None) -> str:
         else:
             return str(num)
     
-    formatted = format_number(credits)
     if show_total and show_total > 0:
-        return f"{formatted}/{format_number(show_total)}"
-    return formatted
+        return f"Available: {format_number(credits)} | Total: {format_number(show_total)}"
+    return format_number(credits)
 
 def parse_filename(filename: str) -> dict:
     """Parse filename patterns:
