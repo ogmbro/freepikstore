@@ -704,7 +704,7 @@ _Use /madd for bulk upload WITHOUT validation_
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: `{email}`
 🎯 Plan: *{plan}*
-💎 Credits: *{credits:,}*
+💎 Credits: *{format_credits(credits)}*
 {team_info}{status_icon} Status: *{status_text}*{price_note}
 ━━━━━━━━━━━━━━━━━━━━
 📦 Total Stock: *{total_stock}*
