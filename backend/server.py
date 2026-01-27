@@ -2450,7 +2450,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
 async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2) -> dict:
     """
     Validate a cookie - same logic as /ck command.
-    Returns full capture details including username, email, plan, credits, country, etc.
+    Returns full capture details including username, email, plan, credits, country, team info, etc.
     """
     import json
     import requests
@@ -2469,7 +2469,10 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         'status': 'N/A',
         'next_billing': 'N/A',
         'payment_brand': 'N/A',
-        'card_last4': 'N/A'
+        'card_last4': 'N/A',
+        'account_type': 'Individual',  # Individual or Team Owner
+        'team_name': 'N/A',
+        'team_members': 0
     }
     
     try:
