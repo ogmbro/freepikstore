@@ -50,7 +50,8 @@ export default function Layout({ children, onLogout }) {
 
       <nav className="flex-1 p-4 space-y-1">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = location.pathname === item.path || 
+            (item.path === "/admin" && location.pathname === "/admin/");
           const Icon = item.icon;
           
           return (
