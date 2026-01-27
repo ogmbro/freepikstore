@@ -3763,26 +3763,28 @@ Select an account based on credits:
             price = price_bdt
             currency_symbol = "Tk"
         
-        # Get plan emoji
-        plan_lower = item['plan'].lower()
-        if "premium+" in plan_lower:
-            plan_emoji = "💎"
-        elif "pro team" in plan_lower or "proteam" in plan_lower:
-            plan_emoji = "👥"
-        elif "team" in plan_lower:
-            plan_emoji = "👥"
-        elif "pro" in plan_lower:
-            plan_emoji = "🔥"
-        elif "essential" in plan_lower:
-            plan_emoji = "✨"
-        elif "premium" in plan_lower:
-            plan_emoji = "⭐"
+        # Get account type emoji
+        account_type = item.get('account_type', 'Individual')
+        if account_type == 'Team Owner':
+            type_emoji = "👥"
+            type_text = "Team"
         else:
-            plan_emoji = "⭐"
+            type_emoji = "👤"
+            type_text = "Indv"
         
-        # Format: emoji Plan | Credits | Tk Price
+        # Format credits
+        def format_credits_short(c):
+            if c >= 1000000:
+                return f"{c / 1000000:.1f}M".rstrip('0').rstrip('.')
+            elif c >= 1000:
+                return f"{c // 1000}k"
+            return str(c)
+        
+        credits_display = format_credits_short(item['credits'])
+        
+        # Format: Type | Credits | Price
         keyboard.append([InlineKeyboardButton(
-            f"{plan_emoji} {item['plan']} | {credits_k}k | {currency_symbol} {price:.0f}",
+            f"{type_emoji} {type_text} | {credits_display} | {currency_symbol}{price:.0f}",
             callback_data=f"buy_credit_{item['id']}"
         )])
     
