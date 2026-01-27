@@ -11175,6 +11175,22 @@ async def store_login(credentials: StoreUserLogin):
         }
     }
 
+# Bot Purchases for Telegram Users
+@api_router.get("/store/user/{telegram_id}/bot-purchases")
+async def get_bot_purchases(telegram_id: str):
+    """Get purchase history from Telegram bot for a user"""
+    try:
+        telegram_id_int = int(telegram_id)
+    except ValueError:
+        return {"purchases": []}
+    
+    purchases = await db.purchases.find(
+        {"user_id": telegram_id_int},
+        {"_id": 0}
+    ).sort("purchased_at", -1).to_list(100)
+    
+    return {"purchases": purchases}
+
 # Store Products
 @api_router.get("/store/products")
 async def get_store_products(category: str = None, sort: str = "newest"):
