@@ -1,128 +1,148 @@
+import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { useCart } from '../../context/CartContext';
-import { Link } from 'react-router-dom';
-import { ShoppingCart, Check, Star } from 'lucide-react';
+import { ShoppingCart, Star, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
-const ProductCard = ({ product }) => {
+const ProductCard = ({ product, compact = false }) => {
   const { theme } = useTheme();
-  const { addToCart, cart } = useCart();
-
-  const isInCart = cart.some(item => item.id === product.id);
-
-  const formatCredits = (credits) => {
-    if (credits >= 1000000) {
-      const m = credits / 1000000;
-      return m % 1 === 0 ? `${m}M` : `${m.toFixed(1)}M`;
-    } else if (credits >= 1000) {
-      const k = credits / 1000;
-      return k % 1 === 0 ? `${k}k` : `${k.toFixed(1)}k`;
-    }
-    return credits;
-  };
+  const { addToCart, isInCart } = useCart();
 
   const handleAddToCart = (e) => {
     e.preventDefault();
-    addToCart(product);
-    toast.success(`${product.name || product.email} added to cart!`);
+    e.stopPropagation();
+    
+    if (isInCart(product.id)) {
+      toast.info('Already in cart');
+      return;
+    }
+    
+    addToCart({
+      id: product.id,
+      name: product.name || product.plan,
+      email: product.email,
+      price: product.price,
+      credits: product.credits,
+      image: product.image
+    });
+    toast.success('Added to cart');
   };
 
-  const getCategoryColor = (category) => {
-    const colors = {
-      'ai-tools': 'bg-purple-100 text-purple-700',
-      'streaming': 'bg-red-100 text-red-700',
-      'gaming': 'bg-green-100 text-green-700',
-      'software': 'bg-blue-100 text-blue-700',
-      'vpn': 'bg-orange-100 text-orange-700',
-      'education': 'bg-cyan-100 text-cyan-700',
-    };
-    return colors[category] || 'bg-gray-100 text-gray-700';
+  const formatCredits = (credits) => {
+    if (!credits) return null;
+    if (credits >= 1000000) return `${(credits / 1000000).toFixed(1)}M`;
+    if (credits >= 1000) return `${(credits / 1000).toFixed(0)}k`;
+    return credits;
   };
+
+  const inCart = isInCart(product.id);
 
   return (
-    <div
-      className={`group rounded-xl overflow-hidden transition-all duration-300 hover:shadow-xl ${
-        theme === 'light'
-          ? 'bg-white border border-gray-200 hover:border-blue-300'
-          : 'bg-gray-800 border border-gray-700 hover:border-blue-500'
+    <Link
+      to={`/store/product/${product.id}`}
+      className={`block rounded-2xl overflow-hidden transition-all hover:scale-[1.02] ${
+        theme === 'light' 
+          ? 'bg-white hover:shadow-lg' 
+          : 'bg-gray-900 hover:bg-gray-800'
       }`}
     >
-      {/* Product Image/Icon */}
-      <div className={`relative h-40 ${theme === 'light' ? 'bg-gradient-to-br from-blue-50 to-purple-50' : 'bg-gradient-to-br from-blue-900/30 to-purple-900/30'} flex items-center justify-center`}>
+      {/* Image/Icon Area */}
+      <div className={`relative ${compact ? 'h-28' : 'h-36'} ${
+        theme === 'light' 
+          ? 'bg-gradient-to-br from-gray-100 to-gray-50' 
+          : 'bg-gradient-to-br from-gray-800 to-gray-900'
+      } flex items-center justify-center`}>
         {product.image ? (
-          <img src={product.image} alt={product.name} className="h-20 w-20 object-contain" />
+          <img 
+            src={product.image.startsWith('/api') ? `${process.env.REACT_APP_BACKEND_URL}${product.image}` : product.image} 
+            alt={product.name} 
+            className="h-16 w-16 object-contain"
+          />
         ) : (
-          <div className={`text-4xl font-bold ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
-            {product.plan?.charAt(0) || product.name?.charAt(0) || 'P'}
+          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+            theme === 'light' ? 'bg-violet-100' : 'bg-violet-500/20'
+          }`}>
+            <span className={`text-2xl font-bold ${
+              theme === 'light' ? 'text-violet-600' : 'text-violet-400'
+            }`}>
+              {(product.name || product.plan || 'P').charAt(0)}
+            </span>
           </div>
         )}
-        
-        {/* Category Badge */}
-        {product.category && (
-          <span className={`absolute top-3 left-3 px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(product.category)}`}>
-            {product.category.replace('-', ' ')}
+
+        {/* Badge */}
+        {product.account_type && (
+          <span className={`absolute top-2 left-2 px-2 py-1 rounded-lg text-xs font-medium ${
+            product.account_type === 'Team Owner'
+              ? 'bg-emerald-500 text-white'
+              : 'bg-blue-500 text-white'
+          }`}>
+            {product.account_type === 'Team Owner' ? 'Team' : product.account_type}
           </span>
         )}
 
-        {/* Account Type Badge */}
-        {product.account_type && product.account_type !== 'Individual' && (
-          <span className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
-            👥 {product.account_type}
+        {/* Discount Badge */}
+        {product.original_price && product.original_price > product.price && (
+          <span className="absolute top-2 right-2 px-2 py-1 rounded-lg text-xs font-medium bg-rose-500 text-white">
+            -{Math.round((1 - product.price / product.original_price) * 100)}%
           </span>
         )}
       </div>
 
-      {/* Product Info */}
-      <div className="p-4">
-        <h3 className={`font-semibold mb-1 truncate ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+      {/* Content */}
+      <div className={`p-4 ${compact ? 'p-3' : 'p-4'}`}>
+        <h3 className={`font-semibold truncate mb-1 ${compact ? 'text-sm' : ''} ${
+          theme === 'light' ? 'text-gray-900' : 'text-white'
+        }`}>
           {product.name || product.plan || 'Premium Account'}
         </h3>
-        
-        <p className={`text-sm mb-3 truncate ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-          {product.email || product.description || 'Digital Product'}
-        </p>
 
-        {/* Credits */}
+        {product.email && (
+          <p className={`text-xs truncate mb-2 ${
+            theme === 'light' ? 'text-gray-500' : 'text-gray-400'
+          }`}>
+            {product.email}
+          </p>
+        )}
+
         {product.credits && (
-          <div className="flex items-center mb-3">
-            <Star className={`h-4 w-4 mr-1 ${theme === 'light' ? 'text-yellow-500' : 'text-yellow-400'}`} />
-            <span className={`text-sm font-medium ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
-              {formatCredits(product.credits)} Credits
+          <div className="flex items-center gap-1 mb-2">
+            <Star className={`h-3.5 w-3.5 ${theme === 'light' ? 'text-amber-500' : 'text-amber-400'}`} />
+            <span className={`text-xs ${theme === 'light' ? 'text-gray-600' : 'text-gray-400'}`}>
+              {formatCredits(product.credits)} credits
             </span>
           </div>
         )}
 
-        {/* Price and Action */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mt-3">
           <div>
-            <span className={`text-xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-              ৳{product.price?.toFixed(0) || '0'}
+            <span className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+              ৳{product.price?.toFixed(0)}
             </span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span className={`ml-2 text-sm line-through ${theme === 'light' ? 'text-gray-400' : 'text-gray-500'}`}>
-                ৳{product.originalPrice}
+            {product.original_price && product.original_price > product.price && (
+              <span className={`ml-2 text-sm line-through ${
+                theme === 'light' ? 'text-gray-400' : 'text-gray-500'
+              }`}>
+                ৳{product.original_price?.toFixed(0)}
               </span>
             )}
           </div>
 
           <button
             onClick={handleAddToCart}
-            disabled={isInCart}
-            className={`p-2 rounded-lg transition-colors ${
-              isInCart
-                ? 'bg-green-100 text-green-600 cursor-default'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
+            className={`p-2.5 rounded-xl transition-all ${
+              inCart
+                ? 'bg-emerald-500 text-white'
+                : theme === 'light'
+                  ? 'bg-violet-100 text-violet-600 hover:bg-violet-600 hover:text-white'
+                  : 'bg-violet-500/20 text-violet-400 hover:bg-violet-500 hover:text-white'
             }`}
           >
-            {isInCart ? (
-              <Check className="h-5 w-5" />
-            ) : (
-              <ShoppingCart className="h-5 w-5" />
-            )}
+            {inCart ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
           </button>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 
