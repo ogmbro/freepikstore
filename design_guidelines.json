@@ -1,123 +1,177 @@
 {
-  "identity": {
-    "name": "E1",
-    "role": "The Anti-AI Designer",
-    "mission": "Create a 'Command Center' aesthetic that feels like a specialized tool for power users, not a generic SaaS dashboard.",
-    "principles": [
-      "Density over Whitespace: Admin panels need data density.",
-      "Function is Beauty: The UI should feel like a cockpit.",
-      "Dark Mode Default: No light mode. We live in the terminal.",
-      "Monospace Data: All IDs, prices, and dates must use Monospace fonts."
-    ]
-  },
-  "theme": {
-    "mode": "dark",
-    "style": "The Obsidian Command",
-    "visual_enhancers": [
-      "Subtle 1px borders with 10% opacity",
-      "Glow effects on active inputs",
-      "Glassmorphism for sticky navigation"
-    ]
-  },
-  "typography": {
-    "font_family": {
-      "headings": "JetBrains Mono, monospace",
-      "body": "Inter, sans-serif",
-      "data": "JetBrains Mono, monospace"
+  "design_system": {
+    "identity": {
+      "name": "AI Bazaar",
+      "archetype": "Deep Obsidian Tech",
+      "vibe": "Premium, Insider, Cyber-Noir, Reliable",
+      "principles": [
+        "Fusion over Imitation: Mix Fintech precision with Gaming immersion.",
+        "Emotion First: Every interaction feels 'expensive' and 'secure'.",
+        "Content is King: Products are the heroes; UI is the stage.",
+        "Negative Space: Luxurious gaps (p-8 to p-12) to breathe.",
+        "Contrast: High contrast text, subtle borders, deep backgrounds."
+      ]
     },
-    "imports": [
-      "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap"
-    ],
-    "rules": [
-      "Use 'JetBrains Mono' for all Headings (h1-h6), IDs, Prices, Dates, and Stock Counts.",
-      "Use 'Inter' for navigation labels, body text, and descriptions.",
-      "Headings should be 'tracking-tight'.",
-      "Data cells in tables must be 'text-xs' or 'text-sm' to maximize density."
-    ]
-  },
-  "colors": {
-    "palette": {
-      "background": "#09090b",
-      "surface": "#18181b",
-      "surface_highlight": "#27272a",
-      "border": "#27272a",
-      "primary": "#6366f1",
-      "primary_foreground": "#ffffff",
-      "secondary": "#10b981",
-      "destructive": "#f43f5e",
-      "text_primary": "#fafafa",
-      "text_secondary": "#a1a1aa",
-      "text_muted": "#52525b"
+    "typography": {
+      "headings": {
+        "family": "JetBrains Mono, monospace",
+        "weights": ["500", "700"],
+        "tracking": "tracking-tight",
+        "usage": "All section titles, hero text, and product names. Gives a 'code/tech' premium feel."
+      },
+      "body": {
+        "family": "Inter, sans-serif",
+        "weights": ["400", "500"],
+        "leading": "leading-relaxed",
+        "usage": "Descriptions, prices, UI elements. Clean and legible."
+      }
     },
-    "usage": {
-      "primary_action": "bg-indigo-500 hover:bg-indigo-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]",
-      "success_badge": "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20",
-      "error_badge": "bg-rose-500/10 text-rose-500 border border-rose-500/20",
-      "warning_badge": "bg-amber-500/10 text-amber-500 border border-amber-500/20",
-      "card_surface": "bg-zinc-950 border border-zinc-800"
-    }
-  },
-  "layout": {
-    "grid_system": "Bento Grid",
-    "spacing": {
-      "container_padding": "p-6 md:p-8",
-      "gap": "gap-4 md:gap-6"
+    "colors": {
+      "palette": {
+        "background": "#050505",
+        "foreground": "#EDEDED",
+        "card": "#0A0A0A",
+        "card_foreground": "#FFFFFF",
+        "primary": "#7C3AED",
+        "primary_foreground": "#FFFFFF",
+        "secondary": "#10B981",
+        "secondary_foreground": "#FFFFFF",
+        "muted": "#18181B",
+        "muted_foreground": "#A1A1AA",
+        "border": "#1F1F1F",
+        "accent": "#27272A",
+        "accent_foreground": "#FFFFFF"
+      },
+      "gradients": {
+        "hero_glow": "radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.15) 0%, rgba(5, 5, 5, 0) 70%)",
+        "card_hover": "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
+      }
     },
-    "structure": {
-      "sidebar": "Fixed left, w-64, border-r border-zinc-800, bg-zinc-950/50 backdrop-blur-xl",
-      "main_content": "ml-64 min-h-screen bg-zinc-950",
-      "dashboard_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+    "visual_enhancers": {
+      "glassmorphism": {
+        "class": "glass",
+        "css": "background: rgba(10, 10, 10, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08);"
+      },
+      "borders": {
+        "default": "border border-white/10",
+        "active": "border border-violet-500/50"
+      },
+      "shadows": {
+        "glow": "0 0 20px -5px rgba(124, 58, 237, 0.3)",
+        "card": "0 4px 6px -1px rgba(0, 0, 0, 0.5)"
+      },
+      "radius": {
+        "default": "rounded-xl",
+        "button": "rounded-full"
+      }
+    },
+    "layout_strategies": {
+      "spacing": {
+        "container_padding": "p-6 md:p-12",
+        "section_gap": "gap-12 md:gap-24",
+        "internal_padding": "p-6"
+      },
+      "grids": {
+        "bento_marketing": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-6",
+        "dashboard_dense": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4"
+      }
     }
   },
   "components": {
-    "cards": {
-      "style": "rounded-lg border border-zinc-800 bg-zinc-900/50 p-6",
-      "hover": "hover:border-zinc-700 transition-colors duration-200"
-    },
     "buttons": {
-      "primary": "rounded-md bg-indigo-600 text-white hover:bg-indigo-700 font-medium shadow-lg shadow-indigo-500/20",
-      "secondary": "rounded-md bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white",
-      "ghost": "rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-white"
+      "primary": "bg-primary hover:bg-primary/90 text-white rounded-full px-8 py-6 font-mono text-sm tracking-wide transition-all hover:shadow-[0_0_20px_-5px_rgba(124,58,237,0.5)]",
+      "secondary": "bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 rounded-full px-6 py-6 font-mono text-sm transition-all",
+      "ghost": "hover:bg-white/5 text-zinc-400 hover:text-white rounded-full px-4 py-2"
+    },
+    "cards": {
+      "product": "group relative bg-[#0A0A0A] border border-white/5 hover:border-violet-500/30 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1",
+      "dashboard": "bg-[#0A0A0A]/50 border border-white/5 rounded-xl p-6 backdrop-blur-sm"
     },
     "inputs": {
-      "style": "bg-zinc-950 border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-md text-sm"
+      "default": "bg-zinc-900/50 border-zinc-800 focus:border-violet-500 focus:ring-violet-500/20 rounded-lg h-12 px-4 font-mono text-sm"
     },
-    "tables": {
-      "style": "w-full text-sm text-left",
-      "header": "text-zinc-500 font-medium border-b border-zinc-800 pb-3",
-      "row": "border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors",
-      "cell": "py-3 font-mono text-zinc-300"
+    "badges": {
+      "premium": "bg-violet-500/10 text-violet-400 border border-violet-500/20 px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider",
+      "success": "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider"
     }
   },
   "assets": {
     "images": {
-      "login_background": {
-        "url": "https://images.unsplash.com/photo-1762279388956-1c098163a2a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjB0ZWNobm9sb2d5JTIwZGF0YSUyMGZsb3clMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc2ODcxNjEzOXww&ixlib=rb-4.1.0&q=85",
-        "alt": "Abstract Neon Data Flow",
-        "usage": "Full screen background for Login Page with overlay 'bg-black/60'"
+      "hero_bg": {
+        "url": "https://images.unsplash.com/photo-1762278804729-13d330fad71a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMHRlY2hub2xvZ3klMjBkYXJrJTIwYmFja2dyb3VuZCUyMG5lb258ZW58MHx8fHwxNzY5NTQ2NTczfDA&ixlib=rb-4.1.0&q=85",
+        "alt": "Abstract Neon Tech Background",
+        "usage": "Hero section background with overlay"
+      },
+      "categories": {
+        "ai_tools": {
+          "url": "https://images.unsplash.com/photo-1764336312138-14a5368a6cd3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxhcnRpZmljaWFsJTIwaW50ZWxsaWdlbmNlJTIwZGlnaXRhbCUyMGJyYWluJTIwZ2xvd2luZ3xlbnwwfHx8fDE3Njk1NDY1NzV8MA&ixlib=rb-4.1.0&q=85",
+          "alt": "Glowing Digital Brain"
+        },
+        "gaming": {
+          "url": "https://images.unsplash.com/photo-1603481546164-959efb269a4e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwyfHxnYW1pbmclMjBzZXR1cCUyMG5lb24lMjBsaWdodHMlMjBkYXJrfGVufDB8fHx8MTc2OTU0NjU3N3ww&ixlib=rb-4.1.0&q=85",
+          "alt": "Neon Gaming Setup"
+        },
+        "streaming": {
+          "url": "https://images.unsplash.com/photo-1761044590816-5180b35e99eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMG1vdmllJTIwc3RyZWFtaW5nJTIwZW50ZXJ0YWlubWVudCUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzY5NTQ2NTk2fDA&ixlib=rb-4.1.0&q=85",
+          "alt": "Streaming Entertainment Abstract"
+        },
+        "vpn": {
+          "url": "https://images.unsplash.com/photo-1639503547276-90230c4a4198?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwxfHx2cG4lMjBkaWdpdGFsJTIwc2hpZWxkJTIwc2VjdXJpdHklMjBhYnN0cmFjdHxlbnwwfHx8fDE3Njk1NDY1OTl8MA&ixlib=rb-4.1.0&q=85",
+          "alt": "Digital Security Shield"
+        }
+      },
+      "avatars": {
+        "user_default": {
+          "url": "https://images.unsplash.com/photo-1645588799116-4f416bf28902?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwxfHxjb29sJTIwZGlnaXRhbCUyMHVzZXIlMjBhdmF0YXIlMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzY5NTQ2NTk3fDA&ixlib=rb-4.1.0&q=85",
+          "alt": "Cyberpunk User Avatar"
+        }
       }
     },
     "icons": {
       "library": "lucide-react",
-      "style": "Stroke width 1.5px for a refined look"
+      "style": "Stroke width 1.5px for elegance"
     }
   },
-  "instructions_to_main_agent": [
-    "1. IMPORT FONTS: Add the Google Fonts import link to 'public/index.html' or 'src/index.css' immediately.",
-    "2. TAILWIND CONFIG: Update 'tailwind.config.js' to extend the font family with 'JetBrains Mono' and 'Inter'.",
-    "3. SHADCN OVERRIDES: When using Shadcn components (Card, Button, Input), override the default 'radius' to 'md' or 'sm' for a sharper look.",
-    "4. DATA DENSITY: In tables, avoid excessive padding. Use 'py-2' or 'py-3'. Admins need to see many rows at once.",
-    "5. STATUS COLORS: Use the defined 'success_badge', 'error_badge', 'warning_badge' classes for all status indicators (Stock status, Deposit status).",
-    "6. LOGIN PAGE: Use the provided 'login_background' image. Center the login form in a glassmorphism card.",
-    "7. DASHBOARD: Implement the 'Bento Grid' layout. Use 'Recharts' for any sparklines or charts, styled with the theme colors (#6366f1, #10b981).",
-    "8. SIDEBAR: Ensure the sidebar is fixed and the main content has the correct left margin ('ml-64'). On mobile, use a Sheet/Drawer.",
-    "9. DO NOT use gradients for backgrounds. Use solid dark colors (#09090b) to maintain the 'Command Center' aesthetic."
-  ],
-  "universal_guidelines": [
-    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
-    "Create depth through layered design elements with z-index hierarchy.",
-    "Use glass-morphism effects with backdrop filters (12-24px blur) for overlays.",
-    "Every interaction needs micro-animations - hover states, transitions.",
-    "Use 'sonner' for toasts."
-  ]
+  "page_strategies": {
+    "homepage": {
+      "layout": "Asymmetric Glitch Grid",
+      "sections": [
+        "Hero: Left align text 'Unlock Premium Digital Access', Right align 3D/Abstract visual.",
+        "Categories: Bento Grid (AI, Gaming, Streaming, VPN).",
+        "Featured: Horizontal scroll with 'Tracing Beam' effect on cards."
+      ]
+    },
+    "shop": {
+      "layout": "Sidebar Filter + Product Grid",
+      "components": [
+        "Filter: Accordion style, glassmorphism background.",
+        "Grid: 3 columns (desktop), 1 column (mobile).",
+        "Card: Image top, Title (Mono), Price (Violet), 'Buy Now' (Ghost)."
+      ]
+    },
+    "dashboard": {
+      "layout": "Sidebar Navigation + Content Area",
+      "style": "Glassmorphism Panels",
+      "sections": [
+        "Overview: Stats cards (Balance, Total Spent, Active Subs).",
+        "Wallet: Credit card visual, Transaction history list.",
+        "Purchases: Table with status badges."
+      ]
+    }
+  },
+  "universal_guidelines": {
+    "general": [
+      "Use 'sonner' for toasts.",
+      "Use 'lucide-react' for icons.",
+      "Dark mode is default. Ensure all text has sufficient contrast against #050505.",
+      "No generic gradients. Use subtle radial glows.",
+      "All interactive elements must have hover states (text color change or background shift).",
+      "Add 'data-testid' to all interactive elements."
+    ],
+    "anti_patterns": [
+      "Do not use pure black (#000000) for cards; use #0A0A0A.",
+      "Do not use 'Inter' for headings; use 'JetBrains Mono'.",
+      "Do not center everything; use asymmetry for interest."
+    ]
+  }
 }
