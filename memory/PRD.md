@@ -1,199 +1,110 @@
 # AI Bazaar - Digital Products Marketplace
 
 ## Original Problem Statement
-Build a full-stack e-commerce platform called "AI Bazaar" as a marketplace for digital products including AI tools, streaming accounts, software, gaming, VPNs, etc. The system includes:
-1. **Public E-commerce Website** - Customer-facing store with shopping cart and checkout
-2. **Admin Panel** - Management dashboard for products, users, and deposits
-3. **Telegram Bot** - Automated sales channel with reseller system
+Build a full-stack e-commerce platform called "AI Bazaar" as a marketplace for digital products including AI tools, streaming accounts, software, gaming, VPNs, etc.
 
 ## User's Preferred Language
 English
 
-## Core Requirements
-
-### Public Website (AI Bazaar)
-- **Name:** AI Bazaar
-- **Theme:** Light theme by default with user-toggleable dark mode
-- **Animations:** Smooth transitions using Framer Motion
-- **Responsiveness:** Mobile and desktop friendly
-- **Features:**
-  - Homepage with hero, categories, and featured products
-  - Product catalog with search and category filters
-  - User accounts (registration, login, purchase history)
-  - Shopping cart with persistent state
-  - Checkout with balance payment
-  - Instant digital delivery
-
-### Admin Panel
-- Full control over bot and website
-- User management and balance control
-- Mass cookie upload and validation
-- Dynamic pricing system
-- Manual deposit gateway management
-- Support ticket system
-
-### Telegram Bot
-- Product sales with cookie delivery
-- Reseller and membership systems
-- Payment methods: Manual deposit, CryptoPay, ZiniPay (bKash/Nagad/Rocket)
-- Admin commands for stock management
-
-## Technical Stack
-- **Frontend:** React 19, TailwindCSS, Shadcn/UI, Framer Motion
-- **Backend:** FastAPI, Python
-- **Database:** MongoDB
-- **Bot:** python-telegram-bot
-
 ## What's Been Implemented
 
-### ✅ Completed Features (December 2025)
+### ✅ Latest Updates (January 27, 2026)
 
-#### AI Bazaar Website
-- [x] Homepage with hero section, animated categories, featured products
-- [x] Shop page with product grid, category filters, search functionality
-- [x] Cart page with item management and order summary
-- [x] Checkout page with balance payment option
-- [x] Login page with form validation
-- [x] Register page with password requirements
-- [x] User account dashboard with purchases and wallet
-- [x] Light/Dark theme toggle (persists to localStorage)
-- [x] Mobile responsive design with hamburger menu
-- [x] Framer Motion smooth page transitions
+#### Custom Logo
+- [x] Custom store logo added to navbar and login page
+- [x] Logo displayed at `/images/logo.jpg`
 
-#### Backend APIs
-- [x] `POST /api/store/auth/register` - User registration
-- [x] `POST /api/store/auth/login` - User authentication
-- [x] `GET /api/store/products` - Product listing with filters
-- [x] `GET /api/store/products/featured` - Featured products
-- [x] `POST /api/store/checkout` - Purchase processing
-- [x] `GET /api/store/user/{id}/purchases` - User purchase history
-- [x] `GET /api/store/user/{id}/transactions` - Transaction history
+#### Social Login System
+- [x] **Google OAuth** - Login with Google via Emergent Auth
+- [x] **Telegram Login** - Users enter their Telegram ID to login
+  - Verifies against bot's user database
+  - Syncs balance, purchase history, membership status
+  - Shows Telegram username, Premium/Reseller badges
 
-#### Telegram Bot
-- [x] Cookie validation with account type detection
-- [x] Team Owner/Member detection
-- [x] Credit formatting (1.5M/1.8M style)
-- [x] ZIP/RAR archive processing
-- [x] Reseller panel and membership system
-- [x] ZiniPay integration for mobile payments
+#### Product Management
+- [x] **Image Upload** - Direct upload instead of just URLs
+- [x] **CSV Bulk Import** - Import products from CSV files
+- [x] **Product Variants** - Multiple pricing options (1 Month, 3 Months, 1 Year)
 
-### 🔴 Known Issues
+### AI Bazaar Website
+- [x] Homepage with hero section, categories, featured products
+- [x] Shop page with product grid, filters, search
+- [x] Cart & Checkout with balance payment
+- [x] User account dashboard with auth provider info
+- [x] Light/Dark theme toggle
+- [x] Mobile responsive design
+- [x] Framer Motion animations
 
-#### P0 - Critical
-- **ZiniPay Domain Mismatch:** Payment integration blocked due to redirect URL not matching registered domain in ZiniPay dashboard
+### Backend APIs
+- [x] `POST /api/store/auth/google` - Google OAuth login
+- [x] `POST /api/store/auth/telegram` - Telegram ID login
+- [x] `POST /api/admin/upload-image` - Image upload
+- [x] `POST /api/admin/store-products/bulk-import` - CSV import
+- [x] `GET /api/admin/store-products/csv-template` - Download template
+- [x] All store product CRUD operations
 
-#### P1 - High Priority
-- **Team Members Count:** Always shows "0 members" - API endpoint not found
-- **Reseller Panel:** May have responsiveness issues under load
+## Authentication Methods
 
-#### P2 - Medium Priority
-- **`/refund` Command:** "Purchase Not Found" error in some cases
+### 1. Email/Password
+- Traditional registration and login
+- Password hashed with SHA-256
+
+### 2. Google OAuth
+- Via Emergent Auth (`auth.emergentagent.com`)
+- Creates/updates store_users record
+- Syncs Google profile picture
+
+### 3. Telegram Login
+- User enters their Telegram User ID
+- Must have started the bot first (/start)
+- Syncs: name, username, balance, purchase history
+- Shows: Premium status, Reseller badge, Membership type
 
 ## Code Architecture
 
 ```
 /app/
 ├── backend/
-│   ├── .env                    # Environment variables
-│   ├── requirements.txt        # Python dependencies
-│   ├── server.py              # Monolithic backend (~11,000 lines)
-│   └── tests/
-│       └── test_store_api.py  # API tests
+│   ├── server.py           # All backend logic
+│   └── uploads/products/   # Uploaded product images
 ├── frontend/
-│   ├── src/
-│   │   ├── App.js             # Main routing
-│   │   ├── context/
-│   │   │   ├── AuthContext.jsx    # User auth state
-│   │   │   ├── CartContext.jsx    # Shopping cart state
-│   │   │   └── ThemeContext.jsx   # Theme toggle state
-│   │   ├── components/
-│   │   │   └── store/
-│   │   │       ├── StoreLayout.jsx
-│   │   │       ├── StoreNavbar.jsx
-│   │   │       ├── StoreFooter.jsx
-│   │   │       └── ProductCard.jsx
-│   │   └── pages/
-│   │       └── store/
-│   │           ├── HomePage.jsx
-│   │           ├── ShopPage.jsx
-│   │           ├── CategoryPage.jsx
-│   │           ├── CartPage.jsx
-│   │           ├── CheckoutPage.jsx
-│   │           ├── LoginPage.jsx
-│   │           ├── RegisterPage.jsx
-│   │           └── AccountPage.jsx
-│   └── package.json
-└── memory/
-    └── PRD.md
+│   ├── public/images/      # Logo and static images
+│   └── src/
+│       ├── pages/store/    # Store pages
+│       └── pages/          # Admin pages (StoreProducts.jsx)
 ```
 
 ## Routes
 
-### Public Store (AI Bazaar)
+### Public Store
 - `/store` - Homepage
 - `/store/shop` - All products
-- `/store/category/:id` - Category page
-- `/store/cart` - Shopping cart
-- `/store/checkout` - Checkout
-- `/store/login` - Login
+- `/store/login` - Login (Google, Telegram, Email)
 - `/store/register` - Registration
 - `/store/account` - User dashboard
 
 ### Admin Panel
-- `/admin` - Dashboard
-- `/admin/stock` - Stock management
-- `/admin/products` - Product configuration
-- `/admin/users` - User management
-- `/admin/deposits` - Deposit management
-- `/admin/support` - Support tickets
-- `/admin/settings` - System settings
+- `/admin/store-products` - Product management with upload & variants
 
 ## Database Collections
 
 ### Store Collections
-- `store_users` - Website user accounts
-- `store_orders` - Order records
-- `store_purchases` - Individual purchase records
-- `store_transactions` - Balance transactions
+- `store_users` - Website users (supports email, google, telegram auth)
+- `store_products` - Products with variants
+- `store_orders` - Orders
+- `store_purchases` - Individual purchases
 
-### Existing Collections
-- `stock` - Cookie/account inventory
-- `users` - Telegram bot users
-- `purchases` - Bot purchase records
-- `settings` - System configuration
+### Bot Collections
+- `users` - Telegram bot users (linked for Telegram login)
+- `purchases` - Bot purchase history
 
 ## Testing Status
-- Backend API tests: **100% passed (14/14)**
-- Frontend UI tests: **100% passed**
-- Test file: `/app/test_reports/iteration_8.json`
+- All core features tested and working
+- Telegram login requires bot users in database
 
-## Upcoming Tasks
-
-### P0 - Critical
-1. **Refactor server.py** - Break down monolithic file into modular structure
-2. **Fix ZiniPay** - Get correct domain from user's ZiniPay dashboard
-
-### P1 - High Priority
-1. **Unified Product System** - Support diverse product types beyond Freepik
-2. **Unify Stock Collections** - Merge `stock` and `cloud_stock`
-3. **Sales Analytics Dashboard** - Visual reporting in admin panel
-
-### P2 - Medium Priority
-1. Promo codes and discounts system
-2. User purchase history page
-3. Referral system
-4. User review system
-5. Restock notifications
+## Known Issues
+- **ZiniPay Domain Mismatch** - Blocked, needs correct domain from user
 
 ## Credentials
-
-### Admin Panel
-- Username: `admin`
-- Password: `admin`
-
-### Telegram Bot Admin
-- User ID: `1517013110`
-
-### Payment Integrations
-- ZiniPay API Key: Configured in backend/.env
-- CryptoPay: Configured in backend/.env
+- **Admin Panel:** password `admin123`
+- **Telegram Bot Admin:** User ID `1517013110`
