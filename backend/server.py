@@ -664,6 +664,16 @@ _Use /madd for bulk upload WITHOUT validation_
         status_icon = "✅" if is_valid else "⚠️"
         status_text = "Valid" if is_valid else "May be expired"
         
+        # Build team info
+        account_type = validation.get('account_type', 'Individual')
+        team_info = ""
+        if account_type == 'Team Owner':
+            team_info = f"👥 Account: *Team Owner*\n🏢 Team: *{validation.get('team_name', 'N/A')}*\n"
+        elif account_type == 'Team Member':
+            team_info = f"👥 Account: *Team Member*\n"
+        else:
+            team_info = f"👤 Account: *Individual*\n"
+        
         await processing_msg.edit_text(
             f"""
 ✅ *Added to Stock!*
@@ -672,7 +682,7 @@ _Use /madd for bulk upload WITHOUT validation_
 📧 Email: `{email}`
 🎯 Plan: *{plan}*
 💎 Credits: *{credits:,}*
-{status_icon} Status: *{status_text}*{price_note}
+{team_info}{status_icon} Status: *{status_text}*{price_note}
 ━━━━━━━━━━━━━━━━━━━━
 📦 Total Stock: *{total_stock}*
 ━━━━━━━━━━━━━━━━━━━━
