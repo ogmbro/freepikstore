@@ -5788,7 +5788,7 @@ async def handle_deposit_text(update, context, text, telegram_id):
             # Add ZiniPay option (bKash, Nagad, Rocket - auto payment)
             if ZINIPAY_API_KEY:
                 keyboard.insert(0, [InlineKeyboardButton(
-                    "📱 bKash/Nagad/Rocket (Auto)",
+                    "📱 bKash / Nagad / Rocket (Auto)",
                     callback_data="deposit_zinipay"
                 )])
             
