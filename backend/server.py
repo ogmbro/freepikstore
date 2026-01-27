@@ -628,6 +628,9 @@ _Use /madd for bulk upload WITHOUT validation_
         await processing_msg.edit_text("🔄 *Validating cookie...*", parse_mode='Markdown')
         validation = await validate_cookie_for_purchase(cookie_content)
         
+        # Debug log
+        logger.info(f"[/add] Validation result: account_type={validation.get('account_type')}, team_name={validation.get('team_name')}")
+        
         # Extract details from validation
         email = validation.get('email', 'Unknown')
         plan = validation.get('plan', 'Premium')
