@@ -2959,7 +2959,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
     
     credits_available = result.get('credits_available', 0)
     credits_total = result.get('credits_total', 0)
-    credits_str = f"{credits_available:,}/{credits_total:,}".replace(',', '\\,')
+    credits_str = escape_markdown_v2(format_credits(credits_available, credits_total))
     
     # Build payment info if available
     payment_info = ""
