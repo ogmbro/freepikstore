@@ -5305,7 +5305,7 @@ Use 💰 Deposit to add funds.
 
 ━━━━━━━━━━━━━━━━━━━━
 📧 Account: `{stock_item['email']}`
-💎 Credits: *{stock_item['credits']:,}*
+💎 Credits: *{format_credits(stock_item['credits'])}*
 📋 Plan: *{stock_item['plan']}*
 💰 Price: {price_text}{discount_text}
 💵 Your Balance: *{user['balance']:.2f} {user['currency']}*
