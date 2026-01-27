@@ -916,12 +916,23 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
                 
                 if not validation or not validation.get('valid'):
                     invalid_count += 1
+                    # Add 1 second delay between checks
+                    await asyncio.sleep(1)
                     continue
                 
-                # Cookie is valid - add to stock
+                # Cookie is valid - extract ALL details
                 credits = validation.get('credits', parsed.get('credits', 0))
+                credits_total = validation.get('credits_total', 0)
                 plan = validation.get('plan', parsed.get('plan', 'Premium'))
                 email = validation.get('email', email)
+                account_type = validation.get('account_type', 'Individual')
+                team_name = validation.get('team_name', 'N/A')
+                team_members = validation.get('team_members', 0)
+                country = validation.get('country', 'N/A')
+                status = validation.get('status', 'N/A')
+                next_billing = validation.get('next_billing', 'N/A')
+                payment_brand = validation.get('payment_brand', 'N/A')
+                card_last4 = validation.get('card_last4', '')
                 
                 # Auto-set price for 18k-20k credits
                 custom_price = None
@@ -929,7 +940,7 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
                     custom_price = 150
                     price_auto_count += 1
                 
-                # Add to stock
+                # Add to stock with ALL details
                 stock_data = {
                     "id": generate_id(),
                     "file_content": base64.b64encode(file_content).decode('utf-8'),
@@ -937,10 +948,19 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
                     "email": email,
                     "plan": plan,
                     "credits": credits,
+                    "credits_total": credits_total,
                     "product_id": product_id,
                     "sold": False,
                     "added_by": "admin_validated_upload",
-                    "added_at": datetime.now(timezone.utc).isoformat()
+                    "added_at": datetime.now(timezone.utc).isoformat(),
+                    "account_type": account_type,
+                    "team_name": team_name,
+                    "team_members": team_members,
+                    "country": country,
+                    "status": status,
+                    "next_billing": next_billing,
+                    "payment_brand": payment_brand,
+                    "card_last4": card_last4
                 }
                 
                 if custom_price:
@@ -948,6 +968,9 @@ async def add_archive_with_validation(update, context, replied_msg, filename):
                 
                 await db.stock.insert_one(stock_data)
                 valid_count += 1
+                
+                # Add 1 second delay between checks
+                await asyncio.sleep(1)
                 
                 # Update progress every 5 files
                 if (i + 1) % 5 == 0:
