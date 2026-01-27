@@ -2897,7 +2897,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 continue
         
         # Also check subscription data for team info (Business plans often have team features)
-        if not team_found and result.get('plan', '').lower() in ['business', 'enterprise', 'team', 'teams']:
+        # Only if we haven't already detected Team Owner from billing data
+        if not team_found and result.get('account_type') != 'Team Owner' and result.get('plan', '').lower() in ['business', 'enterprise', 'team', 'teams']:
             # Business plans are typically team accounts
             result['account_type'] = 'Team (Business Plan)'
             logger.info(f"[Team Check] Detected team via plan type: {result.get('plan')}")
