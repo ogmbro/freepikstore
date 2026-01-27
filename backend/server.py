@@ -3767,14 +3767,16 @@ Select an account based on credits:
             price = price_bdt
             currency_symbol = "Tk"
         
-        # Get account type emoji
+        # Get full account type
         account_type = item.get('account_type', 'Individual')
         if account_type == 'Team Owner':
-            type_emoji = "👥"
-            type_text = "Team"
+            type_display = "👥 Team Owner"
+        elif account_type == 'Team Member':
+            type_display = "👥 Team Member"
+        elif account_type == 'Team (Business Plan)':
+            type_display = "👥 Team Owner"
         else:
-            type_emoji = "👤"
-            type_text = "Indv"
+            type_display = "👤 Individual"
         
         # Format credits
         def format_credits_short(c):
@@ -3788,7 +3790,7 @@ Select an account based on credits:
         
         # Format: Type | Credits | Price
         keyboard.append([InlineKeyboardButton(
-            f"{type_emoji} {type_text} | {credits_display} | {currency_symbol}{price:.0f}",
+            f"{type_display} | {credits_display} | {currency_symbol}{price:.0f}",
             callback_data=f"buy_credit_{item['id']}"
         )])
     
