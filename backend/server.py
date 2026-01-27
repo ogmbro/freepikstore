@@ -2872,8 +2872,24 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
     team_name = str(validation.get('team_name', 'N/A'))
     team_members = validation.get('team_members', 0)
     
-    # Format credits using helper function
-    credits_str = format_credits(credits, credits_total)
+    # Format credits - separate lines for total and available
+    def format_num(num):
+        if num >= 1000000:
+            if num % 1000000 == 0:
+                return f"{num // 1000000} Million"
+            else:
+                return f"{num / 1000000:.1f} Million".rstrip('0').rstrip('.')
+        elif num >= 1000:
+            if num % 1000 == 0:
+                return f"{num // 1000}k"
+            else:
+                return f"{num / 1000:.1f}k".rstrip('0').rstrip('.')
+        return str(num)
+    
+    if credits_total > 0:
+        credits_info = f"💎 Total Credit: {format_num(credits_total)}\n💎 Available Credit: {format_num(credits)}"
+    else:
+        credits_info = f"💎 Credits: {format_num(credits)}"
     
     # Build payment info
     payment_info = ""
@@ -2906,7 +2922,7 @@ def format_capture_message(validation: dict, stock_item: dict = None) -> str:
 {country_flag} Country: {country_code}
 ━━━━━━━━━━━━━━━━━━━━
 {team_info}━━━━━━━━━━━━━━━━━━━━
-💎 Credits: {credits_str}
+{credits_info}
 📅 Next Billing: {next_billing}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
 ✅ Verified Premium Account"""
