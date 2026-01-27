@@ -30,11 +30,15 @@ export const CartProvider = ({ children }) => {
     setCart([]);
   };
 
+  const isInCart = (productId) => {
+    return cart.some(item => item.id === productId);
+  };
+
   const cartTotal = cart.reduce((sum, item) => sum + (item.price || 0), 0);
   const cartCount = cart.length;
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartTotal, cartCount }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartTotal, cartCount, isInCart }}>
       {children}
     </CartContext.Provider>
   );
