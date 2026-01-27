@@ -10850,7 +10850,8 @@ async def store_login(credentials: StoreUserLogin):
 @api_router.get("/store/products")
 async def get_store_products(category: str = None, sort: str = "newest"):
     query = {"sold": False}
-    if category and category != "all":
+    # Only filter by category if specified and not "all" or "ai-tools" (default for Freepik)
+    if category and category != "all" and category != "ai-tools":
         query["category"] = category
     
     # Get available stock items
