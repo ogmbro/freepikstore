@@ -11058,10 +11058,12 @@ async def store_telegram_login(data: TelegramLoginRequest):
     if not telegram_id.isdigit():
         raise HTTPException(status_code=400, detail="Invalid Telegram ID format")
     
-    telegram_id_int = int(telegram_id)
+    # Look up user in bot's users collection (using telegram_id as string)
+    bot_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     
-    # Look up user in bot's users collection
-    bot_user = await db.users.find_one({"user_id": telegram_id_int}, {"_id": 0})
+    if not bot_user:
+        # Also try with integer
+        bot_user = await db.users.find_one({"telegram_id": int(telegram_id)}, {"_id": 0})
     
     if not bot_user:
         raise HTTPException(
@@ -11069,38 +11071,40 @@ async def store_telegram_login(data: TelegramLoginRequest):
             detail="User not found. Please start our Telegram bot first by sending /start command."
         )
     
+    telegram_id_str = str(telegram_id)
+    
     # Get user's purchase history from bot
     purchases = await db.purchases.find(
-        {"user_id": telegram_id_int},
+        {"$or": [{"user_id": telegram_id_str}, {"user_id": int(telegram_id)}, {"telegram_id": telegram_id_str}]},
         {"_id": 0}
     ).sort("purchased_at", -1).to_list(100)
     
     # Check if store_user exists for this telegram user
-    existing_store_user = await db.store_users.find_one({"telegram_id": telegram_id_int})
+    existing_store_user = await db.store_users.find_one({"telegram_id": telegram_id_str})
     
     if existing_store_user:
         # Update with latest bot data
         await db.store_users.update_one(
-            {"telegram_id": telegram_id_int},
+            {"telegram_id": telegram_id_str},
             {"$set": {
-                "name": bot_user.get("first_name", "") + " " + bot_user.get("last_name", ""),
+                "name": bot_user.get("first_name", "") or bot_user.get("username", f"User {telegram_id}"),
                 "telegram_username": bot_user.get("username"),
                 "balance": bot_user.get("balance", 0.0),
                 "last_login": datetime.now(timezone.utc).isoformat()
             }}
         )
-        store_user = await db.store_users.find_one({"telegram_id": telegram_id_int}, {"_id": 0, "password_hash": 0})
+        store_user = await db.store_users.find_one({"telegram_id": telegram_id_str}, {"_id": 0, "password_hash": 0})
     else:
         # Create new store user linked to telegram
         user_id = generate_id()
-        full_name = (bot_user.get("first_name", "") + " " + bot_user.get("last_name", "")).strip() or f"User {telegram_id}"
+        full_name = bot_user.get("first_name", "") or bot_user.get("username", f"User {telegram_id}")
         store_user = {
             "id": user_id,
-            "telegram_id": telegram_id_int,
+            "telegram_id": telegram_id_str,
             "telegram_username": bot_user.get("username"),
             "name": full_name,
             "balance": bot_user.get("balance", 0.0),
-            "purchases_count": len(purchases),
+            "purchases_count": bot_user.get("total_purchases", len(purchases)),
             "auth_provider": "telegram",
             "created_at": datetime.now(timezone.utc).isoformat()
         }
@@ -11110,15 +11114,16 @@ async def store_telegram_login(data: TelegramLoginRequest):
         "success": True,
         "user": {
             "id": store_user.get("id"),
-            "telegram_id": telegram_id_int,
+            "telegram_id": telegram_id_str,
             "telegram_username": bot_user.get("username"),
             "name": store_user.get("name"),
             "balance": bot_user.get("balance", 0.0),
-            "purchases_count": len(purchases),
+            "purchases_count": bot_user.get("total_purchases", len(purchases)),
             "auth_provider": "telegram",
             "is_premium": bot_user.get("is_premium", False),
             "is_reseller": bot_user.get("is_reseller", False),
-            "membership_type": bot_user.get("membership_type")
+            "membership_type": bot_user.get("membership_type"),
+            "currency": bot_user.get("currency", "BDT")
         }
     }
 
