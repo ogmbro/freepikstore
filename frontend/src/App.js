@@ -65,6 +65,7 @@ function App() {
               <Route path="/store/login" element={<StoreLayout><LoginPage /></StoreLayout>} />
               <Route path="/store/register" element={<StoreLayout><RegisterPage /></StoreLayout>} />
               <Route path="/store/account" element={<StoreLayout><AccountPage /></StoreLayout>} />
+              <Route path="/store/account-demo" element={<AccountPageDemo />} />
 
               {/* Admin Routes */}
               <Route
