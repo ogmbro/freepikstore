@@ -632,7 +632,16 @@ _Use /madd for bulk upload WITHOUT validation_
         email = validation.get('email', 'Unknown')
         plan = validation.get('plan', 'Premium')
         credits = validation.get('credits', 0)
+        credits_total = validation.get('credits_total', 0)
         is_valid = validation.get('valid', False)
+        account_type = validation.get('account_type', 'Individual')
+        team_name = validation.get('team_name', 'N/A')
+        team_members = validation.get('team_members', 0)
+        country = validation.get('country', 'N/A')
+        status = validation.get('status', 'N/A')
+        next_billing = validation.get('next_billing', 'N/A')
+        payment_brand = validation.get('payment_brand', 'N/A')
+        card_last4 = validation.get('card_last4', '')
         
         # Check if already exists in stock
         existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
@@ -657,7 +666,7 @@ _Use /madd for bulk upload WITHOUT validation_
             custom_price = 150
             price_note = f"\n💰 Auto Price: *৳{custom_price}* (18k-20k range)"
         
-        # Add to stock
+        # Add to stock with ALL validation details
         stock_id = generate_id()
         stock_data = {
             "id": stock_id,
@@ -666,13 +675,19 @@ _Use /madd for bulk upload WITHOUT validation_
             "email": email,
             "plan": plan,
             "credits": credits,
+            "credits_total": credits_total,
             "product_id": product_id,
             "sold": False,
             "added_by": "admin_command",
             "added_at": datetime.now(timezone.utc).isoformat(),
-            "account_type": validation.get('account_type', 'Individual'),
-            "team_name": validation.get('team_name', 'N/A'),
-            "team_members": validation.get('team_members', 0)
+            "account_type": account_type,
+            "team_name": team_name,
+            "team_members": team_members,
+            "country": country,
+            "status": status,
+            "next_billing": next_billing,
+            "payment_brand": payment_brand,
+            "card_last4": card_last4
         }
         
         if custom_price:
@@ -686,15 +701,40 @@ _Use /madd for bulk upload WITHOUT validation_
         status_icon = "✅" if is_valid else "⚠️"
         status_text = "Valid" if is_valid else "May be expired"
         
+        # Format credits display
+        def format_num(num):
+            if num >= 1000000:
+                if num % 1000000 == 0:
+                    return f"{num // 1000000} Million"
+                else:
+                    return f"{num / 1000000:.1f} Million".rstrip('0').rstrip('.')
+            elif num >= 1000:
+                if num % 1000 == 0:
+                    return f"{num // 1000}k"
+                else:
+                    return f"{num / 1000:.1f}k".rstrip('0').rstrip('.')
+            return str(num)
+        
+        if credits_total > 0:
+            credits_display = f"💎 Total Credit: *{format_num(credits_total)}*\n💎 Available Credit: *{format_num(credits)}*"
+        else:
+            credits_display = f"💎 Credits: *{format_num(credits)}*"
+        
         # Build team info
-        account_type = validation.get('account_type', 'Individual')
         team_info = ""
         if account_type == 'Team Owner':
-            team_info = f"👥 Account: *Team Owner*\n🏢 Team: *{validation.get('team_name', 'N/A')}*\n"
+            team_info = f"👥 Account: *Team Owner*\n🏢 Team: *{team_name}*\n👤 Members: *{team_members}*\n"
         elif account_type == 'Team Member':
-            team_info = f"👥 Account: *Team Member*\n"
+            team_info = f"👥 Account: *Team Member*\n🏢 Team: *{team_name}*\n"
         else:
             team_info = f"👤 Account: *Individual*\n"
+        
+        # Country flag
+        country_flags = {
+            "US": "🇺🇸", "UK": "🇬🇧", "GB": "🇬🇧", "CA": "🇨🇦", "AU": "🇦🇺", "DE": "🇩🇪", "FR": "🇫🇷",
+            "ES": "🇪🇸", "IT": "🇮🇹", "BR": "🇧🇷", "MX": "🇲🇽", "IN": "🇮🇳", "JP": "🇯🇵", "AD": "🇦🇩"
+        }
+        country_flag = country_flags.get(country.upper() if country else '', '🌍')
         
         await processing_msg.edit_text(
             f"""
@@ -703,9 +743,11 @@ _Use /madd for bulk upload WITHOUT validation_
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: `{email}`
 🎯 Plan: *{plan}*
-💎 Credits: *{format_credits(credits)}*
-{team_info}{status_icon} Status: *{status_text}*{price_note}
+{country_flag} Country: *{country}*
+{credits_display}
 ━━━━━━━━━━━━━━━━━━━━
+{team_info}━━━━━━━━━━━━━━━━━━━━
+{status_icon} Status: *{status_text}*{price_note}
 📦 Total Stock: *{total_stock}*
 ━━━━━━━━━━━━━━━━━━━━
 """,
