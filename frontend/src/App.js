@@ -12,6 +12,7 @@ import Settings from "./pages/Settings";
 import CloudUpload from "./pages/CloudUpload";
 import BaseManagement from "./pages/BaseManagement";
 import StoreProducts from "./pages/StoreProducts";
+import SliderManagement from "./pages/SliderManagement";
 import Layout from "./components/Layout";
 import "@/App.css";
 
