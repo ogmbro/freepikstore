@@ -124,7 +124,7 @@ const HomePage = () => {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-2">
               <Link
                 to="/store/shop"
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
@@ -136,14 +136,16 @@ const HomePage = () => {
                 Shop
               </Link>
               
-              {/* Categories Dropdown */}
+              {/* Categories Dropdown - More Prominent Button */}
               <div className="relative">
                 <button
                   onClick={() => setShowCategories(!showCategories)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1 ${
-                    isDark 
-                      ? 'text-slate-400 hover:text-white hover:bg-white/5' 
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
+                    showCategories
+                      ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/25'
+                      : isDark 
+                        ? 'bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20' 
+                        : 'bg-violet-100 text-violet-700 hover:bg-violet-200 border border-violet-200'
                   }`}
                   data-testid="categories-button"
                 >
