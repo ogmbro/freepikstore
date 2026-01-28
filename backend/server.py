@@ -11483,6 +11483,119 @@ async def stop_bot():
         return {"success": True, "message": "Bot stopped"}
     return {"success": True, "message": "Bot was not running"}
 
+# ============== SLIDER MANAGEMENT APIs ==============
+
+class SliderCreate(BaseModel):
+    title: str
+    subtitle: Optional[str] = None
+    description: Optional[str] = None
+    button_text: Optional[str] = "Shop Now"
+    button_link: Optional[str] = "/store/shop"
+    image_url: Optional[str] = None
+    gradient_from: Optional[str] = "#7c3aed"
+    gradient_to: Optional[str] = "#4f46e5"
+    is_active: bool = True
+    order: int = 0
+
+@api_router.get("/admin/sliders")
+async def get_admin_sliders():
+    """Get all sliders for admin management"""
+    sliders = await db.sliders.find({}, {"_id": 0}).sort("order", 1).to_list(100)
+    return {"sliders": sliders}
+
+@api_router.post("/admin/sliders")
+async def create_slider(slider: SliderCreate):
+    """Create a new slider"""
+    slider_data = {
+        "id": secrets.token_hex(8),
+        "title": slider.title,
+        "subtitle": slider.subtitle,
+        "description": slider.description,
+        "button_text": slider.button_text,
+        "button_link": slider.button_link,
+        "image_url": slider.image_url,
+        "gradient_from": slider.gradient_from,
+        "gradient_to": slider.gradient_to,
+        "is_active": slider.is_active,
+        "order": slider.order,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.sliders.insert_one(slider_data)
+    return {"success": True, "slider": {k: v for k, v in slider_data.items() if k != "_id"}}
+
+@api_router.put("/admin/sliders/{slider_id}")
+async def update_slider(slider_id: str, slider: SliderCreate):
+    """Update an existing slider"""
+    update_data = {
+        "title": slider.title,
+        "subtitle": slider.subtitle,
+        "description": slider.description,
+        "button_text": slider.button_text,
+        "button_link": slider.button_link,
+        "image_url": slider.image_url,
+        "gradient_from": slider.gradient_from,
+        "gradient_to": slider.gradient_to,
+        "is_active": slider.is_active,
+        "order": slider.order,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    result = await db.sliders.update_one({"id": slider_id}, {"$set": update_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Slider not found")
+    return {"success": True, "message": "Slider updated"}
+
+@api_router.delete("/admin/sliders/{slider_id}")
+async def delete_slider(slider_id: str):
+    """Delete a slider"""
+    result = await db.sliders.delete_one({"id": slider_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Slider not found")
+    return {"success": True, "message": "Slider deleted"}
+
+@api_router.post("/admin/sliders/upload-image")
+async def upload_slider_image(file: UploadFile = File(...)):
+    """Upload an image for a slider"""
+    try:
+        upload_dir = Path("uploads/sliders")
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in ['.jpg', '.jpeg', '.png', '.webp', '.gif']:
+            raise HTTPException(status_code=400, detail="Invalid file type")
+        
+        filename = f"{secrets.token_hex(8)}{file_ext}"
+        file_path = upload_dir / filename
+        
+        with open(file_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+        
+        return {"success": True, "image_url": f"/api/uploads/sliders/{filename}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/store/sliders")
+async def get_public_sliders():
+    """Get active sliders for public display"""
+    sliders = await db.sliders.find({"is_active": True}, {"_id": 0}).sort("order", 1).to_list(20)
+    
+    # Return default slider if none exist
+    if not sliders:
+        sliders = [{
+            "id": "default",
+            "title": "Premium Accounts",
+            "subtitle": "Best Prices",
+            "description": "AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 support.",
+            "button_text": "Shop Now",
+            "button_link": "/store/shop",
+            "gradient_from": "#7c3aed",
+            "gradient_to": "#4f46e5",
+            "is_active": True,
+            "order": 0
+        }]
+    
+    return {"sliders": sliders}
+
 # Include router
 app.include_router(api_router)
 
