@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -8,8 +8,8 @@ import ProductCard from '../../components/store/ProductCard';
 import { 
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
   Sparkles, Tv, Gamepad2, Shield, BookOpen, Code,
-  ChevronRight, ArrowRight, Zap, CheckCircle2, Headphones,
-  Package, TrendingUp
+  ChevronRight, ChevronLeft, ArrowRight, Zap, CheckCircle2, Headphones,
+  Package, TrendingUp, Grid3X3, ChevronDown
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -33,10 +33,48 @@ const HomePage = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
+  
+  // Slider state
+  const [sliders, setSliders] = useState([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   useEffect(() => {
     fetchFeaturedProducts();
+    fetchSliders();
   }, []);
+
+  // Auto-slide effect
+  useEffect(() => {
+    if (!isAutoPlaying || sliders.length <= 1) return;
+    
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % sliders.length);
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [isAutoPlaying, sliders.length]);
+
+  const fetchSliders = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/store/sliders`);
+      setSliders(response.data.sliders || []);
+    } catch (error) {
+      console.error('Error fetching sliders:', error);
+      // Set default slider on error
+      setSliders([{
+        id: 'default',
+        title: 'Premium Accounts',
+        subtitle: 'Best Prices',
+        description: 'AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 support.',
+        button_text: 'Shop Now',
+        button_link: '/store/shop',
+        gradient_from: '#7c3aed',
+        gradient_to: '#4f46e5'
+      }]);
+    }
+  };
 
   const fetchFeaturedProducts = async () => {
     try {
@@ -56,7 +94,16 @@ const HomePage = () => {
     }
   };
 
+  const nextSlide = useCallback(() => {
+    setCurrentSlide((prev) => (prev + 1) % sliders.length);
+  }, [sliders.length]);
+
+  const prevSlide = useCallback(() => {
+    setCurrentSlide((prev) => (prev - 1 + sliders.length) % sliders.length);
+  }, [sliders.length]);
+
   const isDark = theme === 'dark';
+  const currentSlider = sliders[currentSlide] || {};
 
   return (
     <div className={`min-h-screen ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
@@ -78,23 +125,78 @@ const HomePage = () => {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
-              {[
-                { name: 'Shop', path: '/store/shop' },
-                { name: 'Categories', path: '/store/shop' },
-                { name: 'Deals', path: '/store/shop' },
-              ].map((item) => (
-                <Link
-                  key={item.name}
-                  to={item.path}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              <Link
+                to="/store/shop"
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  isDark 
+                    ? 'text-slate-400 hover:text-white hover:bg-white/5' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                Shop
+              </Link>
+              
+              {/* Categories Dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowCategories(!showCategories)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1 ${
                     isDark 
                       ? 'text-slate-400 hover:text-white hover:bg-white/5' 
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
+                  data-testid="categories-button"
                 >
-                  {item.name}
-                </Link>
-              ))}
+                  <Grid3X3 className="h-4 w-4" />
+                  Categories
+                  <ChevronDown className={`h-4 w-4 transition-transform ${showCategories ? 'rotate-180' : ''}`} />
+                </button>
+                
+                <AnimatePresence>
+                  {showCategories && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      className={`absolute top-full left-0 mt-2 w-64 rounded-2xl shadow-2xl overflow-hidden z-50 ${
+                        isDark ? 'bg-[#12121a] border border-white/10' : 'bg-white border border-slate-200'
+                      }`}
+                    >
+                      <div className="p-2">
+                        {categories.map((cat) => (
+                          <Link
+                            key={cat.id}
+                            to={`/store/shop?category=${cat.id}`}
+                            onClick={() => setShowCategories(false)}
+                            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                              isDark ? 'hover:bg-white/5' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center`}>
+                              <cat.icon className="h-5 w-5 text-white" />
+                            </div>
+                            <span className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              {cat.name}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              
+              <Link
+                to="/store/shop"
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  isDark 
+                    ? 'text-slate-400 hover:text-white hover:bg-white/5' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                Deals
+              </Link>
             </nav>
 
             {/* Actions */}
@@ -148,106 +250,208 @@ const HomePage = () => {
         </div>
 
         {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
-          >
-            <div className="px-4 py-3 space-y-1">
-              {['Shop', 'Categories', 'Deals'].map((item) => (
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
+            >
+              <div className="px-4 py-3 space-y-1">
                 <Link
-                  key={item}
                   to="/store/shop"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`block px-4 py-3 rounded-xl text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  {item}
+                  Shop
                 </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
+                <button
+                  onClick={() => setShowCategories(!showCategories)}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium ${
+                    isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Grid3X3 className="h-4 w-4" /> Categories
+                  </span>
+                  <ChevronDown className={`h-4 w-4 transition-transform ${showCategories ? 'rotate-180' : ''}`} />
+                </button>
+                
+                {showCategories && (
+                  <div className="pl-4 space-y-1">
+                    {categories.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={`/store/shop?category=${cat.id}`}
+                        onClick={() => { setShowCategories(false); setMobileMenuOpen(false); }}
+                        className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm ${
+                          isDark ? 'text-slate-400 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${cat.gradient} flex items-center justify-center`}>
+                          <cat.icon className="h-4 w-4 text-white" />
+                        </div>
+                        {cat.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                
+                <Link
+                  to="/store/shop"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                    isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Deals
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
+      {/* Click outside to close categories dropdown */}
+      {showCategories && (
+        <div 
+          className="fixed inset-0 z-40" 
+          onClick={() => setShowCategories(false)}
+        />
+      )}
+
       <main>
-        {/* Hero Section */}
-        <section className={`relative overflow-hidden ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-20">
-            <div className="text-center max-w-3xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-              >
-                <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 ${
-                  isDark ? 'bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20' : 'bg-violet-100 text-violet-700'
-                }`}>
-                  <Sparkles className="h-4 w-4" />
-                  Premium Digital Marketplace
-                </span>
-                
-                <h1 className={`text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6 ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}>
-                  Premium Accounts
-                  <br />
-                  <span className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">
-                    Best Prices
-                  </span>
-                </h1>
-                
-                <p className={`text-base sm:text-lg mb-8 max-w-xl mx-auto ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
-                }`}>
-                  AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 customer support.
-                </p>
-              </motion.div>
-
-              {/* Search Bar */}
-              <motion.form
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                onSubmit={handleSearch}
-                className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto mb-10"
-              >
-                <div className="relative flex-1">
-                  <Search className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 ${
-                    isDark ? 'text-slate-500' : 'text-slate-400'
-                  }`} />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search for products..."
-                    className={`w-full pl-12 pr-4 py-3.5 rounded-xl text-sm transition-all duration-200 ${
-                      isDark 
-                        ? 'bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:border-violet-500/50 focus:bg-white/10' 
-                        : 'bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
-                    } outline-none`}
-                    data-testid="search-input"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-6 py-3.5 bg-gradient-to-r from-violet-500 to-indigo-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-violet-500/25"
-                  data-testid="search-button"
+        {/* Hero Slider Section */}
+        <section 
+          className="relative overflow-hidden"
+          onMouseEnter={() => setIsAutoPlaying(false)}
+          onMouseLeave={() => setIsAutoPlaying(true)}
+        >
+          <div className="relative h-[500px] sm:h-[550px] md:h-[600px]">
+            <AnimatePresence mode="wait">
+              {sliders.length > 0 && (
+                <motion.div
+                  key={currentSlide}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="absolute inset-0"
+                  style={{
+                    background: currentSlider.image_url 
+                      ? `linear-gradient(to right, rgba(0,0,0,0.8), rgba(0,0,0,0.4)), url(${currentSlider.image_url.startsWith('/api') ? API_URL + currentSlider.image_url : currentSlider.image_url})`
+                      : `linear-gradient(135deg, ${currentSlider.gradient_from || '#7c3aed'}, ${currentSlider.gradient_to || '#4f46e5'})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center'
+                  }}
                 >
-                  Search
-                </button>
-              </motion.form>
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center">
+                    <div className="max-w-2xl">
+                      <motion.div
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.2 }}
+                      >
+                        {currentSlider.subtitle && (
+                          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 bg-white/10 text-white/90 backdrop-blur-sm border border-white/20">
+                            <Sparkles className="h-4 w-4" />
+                            {currentSlider.subtitle}
+                          </span>
+                        )}
+                        
+                        <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
+                          {currentSlider.title}
+                        </h1>
+                        
+                        {currentSlider.description && (
+                          <p className="text-lg sm:text-xl text-white/80 mb-8 max-w-xl">
+                            {currentSlider.description}
+                          </p>
+                        )}
 
-              {/* Trust Badges */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="flex flex-wrap justify-center gap-6 sm:gap-10"
-              >
+                        {/* Search Bar in Slider */}
+                        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3 max-w-lg mb-8">
+                          <div className="relative flex-1">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/50" />
+                            <input
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Search for products..."
+                              className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 focus:border-white/40 transition-all"
+                              data-testid="search-input"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="px-6 py-3.5 bg-white text-violet-700 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg"
+                            data-testid="search-button"
+                          >
+                            Search
+                          </button>
+                        </form>
+
+                        {currentSlider.button_text && (
+                          <Link
+                            to={currentSlider.button_link || '/store/shop'}
+                            className="inline-flex items-center gap-2 px-8 py-4 bg-white text-slate-900 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg shadow-black/20"
+                            data-testid="slider-cta"
+                          >
+                            {currentSlider.button_text}
+                            <ArrowRight className="h-5 w-5" />
+                          </Link>
+                        )}
+                      </motion.div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Slider Controls */}
+            {sliders.length > 1 && (
+              <>
+                <button
+                  onClick={prevSlide}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 transition-all z-10"
+                  data-testid="slider-prev"
+                >
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+                <button
+                  onClick={nextSlide}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 transition-all z-10"
+                  data-testid="slider-next"
+                >
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+
+                {/* Dots Indicator */}
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                  {sliders.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentSlide(index)}
+                      className={`w-2.5 h-2.5 rounded-full transition-all ${
+                        index === currentSlide 
+                          ? 'bg-white w-8' 
+                          : 'bg-white/40 hover:bg-white/60'
+                      }`}
+                      data-testid={`slider-dot-${index}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Trust Badges - Below Slider */}
+          <div className={`py-6 ${isDark ? 'bg-[#0a0a0f]' : 'bg-white'} border-b ${isDark ? 'border-white/5' : 'border-slate-200'}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <div className="flex flex-wrap justify-center gap-8 sm:gap-16">
                 {[
                   { icon: Zap, text: 'Instant Delivery' },
                   { icon: CheckCircle2, text: '100% Secure' },
@@ -260,60 +464,7 @@ const HomePage = () => {
                     </span>
                   </div>
                 ))}
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* Categories Section */}
-        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="flex items-center justify-between mb-6"
-            >
-              <h2 className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Browse Categories
-              </h2>
-              <Link
-                to="/store/shop"
-                className={`text-sm font-medium flex items-center gap-1 transition-colors ${
-                  isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-600 hover:text-violet-700'
-                }`}
-              >
-                View All <ChevronRight className="h-4 w-4" />
-              </Link>
-            </motion.div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-              {categories.map((cat, i) => (
-                <motion.div
-                  key={cat.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.05 }}
-                >
-                  <Link
-                    to={`/store/shop?category=${cat.id}`}
-                    className={`group block p-4 sm:p-5 rounded-2xl text-center transition-all duration-300 ${
-                      isDark 
-                        ? 'bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-white/10' 
-                        : 'bg-white hover:bg-slate-50 border border-slate-200/50 hover:border-slate-300 hover:shadow-lg'
-                    }`}
-                    data-testid={`category-${cat.id}`}
-                  >
-                    <div className={`w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-3 rounded-xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
-                      <cat.icon className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
-                    </div>
-                    <p className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      {cat.name}
-                    </p>
-                  </Link>
-                </motion.div>
-              ))}
+              </div>
             </div>
           </div>
         </section>
