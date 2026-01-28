@@ -13,7 +13,8 @@ import {
   X,
   Cloud,
   Hash,
-  Store
+  Store,
+  Images
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 const navItems = [
   { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/admin/sliders", label: "Hero Sliders", icon: Images },
   { path: "/admin/store-products", label: "Store Products", icon: Store },
   { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
