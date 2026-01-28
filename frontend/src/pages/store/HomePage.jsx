@@ -353,59 +353,54 @@ const HomePage = () => {
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center">
                     <div className="max-w-2xl">
                       <motion.div
-                        initial={{ opacity: 0, y: 30 }}
+                        initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
+                        transition={{ duration: 0.5, delay: 0.1 }}
                       >
                         {currentSlider.subtitle && (
-                          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 bg-white/10 text-white/90 backdrop-blur-sm border border-white/20">
-                            <Sparkles className="h-4 w-4" />
+                          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium mb-4 bg-white/10 text-white/90 backdrop-blur-sm border border-white/20">
+                            <Sparkles className="h-3 w-3" />
                             {currentSlider.subtitle}
                           </span>
                         )}
                         
-                        <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 leading-tight">
                           {currentSlider.title}
                         </h1>
                         
                         {currentSlider.description && (
-                          <p className="text-lg sm:text-xl text-white/80 mb-8 max-w-xl">
+                          <p className="text-base sm:text-lg text-white/80 mb-6 max-w-lg">
                             {currentSlider.description}
                           </p>
                         )}
 
-                        {/* Search Bar in Slider */}
-                        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3 max-w-lg mb-8">
-                          <div className="relative flex-1">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/50" />
-                            <input
-                              type="text"
-                              value={searchQuery}
-                              onChange={(e) => setSearchQuery(e.target.value)}
-                              placeholder="Search for products..."
-                              className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 focus:border-white/40 transition-all"
-                              data-testid="search-input"
-                            />
-                          </div>
-                          <button
-                            type="submit"
-                            className="px-6 py-3.5 bg-white text-violet-700 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg"
-                            data-testid="search-button"
-                          >
-                            Search
-                          </button>
-                        </form>
-
-                        {currentSlider.button_text && (
-                          <Link
-                            to={currentSlider.button_link || '/store/shop'}
-                            className="inline-flex items-center gap-2 px-8 py-4 bg-white text-slate-900 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg shadow-black/20"
-                            data-testid="slider-cta"
-                          >
-                            {currentSlider.button_text}
-                            <ArrowRight className="h-5 w-5" />
-                          </Link>
-                        )}
+                        <div className="flex flex-wrap items-center gap-3">
+                          {currentSlider.button_text && (
+                            <Link
+                              to={currentSlider.button_link || '/store/shop'}
+                              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-900 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg shadow-black/20"
+                              data-testid="slider-cta"
+                            >
+                              {currentSlider.button_text}
+                              <ArrowRight className="h-4 w-4" />
+                            </Link>
+                          )}
+                          
+                          {/* Search Bar - Compact */}
+                          <form onSubmit={handleSearch} className="flex-1 min-w-[200px] max-w-sm hidden sm:flex">
+                            <div className="relative flex-1">
+                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
+                              <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search products..."
+                                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 text-sm"
+                                data-testid="search-input"
+                              />
+                            </div>
+                          </form>
+                        </div>
                       </motion.div>
                     </div>
                   </div>
