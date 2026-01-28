@@ -326,13 +326,13 @@ const HomePage = () => {
       )}
 
       <main>
-        {/* Hero Slider Section */}
+        {/* Hero Slider Section - Compact */}
         <section 
           className="relative overflow-hidden"
           onMouseEnter={() => setIsAutoPlaying(false)}
           onMouseLeave={() => setIsAutoPlaying(true)}
         >
-          <div className="relative h-[500px] sm:h-[550px] md:h-[600px]">
+          <div className="relative h-[320px] sm:h-[350px] md:h-[380px]">
             <AnimatePresence mode="wait">
               {sliders.length > 0 && (
                 <motion.div
