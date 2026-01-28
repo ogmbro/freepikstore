@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -8,26 +8,27 @@ import ProductCard from '../../components/store/ProductCard';
 import { 
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
   Sparkles, Tv, Gamepad2, Shield, BookOpen, Code,
-  ChevronRight, ArrowRight, Star, Zap, Clock, Headphones,
-  TrendingUp, Package, Gift
+  ChevronRight, ArrowRight, Zap, CheckCircle2, Headphones,
+  Package, TrendingUp
 } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const categories = [
-  { id: 'ai-tools', name: 'AI Tools', icon: Sparkles, color: 'bg-violet-500', bgLight: 'bg-violet-50', textColor: 'text-violet-600' },
-  { id: 'streaming', name: 'Streaming', icon: Tv, color: 'bg-rose-500', bgLight: 'bg-rose-50', textColor: 'text-rose-600' },
-  { id: 'gaming', name: 'Gaming', icon: Gamepad2, color: 'bg-emerald-500', bgLight: 'bg-emerald-50', textColor: 'text-emerald-600' },
-  { id: 'vpn', name: 'VPN', icon: Shield, color: 'bg-blue-500', bgLight: 'bg-blue-50', textColor: 'text-blue-600' },
-  { id: 'education', name: 'Education', icon: BookOpen, color: 'bg-amber-500', bgLight: 'bg-amber-50', textColor: 'text-amber-600' },
-  { id: 'software', name: 'Software', icon: Code, color: 'bg-indigo-500', bgLight: 'bg-indigo-50', textColor: 'text-indigo-600' },
+  { id: 'ai-tools', name: 'AI Tools', icon: Sparkles, gradient: 'from-violet-500 to-purple-600' },
+  { id: 'streaming', name: 'Streaming', icon: Tv, gradient: 'from-rose-500 to-pink-600' },
+  { id: 'gaming', name: 'Gaming', icon: Gamepad2, gradient: 'from-emerald-500 to-teal-600' },
+  { id: 'vpn', name: 'VPN', icon: Shield, gradient: 'from-blue-500 to-cyan-600' },
+  { id: 'education', name: 'Education', icon: BookOpen, gradient: 'from-amber-500 to-orange-600' },
+  { id: 'software', name: 'Software', icon: Code, gradient: 'from-indigo-500 to-blue-600' },
 ];
 
 const HomePage = () => {
   const { theme, toggleTheme } = useTheme();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn } = useAuth();
   const { cartCount } = useCart();
+  const navigate = useNavigate();
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,61 +52,73 @@ const HomePage = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      window.location.href = `/store/shop?search=${encodeURIComponent(searchQuery)}`;
+      navigate(`/store/shop?search=${encodeURIComponent(searchQuery)}`);
     }
   };
 
+  const isDark = theme === 'dark';
+
   return (
-    <div className={`min-h-screen ${theme === 'light' ? 'bg-gray-50' : 'bg-gray-950'}`}>
-      {/* Header */}
-      <header className={`sticky top-0 z-50 ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} border-b ${theme === 'light' ? 'border-gray-100' : 'border-gray-800'}`}>
-        <div className="max-w-6xl mx-auto px-4">
+    <div className={`min-h-screen ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+      {/* Navbar */}
+      <header className={`sticky top-0 z-50 backdrop-blur-xl ${
+        isDark ? 'bg-[#0a0a0f]/80 border-white/5' : 'bg-white/80 border-slate-200/50'
+      } border-b`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
-            <Link to="/store" className="flex items-center gap-2">
-              <img src="/images/logo.jpg" alt="AI Bazaar" className="h-10 w-10 rounded-xl object-cover" />
-              <span className={`text-xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+            <Link to="/store" className="flex items-center gap-3" data-testid="logo-link">
+              <div className="relative">
+                <img src="/images/logo.jpg" alt="AI Bazaar" className="h-9 w-9 rounded-xl object-cover ring-2 ring-violet-500/20" />
+              </div>
+              <span className={`text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 AI Bazaar
               </span>
             </Link>
 
-            {/* Desktop Nav */}
+            {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-1">
-              {['Shop', 'Categories', 'Deals'].map((item) => (
+              {[
+                { name: 'Shop', path: '/store/shop' },
+                { name: 'Categories', path: '/store/shop' },
+                { name: 'Deals', path: '/store/shop' },
+              ].map((item) => (
                 <Link
-                  key={item}
-                  to={item === 'Shop' ? '/store/shop' : item === 'Categories' ? '/store/shop' : '/store/shop'}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    theme === 'light' 
-                      ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' 
-                      : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                  key={item.name}
+                  to={item.path}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    isDark 
+                      ? 'text-slate-400 hover:text-white hover:bg-white/5' 
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  {item}
+                  {item.name}
                 </Link>
               ))}
             </nav>
 
             {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <button
                 onClick={toggleTheme}
-                className={`p-2.5 rounded-xl transition-colors ${
-                  theme === 'light' ? 'hover:bg-gray-100 text-gray-600' : 'hover:bg-gray-800 text-gray-400'
+                className={`p-2.5 rounded-xl transition-all duration-200 ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
+                data-testid="theme-toggle"
               >
-                {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </button>
 
               <Link
                 to="/store/cart"
-                className={`relative p-2.5 rounded-xl transition-colors ${
-                  theme === 'light' ? 'hover:bg-gray-100 text-gray-600' : 'hover:bg-gray-800 text-gray-400'
+                className={`relative p-2.5 rounded-xl transition-all duration-200 ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
+                data-testid="cart-link"
               >
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-violet-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {cartCount}
                   </span>
                 )}
@@ -113,18 +126,20 @@ const HomePage = () => {
 
               <Link
                 to={isLoggedIn ? '/store/account' : '/store/login'}
-                className={`p-2.5 rounded-xl transition-colors ${
-                  theme === 'light' ? 'hover:bg-gray-100 text-gray-600' : 'hover:bg-gray-800 text-gray-400'
+                className={`p-2.5 rounded-xl transition-all duration-200 ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
+                data-testid="account-link"
               >
                 <User className="h-5 w-5" />
               </Link>
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`md:hidden p-2.5 rounded-xl transition-colors ${
-                  theme === 'light' ? 'hover:bg-gray-100 text-gray-600' : 'hover:bg-gray-800 text-gray-400'
+                className={`md:hidden p-2.5 rounded-xl transition-all duration-200 ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
+                data-testid="mobile-menu-toggle"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -135,17 +150,19 @@ const HomePage = () => {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`md:hidden border-t ${theme === 'light' ? 'border-gray-100 bg-white' : 'border-gray-800 bg-gray-900'}`}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
           >
             <div className="px-4 py-3 space-y-1">
               {['Shop', 'Categories', 'Deals'].map((item) => (
                 <Link
                   key={item}
                   to="/store/shop"
+                  onClick={() => setMobileMenuOpen(false)}
                   className={`block px-4 py-3 rounded-xl text-sm font-medium ${
-                    theme === 'light' ? 'text-gray-700 hover:bg-gray-100' : 'text-gray-300 hover:bg-gray-800'
+                    isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {item}
@@ -156,261 +173,344 @@ const HomePage = () => {
         )}
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main>
         {/* Hero Section */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`rounded-3xl overflow-hidden mb-8 ${
-            theme === 'light' 
-              ? 'bg-gradient-to-br from-violet-600 to-indigo-700' 
-              : 'bg-gradient-to-br from-violet-900 to-indigo-950'
-          }`}
-        >
-          <div className="px-6 py-10 md:px-10 md:py-14">
-            <div className="max-w-xl">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white/90 text-sm font-medium mb-4">
-                <Zap className="h-4 w-4" />
-                Premium Digital Store
-              </span>
-              <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                Get Premium Accounts at Best Prices
-              </h1>
-              <p className="text-white/80 mb-6">
-                AI Tools, Streaming, Gaming, VPN & more. Instant delivery, 24/7 support.
-              </p>
-              
+        <section className={`relative overflow-hidden ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-20">
+            <div className="text-center max-w-3xl mx-auto">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 ${
+                  isDark ? 'bg-violet-500/10 text-violet-400 ring-1 ring-violet-500/20' : 'bg-violet-100 text-violet-700'
+                }`}>
+                  <Sparkles className="h-4 w-4" />
+                  Premium Digital Marketplace
+                </span>
+                
+                <h1 className={`text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6 ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}>
+                  Premium Accounts
+                  <br />
+                  <span className="bg-gradient-to-r from-violet-500 to-indigo-500 bg-clip-text text-transparent">
+                    Best Prices
+                  </span>
+                </h1>
+                
+                <p className={`text-base sm:text-lg mb-8 max-w-xl mx-auto ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}>
+                  AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 customer support.
+                </p>
+              </motion.div>
+
               {/* Search Bar */}
-              <form onSubmit={handleSearch} className="flex gap-2">
+              <motion.form
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                onSubmit={handleSearch}
+                className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto mb-10"
+              >
                 <div className="relative flex-1">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Search className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 ${
+                    isDark ? 'text-slate-500' : 'text-slate-400'
+                  }`} />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products..."
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 transition-colors"
+                    placeholder="Search for products..."
+                    className={`w-full pl-12 pr-4 py-3.5 rounded-xl text-sm transition-all duration-200 ${
+                      isDark 
+                        ? 'bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:border-violet-500/50 focus:bg-white/10' 
+                        : 'bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
+                    } outline-none`}
+                    data-testid="search-input"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-3.5 bg-white text-violet-700 font-semibold rounded-xl hover:bg-white/90 transition-colors"
+                  className="px-6 py-3.5 bg-gradient-to-r from-violet-500 to-indigo-500 text-white font-medium rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-violet-500/25"
+                  data-testid="search-button"
                 >
                   Search
                 </button>
-              </form>
+              </motion.form>
+
+              {/* Trust Badges */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="flex flex-wrap justify-center gap-6 sm:gap-10"
+              >
+                {[
+                  { icon: Zap, text: 'Instant Delivery' },
+                  { icon: CheckCircle2, text: '100% Secure' },
+                  { icon: Headphones, text: '24/7 Support' },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <item.icon className={`h-5 w-5 ${isDark ? 'text-emerald-400' : 'text-emerald-500'}`} />
+                    <span className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {item.text}
+                    </span>
+                  </div>
+                ))}
+              </motion.div>
             </div>
           </div>
-        </motion.section>
+        </section>
 
-        {/* Quick Stats */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="grid grid-cols-3 gap-4 mb-8"
-        >
-          {[
-            { icon: Zap, label: 'Instant Delivery', value: '< 1 min' },
-            { icon: Headphones, label: '24/7 Support', value: 'Always' },
-            { icon: Star, label: 'Trusted', value: '1000+ Sales' },
-          ].map((stat, i) => (
-            <div
-              key={i}
-              className={`p-4 rounded-2xl text-center ${
-                theme === 'light' ? 'bg-white' : 'bg-gray-900'
-              }`}
+        {/* Categories Section */}
+        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="flex items-center justify-between mb-6"
             >
-              <stat.icon className={`h-6 w-6 mx-auto mb-2 ${
-                theme === 'light' ? 'text-violet-600' : 'text-violet-400'
-              }`} />
-              <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                {stat.label}
-              </p>
-              <p className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-                {stat.value}
-              </p>
-            </div>
-          ))}
-        </motion.section>
-
-        {/* Categories */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-8"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-              Categories
-            </h2>
-            <Link
-              to="/store/shop"
-              className={`text-sm font-medium flex items-center gap-1 ${
-                theme === 'light' ? 'text-violet-600' : 'text-violet-400'
-              }`}
-            >
-              See All <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-            {categories.map((cat) => (
+              <h2 className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                Browse Categories
+              </h2>
               <Link
-                key={cat.id}
-                to={`/store/category/${cat.id}`}
-                className={`p-4 rounded-2xl text-center transition-all hover:scale-105 ${
-                  theme === 'light' ? 'bg-white hover:shadow-lg' : 'bg-gray-900 hover:bg-gray-800'
+                to="/store/shop"
+                className={`text-sm font-medium flex items-center gap-1 transition-colors ${
+                  isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-600 hover:text-violet-700'
                 }`}
               >
-                <div className={`w-12 h-12 mx-auto mb-3 rounded-xl ${cat.color} flex items-center justify-center`}>
-                  <cat.icon className="h-6 w-6 text-white" />
-                </div>
-                <p className={`text-sm font-medium ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
-                  {cat.name}
-                </p>
+                View All <ChevronRight className="h-4 w-4" />
               </Link>
-            ))}
+            </motion.div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+              {categories.map((cat, i) => (
+                <motion.div
+                  key={cat.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.05 }}
+                >
+                  <Link
+                    to={`/store/shop?category=${cat.id}`}
+                    className={`group block p-4 sm:p-5 rounded-2xl text-center transition-all duration-300 ${
+                      isDark 
+                        ? 'bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-white/10' 
+                        : 'bg-white hover:bg-slate-50 border border-slate-200/50 hover:border-slate-300 hover:shadow-lg'
+                    }`}
+                    data-testid={`category-${cat.id}`}
+                  >
+                    <div className={`w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-3 rounded-xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
+                      <cat.icon className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+                    </div>
+                    <p className={`text-sm font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {cat.name}
+                    </p>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </motion.section>
+        </section>
 
         {/* Featured Products */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mb-8"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-              Featured Products
-            </h2>
-            <Link
-              to="/store/shop"
-              className={`text-sm font-medium flex items-center gap-1 ${
-                theme === 'light' ? 'text-violet-600' : 'text-violet-400'
-              }`}
+        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="flex items-center justify-between mb-6"
             >
-              View All <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-48 rounded-2xl animate-pulse ${
-                    theme === 'light' ? 'bg-gray-200' : 'bg-gray-800'
-                  }`}
-                />
-              ))}
-            </div>
-          ) : featuredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {featuredProducts.slice(0, 8).map((product) => (
-                <ProductCard key={product.id} product={product} compact />
-              ))}
-            </div>
-          ) : (
-            <div className={`text-center py-12 rounded-2xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'}`}>
-              <Package className={`h-12 w-12 mx-auto mb-3 ${theme === 'light' ? 'text-gray-300' : 'text-gray-600'}`} />
-              <p className={theme === 'light' ? 'text-gray-500' : 'text-gray-400'}>
-                No products available
-              </p>
-            </div>
-          )}
-        </motion.section>
-
-        {/* Promo Banner */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className={`rounded-3xl overflow-hidden mb-8 ${
-            theme === 'light' ? 'bg-emerald-500' : 'bg-emerald-600'
-          }`}
-        >
-          <div className="px-6 py-8 md:px-10 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center">
-                <Gift className="h-7 w-7 text-white" />
-              </div>
               <div>
-                <h3 className="text-xl font-bold text-white">Become a Reseller</h3>
-                <p className="text-white/80 text-sm">Get special discounts and earn commissions</p>
-              </div>
-            </div>
-            <Link
-              to="/store/shop"
-              className="px-6 py-3 bg-white text-emerald-600 font-semibold rounded-xl hover:bg-white/90 transition-colors flex items-center gap-2"
-            >
-              Learn More <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </motion.section>
-
-        {/* Why Choose Us */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="mb-8"
-        >
-          <h2 className={`text-lg font-bold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-            Why Choose AI Bazaar?
-          </h2>
-          <div className="grid md:grid-cols-3 gap-4">
-            {[
-              { icon: Zap, title: 'Instant Delivery', desc: 'Get your product within seconds after purchase' },
-              { icon: Shield, title: 'Secure Payments', desc: 'Multiple payment methods with full security' },
-              { icon: Headphones, title: '24/7 Support', desc: 'Our team is always ready to help you' },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className={`p-6 rounded-2xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'}`}
-              >
-                <div className={`w-12 h-12 rounded-xl mb-4 flex items-center justify-center ${
-                  theme === 'light' ? 'bg-violet-100' : 'bg-violet-500/20'
-                }`}>
-                  <item.icon className={`h-6 w-6 ${theme === 'light' ? 'text-violet-600' : 'text-violet-400'}`} />
-                </div>
-                <h3 className={`font-semibold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-                  {item.title}
-                </h3>
-                <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                  {item.desc}
+                <h2 className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Featured Products
+                </h2>
+                <p className={`text-sm mt-1 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                  Our most popular products
                 </p>
               </div>
-            ))}
+              <Link
+                to="/store/shop"
+                className={`text-sm font-medium flex items-center gap-1 transition-colors ${
+                  isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-600 hover:text-violet-700'
+                }`}
+              >
+                View All <ChevronRight className="h-4 w-4" />
+              </Link>
+            </motion.div>
+
+            {loading ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {[...Array(4)].map((_, i) => (
+                  <div
+                    key={i}
+                    className={`h-52 rounded-2xl animate-pulse ${
+                      isDark ? 'bg-white/5' : 'bg-slate-200'
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : featuredProducts.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {featuredProducts.slice(0, 8).map((product, i) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.05 }}
+                  >
+                    <ProductCard product={product} />
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className={`text-center py-16 rounded-2xl ${
+                isDark ? 'bg-white/[0.02] border border-white/5' : 'bg-white border border-slate-200'
+              }`}>
+                <Package className={`h-12 w-12 mx-auto mb-4 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
+                <p className={`font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  No products available yet
+                </p>
+                <p className={`text-sm mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  Check back soon for new arrivals
+                </p>
+              </div>
+            )}
           </div>
-        </motion.section>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className={`relative overflow-hidden rounded-3xl ${
+                isDark 
+                  ? 'bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/20' 
+                  : 'bg-gradient-to-br from-violet-500 to-indigo-600'
+              }`}
+            >
+              <div className="relative px-6 sm:px-10 py-10 sm:py-14">
+                <div className="max-w-2xl">
+                  <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${
+                    isDark ? 'text-white' : 'text-white'
+                  }`}>
+                    Become a Reseller
+                  </h2>
+                  <p className={`mb-6 ${isDark ? 'text-slate-300' : 'text-white/80'}`}>
+                    Get exclusive discounts up to 40% and earn commissions on every sale. Join our growing network of successful resellers.
+                  </p>
+                  <Link
+                    to="/store/shop"
+                    className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                      isDark 
+                        ? 'bg-white text-slate-900 hover:bg-slate-100' 
+                        : 'bg-white text-violet-600 hover:bg-slate-100'
+                    }`}
+                    data-testid="reseller-cta"
+                  >
+                    Learn More <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                {/* Decorative elements */}
+                <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+                <div className="absolute -right-10 top-0 w-32 h-32 bg-white/5 rounded-full blur-2xl" />
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Why Choose Us */}
+        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-10"
+            >
+              <h2 className={`text-xl sm:text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                Why Choose AI Bazaar?
+              </h2>
+              <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                Trusted by thousands of customers
+              </p>
+            </motion.div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {[
+                { icon: Zap, title: 'Instant Delivery', desc: 'Get your products within seconds after payment' },
+                { icon: Shield, title: 'Secure Payments', desc: 'Multiple payment options with full encryption' },
+                { icon: Headphones, title: '24/7 Support', desc: 'Our team is always ready to assist you' },
+                { icon: TrendingUp, title: 'Best Prices', desc: 'Competitive pricing with regular discounts' },
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  className={`p-6 rounded-2xl ${
+                    isDark 
+                      ? 'bg-white/[0.03] border border-white/5' 
+                      : 'bg-white border border-slate-200/50'
+                  }`}
+                >
+                  <div className={`w-12 h-12 rounded-xl mb-4 flex items-center justify-center ${
+                    isDark ? 'bg-violet-500/10' : 'bg-violet-100'
+                  }`}>
+                    <item.icon className={`h-6 w-6 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                  </div>
+                  <h3 className={`font-semibold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    {item.title}
+                  </h3>
+                  <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {item.desc}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
-      <footer className={`border-t ${theme === 'light' ? 'border-gray-200 bg-white' : 'border-gray-800 bg-gray-900'}`}>
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
+      <footer className={`border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-3">
               <img src="/images/logo.jpg" alt="AI Bazaar" className="h-8 w-8 rounded-lg" />
-              <span className={`font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+              <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 AI Bazaar
               </span>
             </div>
-            <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-              © 2026 AI Bazaar. All rights reserved.
+            
+            <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+              © 2025 AI Bazaar. All rights reserved.
             </p>
-            <div className="flex items-center gap-4">
-              <Link to="/store" className={`text-sm ${theme === 'light' ? 'text-gray-600 hover:text-gray-900' : 'text-gray-400 hover:text-white'}`}>
-                Terms
-              </Link>
-              <Link to="/store" className={`text-sm ${theme === 'light' ? 'text-gray-600 hover:text-gray-900' : 'text-gray-400 hover:text-white'}`}>
-                Privacy
-              </Link>
-              <Link to="/store" className={`text-sm ${theme === 'light' ? 'text-gray-600 hover:text-gray-900' : 'text-gray-400 hover:text-white'}`}>
-                Contact
-              </Link>
+            
+            <div className="flex items-center gap-6">
+              {['Terms', 'Privacy', 'Contact'].map((item) => (
+                <Link
+                  key={item}
+                  to="/store"
+                  className={`text-sm transition-colors ${
+                    isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {item}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
