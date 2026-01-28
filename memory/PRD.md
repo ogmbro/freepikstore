@@ -8,7 +8,34 @@ English
 
 ## What's Been Implemented
 
-### ✅ Latest Updates (January 27, 2026)
+### ✅ Latest Updates (January 28, 2026)
+
+#### Hero Slider System (NEW)
+- [x] **Auto-sliding hero banner** on homepage with smooth transitions
+- [x] Slides auto-change every 5 seconds (pauses on hover)
+- [x] Manual navigation with prev/next buttons and dot indicators
+- [x] Support for gradient backgrounds or custom images
+- [x] Admin panel: Full slider management (CRUD)
+- [x] Image upload for slider backgrounds
+- [x] Preset gradient color picker with 6 options
+- [x] Custom gradient color selection
+- [x] Reorder, activate/deactivate sliders
+
+#### Categories Dropdown (NEW)
+- [x] **Prominent Categories button** in navbar (purple styled)
+- [x] Dropdown shows all 6 categories with colorful icons
+- [x] Mobile accordion-style categories in hamburger menu
+- [x] Removed old category section from homepage
+
+#### Homepage Redesign (NEW)
+- [x] Compact slider height (320-380px)
+- [x] Clean professional layout
+- [x] Trust badges below slider
+- [x] Featured products section
+- [x] CTA section for resellers
+- [x] "Why Choose Us" features
+
+### Previous Updates (January 27, 2026)
 
 #### Custom Logo
 - [x] Custom store logo added to navbar and login page
