@@ -10889,6 +10889,15 @@ async def serve_product_image(filename: str):
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(file_path)
 
+@api_router.get("/uploads/sliders/{filename}")
+async def serve_slider_image(filename: str):
+    """Serve uploaded slider images"""
+    from fastapi.responses import FileResponse
+    file_path = Path(__file__).parent / "uploads" / "sliders" / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path)
+
 # ============== CSV BULK IMPORT ==============
 
 @api_router.post("/admin/store-products/bulk-import")
