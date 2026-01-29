@@ -219,23 +219,31 @@ const HomePage = () => {
                       }`}
                     >
                       <div className="p-2">
-                        {categories.map((cat) => (
-                          <Link
-                            key={cat.id}
-                            to={`/store/shop?category=${cat.id}`}
-                            onClick={() => setShowCategories(false)}
-                            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                              isDark ? 'hover:bg-white/5' : 'hover:bg-slate-50'
-                            }`}
-                          >
-                            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center`}>
-                              <cat.icon className="h-5 w-5 text-white" />
-                            </div>
-                            <span className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {cat.name}
-                            </span>
-                          </Link>
-                        ))}
+                        {categories.length > 0 ? categories.map((cat) => {
+                          const IconComponent = iconMap[cat.icon] || iconMap.default;
+                          const gradient = colorGradients[cat.color] || colorGradients.default;
+                          return (
+                            <Link
+                              key={cat.id}
+                              to={`/store/shop?category=${cat.slug}`}
+                              onClick={() => setShowCategories(false)}
+                              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                                isDark ? 'hover:bg-white/5' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+                                <IconComponent className="h-5 w-5 text-white" />
+                              </div>
+                              <span className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                {cat.name}
+                              </span>
+                            </Link>
+                          );
+                        }) : (
+                          <div className={`px-4 py-3 text-center ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                            No categories yet
+                          </div>
+                        )}
                       </div>
                     </motion.div>
                   )}
