@@ -11997,8 +11997,7 @@ async def get_featured_products_new():
                 "credits": int(item.get("avg_credits", 0)) if item.get("avg_credits") else None,
                 "is_legacy_stock": True,  # Flag to identify old stock
                 "plan": plan_name,
-                "featured": True,
-                "image_url": "/images/freepik-logo.png"  # Default Freepik image
+                "featured": True
             })
     
     return {"products": products[:8]}
