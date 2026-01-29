@@ -220,23 +220,23 @@ const ProductDetailPage = () => {
                             : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      <div className="flex items-center justify-between mb-1 sm:mb-2">
+                        <span className={`font-semibold text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {plan.name}
                         </span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${
+                        <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full ${
                           isDark ? 'bg-emerald-500/20 text-emerald-400' : 'bg-emerald-100 text-emerald-700'
                         }`}>
-                          {plan.count} in stock
+                          {plan.count}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <span className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           ৳{plan.price}
                         </span>
                         {plan.avg_credits > 0 && (
-                          <span className={`text-sm flex items-center gap-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-                            <Star className="h-4 w-4" />
+                          <span className={`text-xs sm:text-sm flex items-center gap-0.5 sm:gap-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                            <Star className="h-3 w-3 sm:h-4 sm:w-4" />
                             {formatCredits(plan.avg_credits)}
                           </span>
                         )}
@@ -249,11 +249,11 @@ const ProductDetailPage = () => {
 
             {/* Stock Items Selection */}
             {filteredItems.length > 0 ? (
-              <div className="space-y-4">
-                <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className={`font-semibold text-base sm:text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Select Account:'}
                 </h3>
-                <div className="space-y-3 max-h-80 overflow-y-auto pr-2">
+                <div className="space-y-2 sm:space-y-3 max-h-60 sm:max-h-80 overflow-y-auto pr-2">
                   {filteredItems.slice(0, 20).map((item) => {
                     const inCart = isInCart(item.id);
                     return (
