@@ -1,17 +1,27 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { useCart } from '../../context/CartContext';
-import { ShoppingCart, Star, Check, Sparkles } from 'lucide-react';
+import { ShoppingCart, Star, Check, Package, FolderOpen } from 'lucide-react';
 import { toast } from 'sonner';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const ProductCard = ({ product, compact = false }) => {
   const { theme } = useTheme();
   const { addToCart, isInCart } = useCart();
   const isDark = theme === 'dark';
 
+  // This is now a folder/product type, not individual stock
+  const isFolder = product.stock_count !== undefined;
+
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    // For folders, navigate to detail page instead
+    if (isFolder) {
+      return;
+    }
     
     if (isInCart(product.id)) {
       toast.info('Already in cart');
@@ -24,7 +34,7 @@ const ProductCard = ({ product, compact = false }) => {
       email: product.email,
       price: product.price,
       credits: product.credits,
-      image: product.image
+      image: product.image_url || product.image
     });
     toast.success('Added to cart');
   };
@@ -36,13 +46,14 @@ const ProductCard = ({ product, compact = false }) => {
     return credits;
   };
 
-  const inCart = isInCart(product.id);
-  const hasDiscount = product.original_price && product.original_price > product.price;
-  const discountPercent = hasDiscount ? Math.round((1 - product.price / product.original_price) * 100) : 0;
+  const inCart = !isFolder && isInCart(product.id);
+  const price = product.min_price || product.price || product.base_price || 0;
+  const hasStock = product.stock_count > 0;
 
   return (
     <Link
-      to={`/store/product/${product.id}`}
+      to={isFolder ? `/store/product/${product.id}` : '#'}
+      onClick={!isFolder ? handleAddToCart : undefined}
       className={`group block rounded-2xl overflow-hidden transition-all duration-300 ${
         isDark 
           ? 'bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-white/10' 
@@ -56,9 +67,11 @@ const ProductCard = ({ product, compact = false }) => {
           ? 'bg-gradient-to-br from-slate-800/50 to-slate-900/50' 
           : 'bg-gradient-to-br from-slate-100 to-slate-50'
       } flex items-center justify-center overflow-hidden`}>
-        {product.image ? (
+        {product.image_url || product.image ? (
           <img 
-            src={product.image.startsWith('/api') ? `${process.env.REACT_APP_BACKEND_URL}${product.image}` : product.image} 
+            src={(product.image_url || product.image).startsWith('/api') 
+              ? `${API_URL}${product.image_url || product.image}` 
+              : (product.image_url || product.image)} 
             alt={product.name} 
             className="h-20 w-20 object-contain group-hover:scale-110 transition-transform duration-300"
           />
@@ -66,25 +79,25 @@ const ProductCard = ({ product, compact = false }) => {
           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
             isDark ? 'bg-violet-500/20' : 'bg-violet-100'
           }`}>
-            <Sparkles className={`h-8 w-8 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+            <FolderOpen className={`h-8 w-8 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
           </div>
         )}
 
-        {/* Badge - Account Type */}
-        {product.account_type && (
-          <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-semibold ${
-            product.account_type === 'Team Owner'
-              ? 'bg-emerald-500/90 text-white backdrop-blur-sm'
-              : 'bg-blue-500/90 text-white backdrop-blur-sm'
+        {/* Stock Badge */}
+        {isFolder && (
+          <span className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-sm ${
+            hasStock 
+              ? 'bg-emerald-500/90 text-white' 
+              : 'bg-rose-500/90 text-white'
           }`}>
-            {product.account_type === 'Team Owner' ? 'Team' : product.account_type}
+            {hasStock ? `${product.stock_count} in stock` : 'Out of stock'}
           </span>
         )}
 
-        {/* Discount Badge */}
-        {hasDiscount && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/90 text-white backdrop-blur-sm">
-            -{discountPercent}%
+        {/* Featured Badge */}
+        {product.featured && (
+          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/90 text-white backdrop-blur-sm flex items-center gap-1">
+            <Star className="h-3 w-3" /> Featured
           </span>
         )}
       </div>
@@ -97,9 +110,9 @@ const ProductCard = ({ product, compact = false }) => {
           {product.name || product.plan || 'Premium Account'}
         </h3>
 
-        {product.email && (
+        {product.description && (
           <p className={`text-xs truncate mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            {product.email}
+            {product.description}
           </p>
         )}
 
@@ -113,30 +126,50 @@ const ProductCard = ({ product, compact = false }) => {
         )}
 
         <div className="flex items-center justify-between mt-4">
-          <div className="flex items-baseline gap-2">
-            <span className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              ৳{product.price?.toFixed(0)}
-            </span>
-            {hasDiscount && (
-              <span className={`text-sm line-through ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>
-                ৳{product.original_price?.toFixed(0)}
+          <div className="flex items-baseline gap-1">
+            {product.min_price !== product.max_price && product.max_price ? (
+              <>
+                <span className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  ৳{price?.toFixed(0)}
+                </span>
+                <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  - ৳{product.max_price?.toFixed(0)}
+                </span>
+              </>
+            ) : (
+              <span className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                ৳{price?.toFixed(0)}
               </span>
             )}
           </div>
 
-          <button
-            onClick={handleAddToCart}
-            className={`p-2.5 rounded-xl transition-all duration-200 ${
-              inCart
-                ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25'
+          {isFolder ? (
+            <div className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+              hasStock
+                ? isDark
+                  ? 'bg-violet-500/20 text-violet-400 group-hover:bg-violet-500 group-hover:text-white'
+                  : 'bg-violet-100 text-violet-600 group-hover:bg-violet-500 group-hover:text-white'
                 : isDark
-                  ? 'bg-violet-500/20 text-violet-400 hover:bg-violet-500 hover:text-white hover:shadow-lg hover:shadow-violet-500/25'
-                  : 'bg-violet-100 text-violet-600 hover:bg-violet-500 hover:text-white hover:shadow-lg hover:shadow-violet-500/25'
-            }`}
-            data-testid={`add-to-cart-${product.id}`}
-          >
-            {inCart ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
-          </button>
+                  ? 'bg-zinc-800 text-zinc-500'
+                  : 'bg-slate-100 text-slate-400'
+            }`}>
+              {hasStock ? 'View' : 'Sold Out'}
+            </div>
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              className={`p-2.5 rounded-xl transition-all duration-200 ${
+                inCart
+                  ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25'
+                  : isDark
+                    ? 'bg-violet-500/20 text-violet-400 hover:bg-violet-500 hover:text-white hover:shadow-lg hover:shadow-violet-500/25'
+                    : 'bg-violet-100 text-violet-600 hover:bg-violet-500 hover:text-white hover:shadow-lg hover:shadow-violet-500/25'
+              }`}
+              data-testid={`add-to-cart-${product.id}`}
+            >
+              {inCart ? <Check className="h-4 w-4" /> : <ShoppingCart className="h-4 w-4" />}
+            </button>
+          )}
         </div>
       </div>
     </Link>
