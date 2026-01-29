@@ -9,20 +9,35 @@ import {
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
   Sparkles, Tv, Gamepad2, Shield, BookOpen, Code,
   ChevronRight, ChevronLeft, ArrowRight, Zap, CheckCircle2, Headphones,
-  Package, TrendingUp, Grid3X3, ChevronDown
+  Package, TrendingUp, Grid3X3, ChevronDown, FolderOpen
 } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-const categories = [
-  { id: 'ai-tools', name: 'AI Tools', icon: Sparkles, gradient: 'from-violet-500 to-purple-600' },
-  { id: 'streaming', name: 'Streaming', icon: Tv, gradient: 'from-rose-500 to-pink-600' },
-  { id: 'gaming', name: 'Gaming', icon: Gamepad2, gradient: 'from-emerald-500 to-teal-600' },
-  { id: 'vpn', name: 'VPN', icon: Shield, gradient: 'from-blue-500 to-cyan-600' },
-  { id: 'education', name: 'Education', icon: BookOpen, gradient: 'from-amber-500 to-orange-600' },
-  { id: 'software', name: 'Software', icon: Code, gradient: 'from-indigo-500 to-blue-600' },
-];
+// Icon mapping for dynamic categories
+const iconMap = {
+  sparkles: Sparkles,
+  tv: Tv,
+  gamepad: Gamepad2,
+  shield: Shield,
+  book: BookOpen,
+  code: Code,
+  default: FolderOpen
+};
+
+// Color gradients mapping
+const colorGradients = {
+  violet: 'from-violet-500 to-purple-600',
+  rose: 'from-rose-500 to-pink-600',
+  emerald: 'from-emerald-500 to-teal-600',
+  blue: 'from-blue-500 to-cyan-600',
+  amber: 'from-amber-500 to-orange-600',
+  indigo: 'from-indigo-500 to-blue-600',
+  red: 'from-red-500 to-rose-600',
+  green: 'from-green-500 to-emerald-600',
+  default: 'from-slate-500 to-slate-600'
+};
 
 const HomePage = () => {
   const { theme, toggleTheme } = useTheme();
@@ -30,6 +45,7 @@ const HomePage = () => {
   const { cartCount } = useCart();
   const navigate = useNavigate();
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -41,8 +57,7 @@ const HomePage = () => {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   useEffect(() => {
-    fetchFeaturedProducts();
-    fetchSliders();
+    fetchData();
   }, []);
 
   // Auto-slide effect
@@ -55,6 +70,44 @@ const HomePage = () => {
     
     return () => clearInterval(interval);
   }, [isAutoPlaying, sliders.length]);
+
+  const fetchData = async () => {
+    try {
+      const [slidersRes, productsRes, categoriesRes] = await Promise.all([
+        axios.get(`${API_URL}/api/store/sliders`),
+        axios.get(`${API_URL}/api/store/featured-products`),
+        axios.get(`${API_URL}/api/store/categories`)
+      ]);
+      
+      setSliders(slidersRes.data.sliders || [{
+        id: 'default',
+        title: 'Premium Accounts',
+        subtitle: 'Best Prices',
+        description: 'AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 support.',
+        button_text: 'Shop Now',
+        button_link: '/store/shop',
+        gradient_from: '#7c3aed',
+        gradient_to: '#4f46e5'
+      }]);
+      
+      setFeaturedProducts(productsRes.data.products || []);
+      setCategories(categoriesRes.data.categories || []);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setSliders([{
+        id: 'default',
+        title: 'Premium Accounts',
+        subtitle: 'Best Prices',
+        description: 'AI Tools, Streaming, Gaming, VPN & more.',
+        button_text: 'Shop Now',
+        button_link: '/store/shop',
+        gradient_from: '#7c3aed',
+        gradient_to: '#4f46e5'
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchSliders = async () => {
     try {
