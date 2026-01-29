@@ -11934,21 +11934,16 @@ async def get_store_product_folder_detail(folder_id: str):
 
 @api_router.get("/store/featured-products")
 async def get_featured_products_new():
-    """Get featured product folders for homepage"""
+    """Get featured product folders for homepage - includes old stock collection"""
+    products = []
+    
+    # First get product_folders
     folders = await db.product_folders.find(
-        {"is_active": True, "featured": True}, 
+        {"is_active": True}, 
         {"_id": 0}
     ).limit(8).to_list(8)
     
-    # If not enough featured, get recent ones
-    if len(folders) < 8:
-        more_folders = await db.product_folders.find(
-            {"is_active": True, "id": {"$nin": [f["id"] for f in folders]}},
-            {"_id": 0}
-        ).limit(8 - len(folders)).to_list(8 - len(folders))
-        folders.extend(more_folders)
-    
-    # Add stock info
+    # Add stock info for each folder
     for folder in folders:
         stock_count = await db.product_stock.count_documents({"folder_id": folder["id"], "is_sold": False})
         folder["stock_count"] = stock_count
@@ -11960,8 +11955,43 @@ async def get_featured_products_new():
             sort=[("price", 1)]
         )
         folder["min_price"] = min_item.get("price", folder.get("base_price", 0)) if min_item else folder.get("base_price", 0)
+        products.append(folder)
     
-    return {"products": folders}
+    # Also get grouped products from old stock collection (Freepik accounts)
+    # Group by plan type
+    pipeline = [
+        {"$match": {"sold": {"$ne": True}}},
+        {"$group": {
+            "_id": "$plan",
+            "count": {"$sum": 1},
+            "min_price": {"$min": "$price"},
+            "max_price": {"$max": "$price"},
+            "credits": {"$first": "$credits"},
+            "sample_email": {"$first": "$email"}
+        }},
+        {"$sort": {"count": -1}},
+        {"$limit": 8}
+    ]
+    
+    old_stock_grouped = await db.stock.aggregate(pipeline).to_list(8)
+    
+    for item in old_stock_grouped:
+        if item["_id"]:  # Has plan name
+            products.append({
+                "id": f"freepik-{item['_id'].lower().replace(' ', '-').replace('+', 'plus')}",
+                "name": f"Freepik {item['_id']}",
+                "description": f"Premium Freepik {item['_id']} Account",
+                "stock_count": item["count"],
+                "min_price": item.get("min_price", 0),
+                "max_price": item.get("max_price", 0),
+                "base_price": item.get("min_price", 0),
+                "credits": item.get("credits"),
+                "is_legacy_stock": True,  # Flag to identify old stock
+                "plan": item["_id"],
+                "featured": True
+            })
+    
+    return {"products": products[:8]}
 
 # Include router
 app.include_router(api_router)
