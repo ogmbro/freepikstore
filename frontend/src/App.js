@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "./components/ui/sonner";
+import ScrollToTop, { useLenis } from "./components/ScrollToTop";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Stock from "./pages/Stock";
@@ -13,6 +14,7 @@ import CloudUpload from "./pages/CloudUpload";
 import BaseManagement from "./pages/BaseManagement";
 import StoreProducts from "./pages/StoreProducts";
 import SliderManagement from "./pages/SliderManagement";
+import CategoryManagement from "./pages/CategoryManagement";
 import Layout from "./components/Layout";
 import "@/App.css";
 
@@ -20,15 +22,20 @@ import "@/App.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
-import StoreLayout from "./components/store/StoreLayout";
 import HomePage from "./pages/store/HomePage";
 import ShopPage from "./pages/store/ShopPage";
-import CategoryPage from "./pages/store/CategoryPage";
+import ProductDetailPage from "./pages/store/ProductDetailPage";
 import CartPage from "./pages/store/CartPage";
 import CheckoutPage from "./pages/store/CheckoutPage";
 import LoginPage from "./pages/store/LoginPage";
 import RegisterPage from "./pages/store/RegisterPage";
 import AccountPage from "./pages/store/AccountPage";
+
+// Lenis smooth scroll wrapper
+const LenisWrapper = ({ children }) => {
+  useLenis();
+  return children;
+};
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -55,57 +62,61 @@ function App() {
       <AuthProvider>
         <CartProvider>
           <BrowserRouter>
-            <Routes>
-              {/* Store Routes - Public */}
-              <Route path="/store" element={<HomePage />} />
-              <Route path="/store/shop" element={<ShopPage />} />
-              <Route path="/store/category/:categoryId" element={<CategoryPage />} />
-              <Route path="/store/cart" element={<CartPage />} />
-              <Route path="/store/checkout" element={<CheckoutPage />} />
-              <Route path="/store/login" element={<LoginPage />} />
-              <Route path="/store/register" element={<RegisterPage />} />
-              <Route path="/store/account" element={<AccountPage />} />
+            <LenisWrapper>
+              <ScrollToTop />
+              <Routes>
+                {/* Store Routes - Public */}
+                <Route path="/store" element={<HomePage />} />
+                <Route path="/store/shop" element={<ShopPage />} />
+                <Route path="/store/product/:productId" element={<ProductDetailPage />} />
+                <Route path="/store/cart" element={<CartPage />} />
+                <Route path="/store/checkout" element={<CheckoutPage />} />
+                <Route path="/store/login" element={<LoginPage />} />
+                <Route path="/store/register" element={<RegisterPage />} />
+                <Route path="/store/account" element={<AccountPage />} />
 
-              {/* Admin Routes */}
-              <Route
-                path="/login"
-                element={
-                  isAuthenticated ? (
-                    <Navigate to="/admin" replace />
-                  ) : (
-                    <Login onLogin={handleLogin} />
-                  )
-                }
-              />
-              <Route
-                path="/admin/*"
-                element={
-                  isAuthenticated ? (
-                    <Layout onLogout={handleLogout}>
-                      <Routes>
-                        <Route path="/" element={<Dashboard />} />
-                        <Route path="/stock" element={<Stock />} />
-                        <Route path="/store-products" element={<StoreProducts />} />
-                        <Route path="/sliders" element={<SliderManagement />} />
-                        <Route path="/products" element={<Products />} />
-                        <Route path="/users" element={<Users />} />
-                        <Route path="/deposits" element={<Deposits />} />
-                        <Route path="/cloud-upload" element={<CloudUpload />} />
-                        <Route path="/bases" element={<BaseManagement />} />
-                        <Route path="/support" element={<Support />} />
-                        <Route path="/settings" element={<Settings />} />
-                      </Routes>
-                    </Layout>
-                  ) : (
-                    <Navigate to="/login" replace />
-                  )
-                }
-              />
-              
-              {/* Default redirect to store */}
-              <Route path="/" element={<Navigate to="/store" replace />} />
-              <Route path="*" element={<Navigate to="/store" replace />} />
-            </Routes>
+                {/* Admin Routes */}
+                <Route
+                  path="/login"
+                  element={
+                    isAuthenticated ? (
+                      <Navigate to="/admin" replace />
+                    ) : (
+                      <Login onLogin={handleLogin} />
+                    )
+                  }
+                />
+                <Route
+                  path="/admin/*"
+                  element={
+                    isAuthenticated ? (
+                      <Layout onLogout={handleLogout}>
+                        <Routes>
+                          <Route path="/" element={<Dashboard />} />
+                          <Route path="/stock" element={<Stock />} />
+                          <Route path="/store-products" element={<StoreProducts />} />
+                          <Route path="/sliders" element={<SliderManagement />} />
+                          <Route path="/categories" element={<CategoryManagement />} />
+                          <Route path="/products" element={<Products />} />
+                          <Route path="/users" element={<Users />} />
+                          <Route path="/deposits" element={<Deposits />} />
+                          <Route path="/cloud-upload" element={<CloudUpload />} />
+                          <Route path="/bases" element={<BaseManagement />} />
+                          <Route path="/support" element={<Support />} />
+                          <Route path="/settings" element={<Settings />} />
+                        </Routes>
+                      </Layout>
+                    ) : (
+                      <Navigate to="/login" replace />
+                    )
+                  }
+                />
+                
+                {/* Default redirect to store */}
+                <Route path="/" element={<Navigate to="/store" replace />} />
+                <Route path="*" element={<Navigate to="/store" replace />} />
+              </Routes>
+            </LenisWrapper>
           </BrowserRouter>
           <Toaster position="top-right" richColors />
         </CartProvider>
