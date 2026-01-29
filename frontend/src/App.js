@@ -30,6 +30,7 @@ import CheckoutPage from "./pages/store/CheckoutPage";
 import LoginPage from "./pages/store/LoginPage";
 import RegisterPage from "./pages/store/RegisterPage";
 import AccountPage from "./pages/store/AccountPage";
+import PurchasesPage from "./pages/store/PurchasesPage";
 
 // Lenis smooth scroll wrapper
 const LenisWrapper = ({ children }) => {
