@@ -1,897 +1,799 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Plus, Search, Edit2, Trash2, Package, Upload,
-  Save, X, Loader2, ToggleLeft, ToggleRight, Download,
-  Image as ImageIcon, FileSpreadsheet, ChevronDown, ChevronUp
-} from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { toast } from "sonner";
-import axios from "axios";
+  Plus, Trash2, Edit2, Save, X, FolderOpen, Upload, Package,
+  Eye, EyeOff, Star, StarOff, ChevronRight, Search, Image
+} from 'lucide-react';
+import { toast } from 'sonner';
+import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-const categories = [
-  { id: 'ai-tools', name: 'AI Tools', color: 'bg-purple-500' },
-  { id: 'streaming', name: 'Streaming', color: 'bg-red-500' },
-  { id: 'gaming', name: 'Gaming', color: 'bg-green-500' },
-  { id: 'vpn', name: 'VPN & Security', color: 'bg-blue-500' },
-  { id: 'education', name: 'Education', color: 'bg-amber-500' },
-  { id: 'software', name: 'Software', color: 'bg-indigo-500' },
-];
-
-const emptyVariant = {
-  duration: '1 Month',
-  price: '',
-  original_price: '',
-  stock_quantity: 1,
-  delivery_content: ''
-};
-
-const emptyProduct = {
-  name: '',
-  description: '',
-  category: 'ai-tools',
-  price: '',
-  original_price: '',
-  delivery_content: '',
-  delivery_type: 'credentials',
-  image_url: '',
-  stock_quantity: 1,
-  is_active: true,
-  featured: false,
-  has_variants: false,
-  variants: []
-};
-
-export default function StoreProducts() {
-  const [products, setProducts] = useState([]);
+const StoreProducts = () => {
+  const [folders, setFolders] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterCategory, setFilterCategory] = useState('all');
-  const [showModal, setShowModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [formData, setFormData] = useState(emptyProduct);
-  const [saving, setSaving] = useState(false);
+  const [showFolderForm, setShowFolderForm] = useState(false);
+  const [editingFolder, setEditingFolder] = useState(null);
+  const [selectedFolder, setSelectedFolder] = useState(null);
+  const [stockItems, setStockItems] = useState([]);
+  const [showStockForm, setShowStockForm] = useState(false);
+  const [editingStock, setEditingStock] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const fileInputRef = useRef(null);
-  const csvInputRef = useRef(null);
+  
+  const [folderForm, setFolderForm] = useState({
+    name: '',
+    description: '',
+    category_id: '',
+    image_url: '',
+    base_price: 0,
+    is_active: true,
+    featured: false
+  });
+  
+  const [stockForm, setStockForm] = useState({
+    account_email: '',
+    account_password: '',
+    delivery_content: '',
+    price: '',
+    credits: '',
+    expiry_date: '',
+    custom_image_url: '',
+    notes: ''
+  });
 
   useEffect(() => {
-    fetchProducts();
+    fetchData();
   }, []);
 
-  const fetchProducts = async () => {
+  const fetchData = async () => {
     try {
-      const response = await axios.get(`${API_URL}/api/admin/store-products`);
-      setProducts(response.data.products || []);
+      const [foldersRes, categoriesRes] = await Promise.all([
+        axios.get(`${API_URL}/api/admin/product-folders`),
+        axios.get(`${API_URL}/api/admin/categories`)
+      ]);
+      setFolders(foldersRes.data.folders || []);
+      setCategories(categoriesRes.data.categories || []);
     } catch (error) {
-      console.error('Error fetching products:', error);
-      toast.error('Failed to load products');
+      console.error('Error fetching data:', error);
+      toast.error('Failed to load data');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleImageUpload = async (e) => {
+  const fetchStockItems = async (folderId) => {
+    try {
+      const response = await axios.get(`${API_URL}/api/admin/product-stock/${folderId}`);
+      setStockItems(response.data.items || []);
+    } catch (error) {
+      console.error('Error fetching stock:', error);
+      toast.error('Failed to load stock items');
+    }
+  };
+
+  const handleImageUpload = async (e, type = 'folder') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error('Invalid file type. Allowed: JPG, PNG, WebP, GIF');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('File too large. Maximum 5MB allowed');
-      return;
-    }
+    const formData = new FormData();
+    formData.append('file', file);
 
     setUploading(true);
     try {
-      const formDataUpload = new FormData();
-      formDataUpload.append('file', file);
-
-      const response = await axios.post(`${API_URL}/api/admin/upload-image`, formDataUpload, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (response.data.success) {
-        setFormData({ ...formData, image_url: response.data.image_url });
-        toast.success('Image uploaded successfully');
+      const response = await axios.post(`${API_URL}/api/admin/product-folders/upload-image`, formData);
+      if (type === 'folder') {
+        setFolderForm(prev => ({ ...prev, image_url: response.data.image_url }));
+      } else {
+        setStockForm(prev => ({ ...prev, custom_image_url: response.data.image_url }));
       }
+      toast.success('Image uploaded');
     } catch (error) {
-      console.error('Upload error:', error);
+      console.error('Error uploading image:', error);
       toast.error('Failed to upload image');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleCSVImport = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.name.endsWith('.csv')) {
-      toast.error('Please upload a CSV file');
-      return;
-    }
-
-    setImporting(true);
-    try {
-      const formDataUpload = new FormData();
-      formDataUpload.append('file', file);
-
-      const response = await axios.post(`${API_URL}/api/admin/store-products/bulk-import`, formDataUpload, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (response.data.success) {
-        toast.success(response.data.message);
-        if (response.data.errors?.length > 0) {
-          response.data.errors.forEach(err => toast.error(err));
-        }
-        fetchProducts();
-        setShowImportModal(false);
-      }
-    } catch (error) {
-      console.error('Import error:', error);
-      toast.error('Failed to import products');
-    } finally {
-      setImporting(false);
-      if (csvInputRef.current) csvInputRef.current.value = '';
-    }
-  };
-
-  const downloadTemplate = () => {
-    window.open(`${API_URL}/api/admin/store-products/csv-template`, '_blank');
-  };
-
-  const handleSubmit = async (e) => {
+  const handleFolderSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!formData.name) {
-      toast.error('Please enter product name');
+    if (!folderForm.name.trim()) {
+      toast.error('Product name is required');
       return;
     }
 
-    if (!formData.has_variants && !formData.price) {
-      toast.error('Please enter product price');
-      return;
-    }
-
-    if (formData.has_variants && formData.variants.length === 0) {
-      toast.error('Please add at least one variant');
-      return;
-    }
-
-    setSaving(true);
     try {
-      const payload = {
-        ...formData,
-        price: formData.has_variants ? formData.variants[0]?.price : parseFloat(formData.price) || 0,
-        original_price: formData.has_variants ? formData.variants[0]?.original_price : (formData.original_price ? parseFloat(formData.original_price) : null),
-        stock_quantity: formData.has_variants 
-          ? formData.variants.reduce((sum, v) => sum + (parseInt(v.stock_quantity) || 0), 0)
-          : parseInt(formData.stock_quantity) || 1,
-        variants: formData.has_variants ? formData.variants.map(v => ({
-          ...v,
-          price: parseFloat(v.price) || 0,
-          original_price: v.original_price ? parseFloat(v.original_price) : null,
-          stock_quantity: parseInt(v.stock_quantity) || 1
-        })) : []
-      };
-
-      if (editingProduct) {
-        await axios.put(`${API_URL}/api/admin/store-products/${editingProduct.id}`, payload);
-        toast.success('Product updated successfully');
+      if (editingFolder) {
+        await axios.put(`${API_URL}/api/admin/product-folders/${editingFolder.id}`, folderForm);
+        toast.success('Product updated');
       } else {
-        await axios.post(`${API_URL}/api/admin/store-products`, payload);
-        toast.success('Product created successfully');
+        await axios.post(`${API_URL}/api/admin/product-folders`, folderForm);
+        toast.success('Product created');
       }
-      
-      setShowModal(false);
-      setEditingProduct(null);
-      setFormData(emptyProduct);
-      fetchProducts();
+      fetchData();
+      resetFolderForm();
     } catch (error) {
       console.error('Error saving product:', error);
       toast.error('Failed to save product');
-    } finally {
-      setSaving(false);
     }
   };
 
-  const handleEdit = (product) => {
-    setEditingProduct(product);
-    setFormData({
-      name: product.name || '',
-      description: product.description || '',
-      category: product.category || 'ai-tools',
-      price: product.price?.toString() || '',
-      original_price: product.original_price?.toString() || '',
-      delivery_content: product.delivery_content || '',
-      delivery_type: product.delivery_type || 'credentials',
-      image_url: product.image_url || '',
-      stock_quantity: product.stock_quantity || 1,
-      is_active: product.is_active !== false,
-      featured: product.featured || false,
-      has_variants: product.has_variants || false,
-      variants: product.variants || []
-    });
-    setShowModal(true);
-  };
-
-  const handleDelete = async (productId) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
+  const handleDeleteFolder = async (folderId) => {
+    if (!window.confirm('Delete this product and all its stock items?')) return;
     
     try {
-      await axios.delete(`${API_URL}/api/admin/store-products/${productId}`);
+      await axios.delete(`${API_URL}/api/admin/product-folders/${folderId}`);
       toast.success('Product deleted');
-      fetchProducts();
+      if (selectedFolder?.id === folderId) setSelectedFolder(null);
+      fetchData();
     } catch (error) {
+      console.error('Error deleting product:', error);
       toast.error('Failed to delete product');
     }
   };
 
-  const toggleActive = async (product) => {
+  const handleStockSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedFolder) return;
+
     try {
-      await axios.put(`${API_URL}/api/admin/store-products/${product.id}`, {
-        ...product,
-        is_active: !product.is_active
+      const data = {
+        ...stockForm,
+        folder_id: selectedFolder.id,
+        price: stockForm.price ? parseFloat(stockForm.price) : null,
+        credits: stockForm.credits ? parseInt(stockForm.credits) : null
+      };
+
+      if (editingStock) {
+        await axios.put(`${API_URL}/api/admin/product-stock/${editingStock.id}`, data);
+        toast.success('Stock item updated');
+      } else {
+        await axios.post(`${API_URL}/api/admin/product-stock`, data);
+        toast.success('Stock item added');
+      }
+      fetchStockItems(selectedFolder.id);
+      fetchData();
+      resetStockForm();
+    } catch (error) {
+      console.error('Error saving stock:', error);
+      toast.error('Failed to save stock item');
+    }
+  };
+
+  const handleDeleteStock = async (itemId) => {
+    if (!window.confirm('Delete this stock item?')) return;
+    
+    try {
+      await axios.delete(`${API_URL}/api/admin/product-stock/${itemId}`);
+      toast.success('Stock item deleted');
+      fetchStockItems(selectedFolder.id);
+      fetchData();
+    } catch (error) {
+      console.error('Error deleting stock:', error);
+      toast.error('Failed to delete stock item');
+    }
+  };
+
+  const toggleFolderActive = async (folder) => {
+    try {
+      await axios.put(`${API_URL}/api/admin/product-folders/${folder.id}`, {
+        ...folder,
+        is_active: !folder.is_active
       });
-      fetchProducts();
-      toast.success(`Product ${product.is_active ? 'disabled' : 'enabled'}`);
+      toast.success(folder.is_active ? 'Product hidden' : 'Product visible');
+      fetchData();
     } catch (error) {
       toast.error('Failed to update product');
     }
   };
 
-  // Variant management
-  const addVariant = () => {
-    setFormData({
-      ...formData,
-      variants: [...formData.variants, { ...emptyVariant }]
+  const toggleFolderFeatured = async (folder) => {
+    try {
+      await axios.put(`${API_URL}/api/admin/product-folders/${folder.id}`, {
+        ...folder,
+        featured: !folder.featured
+      });
+      toast.success(folder.featured ? 'Removed from featured' : 'Added to featured');
+      fetchData();
+    } catch (error) {
+      toast.error('Failed to update product');
+    }
+  };
+
+  const editFolder = (folder) => {
+    setEditingFolder(folder);
+    setFolderForm({
+      name: folder.name || '',
+      description: folder.description || '',
+      category_id: folder.category_id || '',
+      image_url: folder.image_url || '',
+      base_price: folder.base_price || 0,
+      is_active: folder.is_active ?? true,
+      featured: folder.featured ?? false
+    });
+    setShowFolderForm(true);
+  };
+
+  const openFolderStock = (folder) => {
+    setSelectedFolder(folder);
+    fetchStockItems(folder.id);
+  };
+
+  const resetFolderForm = () => {
+    setShowFolderForm(false);
+    setEditingFolder(null);
+    setFolderForm({
+      name: '',
+      description: '',
+      category_id: '',
+      image_url: '',
+      base_price: 0,
+      is_active: true,
+      featured: false
     });
   };
 
-  const updateVariant = (index, field, value) => {
-    const newVariants = [...formData.variants];
-    newVariants[index] = { ...newVariants[index], [field]: value };
-    setFormData({ ...formData, variants: newVariants });
+  const resetStockForm = () => {
+    setShowStockForm(false);
+    setEditingStock(null);
+    setStockForm({
+      account_email: '',
+      account_password: '',
+      delivery_content: '',
+      price: '',
+      credits: '',
+      expiry_date: '',
+      custom_image_url: '',
+      notes: ''
+    });
   };
 
-  const removeVariant = (index) => {
-    const newVariants = formData.variants.filter((_, i) => i !== index);
-    setFormData({ ...formData, variants: newVariants });
+  const getCategoryName = (categoryId) => {
+    const cat = categories.find(c => c.id === categoryId);
+    return cat?.name || 'Uncategorized';
   };
 
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         p.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const getCategoryInfo = (categoryId) => {
-    return categories.find(c => c.id === categoryId) || { name: categoryId, color: 'bg-gray-500' };
-  };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin h-8 w-8 border-4 border-violet-500 border-t-transparent rounded-full"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-mono font-bold text-zinc-100">Store Products</h1>
-          <p className="text-zinc-500 text-sm">Manage products for AI Bazaar website</p>
+          <h1 className="text-2xl font-bold text-slate-100">Product Management</h1>
+          <p className="text-slate-400 mt-1">
+            {selectedFolder ? `Stock in "${selectedFolder.name}"` : 'Manage products and stock'}
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button
-            onClick={() => setShowImportModal(true)}
-            variant="outline"
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
-          >
-            <FileSpreadsheet className="w-4 h-4 mr-2" />
-            Import CSV
-          </Button>
-          <Button
-            onClick={() => {
-              setEditingProduct(null);
-              setFormData(emptyProduct);
-              setShowModal(true);
-            }}
-            className="bg-indigo-600 hover:bg-indigo-700"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Product
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <p className="text-zinc-500 text-sm">Total Products</p>
-          <p className="text-2xl font-bold text-zinc-100">{products.length}</p>
-        </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <p className="text-zinc-500 text-sm">Active</p>
-          <p className="text-2xl font-bold text-green-400">{products.filter(p => p.is_active).length}</p>
-        </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <p className="text-zinc-500 text-sm">Featured</p>
-          <p className="text-2xl font-bold text-amber-400">{products.filter(p => p.featured).length}</p>
-        </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-          <p className="text-zinc-500 text-sm">With Variants</p>
-          <p className="text-2xl font-bold text-indigo-400">{products.filter(p => p.has_variants).length}</p>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-          <Input
-            placeholder="Search products..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-zinc-900 border-zinc-800 text-zinc-100"
-          />
-        </div>
-        <select
-          value={filterCategory}
-          onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-4 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-100"
-        >
-          <option value="all">All Categories</option>
-          {categories.map(cat => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Products Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-          </div>
-        ) : filteredProducts.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-zinc-800/50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase">Product</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase">Category</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase">Price</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase">Stock</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-400 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-zinc-400 uppercase">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {filteredProducts.map((product) => {
-                  const catInfo = getCategoryInfo(product.category);
-                  const imageUrl = product.image_url?.startsWith('/api') 
-                    ? `${API_URL}${product.image_url}` 
-                    : product.image_url;
-                  return (
-                    <tr key={product.id} className="hover:bg-zinc-800/30">
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 bg-zinc-800 rounded-lg flex items-center justify-center overflow-hidden">
-                            {imageUrl ? (
-                              <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <Package className="w-6 h-6 text-zinc-600" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-medium text-zinc-100">{product.name}</p>
-                            <p className="text-sm text-zinc-500 truncate max-w-[200px]">
-                              {product.has_variants ? `${product.variants?.length || 0} variants` : product.description}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${catInfo.color} text-white`}>
-                          {catInfo.name}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div>
-                          {product.has_variants ? (
-                            <p className="text-sm text-zinc-400">
-                              ৳{Math.min(...(product.variants?.map(v => v.price) || [0]))} - ৳{Math.max(...(product.variants?.map(v => v.price) || [0]))}
-                            </p>
-                          ) : (
-                            <>
-                              <p className="font-medium text-zinc-100">৳{product.price?.toFixed(0)}</p>
-                              {product.original_price && product.original_price > product.price && (
-                                <p className="text-xs text-zinc-500 line-through">৳{product.original_price}</p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className={`text-sm ${product.stock_quantity > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                          {product.stock_quantity > 0 ? product.stock_quantity : 'Out of stock'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <button
-                          onClick={() => toggleActive(product)}
-                          className="flex items-center gap-2"
-                        >
-                          {product.is_active ? (
-                            <>
-                              <ToggleRight className="w-6 h-6 text-green-500" />
-                              <span className="text-sm text-green-400">Active</span>
-                            </>
-                          ) : (
-                            <>
-                              <ToggleLeft className="w-6 h-6 text-zinc-600" />
-                              <span className="text-sm text-zinc-500">Inactive</span>
-                            </>
-                          )}
-                        </button>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEdit(product)}
-                            className="text-zinc-400 hover:text-zinc-100"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(product.id)}
-                            className="text-zinc-400 hover:text-red-400"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="text-center py-12">
-            <Package className="w-12 h-12 mx-auto text-zinc-700 mb-4" />
-            <p className="text-zinc-500">No products found</p>
-            <Button
-              onClick={() => {
-                setEditingProduct(null);
-                setFormData(emptyProduct);
-                setShowModal(true);
-              }}
-              className="mt-4"
-              variant="outline"
+          {selectedFolder && (
+            <button
+              onClick={() => setSelectedFolder(null)}
+              className="px-4 py-2.5 border border-zinc-700 text-zinc-300 rounded-xl hover:bg-zinc-800 transition-colors"
             >
-              <Plus className="w-4 h-4 mr-2" />
-              Add your first product
-            </Button>
-          </div>
-        )}
+              ← Back to Products
+            </button>
+          )}
+          <button
+            onClick={() => selectedFolder ? setShowStockForm(true) : setShowFolderForm(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700 transition-colors"
+          >
+            <Plus className="h-5 w-5" />
+            {selectedFolder ? 'Add Stock' : 'Add Product'}
+          </button>
+        </div>
       </div>
 
-      {/* Add/Edit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b border-zinc-800">
-              <h2 className="text-xl font-bold text-zinc-100">
-                {editingProduct ? 'Edit Product' : 'Add New Product'}
-              </h2>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-zinc-500 hover:text-zinc-300"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Image Upload */}
-              <div>
-                <label className="block text-sm font-medium text-zinc-400 mb-2">
-                  Product Image
-                </label>
-                <div className="flex items-start gap-4">
-                  <div className="w-24 h-24 bg-zinc-800 rounded-lg flex items-center justify-center overflow-hidden border-2 border-dashed border-zinc-700">
-                    {formData.image_url ? (
-                      <img 
-                        src={formData.image_url.startsWith('/api') ? `${API_URL}${formData.image_url}` : formData.image_url} 
-                        alt="Preview" 
-                        className="w-full h-full object-cover" 
-                      />
-                    ) : (
-                      <ImageIcon className="w-8 h-8 text-zinc-600" />
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="w-full border-zinc-700 text-zinc-300"
-                    >
-                      {uploading ? (
-                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</>
-                      ) : (
-                        <><Upload className="w-4 h-4 mr-2" /> Upload Image</>
-                      )}
-                    </Button>
-                    <p className="text-xs text-zinc-500">Or paste image URL below</p>
-                    <Input
-                      value={formData.image_url}
-                      onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                      placeholder="https://example.com/image.png"
-                      className="bg-zinc-800 border-zinc-700 text-zinc-100 text-sm"
-                    />
-                  </div>
-                </div>
+      {/* Product Folder Form Modal */}
+      <AnimatePresence>
+        {showFolderForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-zinc-900 rounded-2xl w-full max-w-lg border border-zinc-800 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="sticky top-0 bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-white">
+                  {editingFolder ? 'Edit Product' : 'Add New Product'}
+                </h2>
+                <button onClick={resetFolderForm} className="p-2 hover:bg-zinc-800 rounded-lg text-zinc-400">
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
-              {/* Basic Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-zinc-400 mb-2">
-                    Product Name *
+              <form onSubmit={handleFolderSubmit} className="p-6 space-y-4">
+                {/* Image Preview */}
+                <div className="flex items-center gap-4">
+                  <div className={`w-20 h-20 rounded-xl flex items-center justify-center overflow-hidden ${
+                    folderForm.image_url ? '' : 'bg-zinc-800'
+                  }`}>
+                    {folderForm.image_url ? (
+                      <img 
+                        src={folderForm.image_url.startsWith('/api') ? API_URL + folderForm.image_url : folderForm.image_url}
+                        alt="Product"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Image className="h-8 w-8 text-zinc-600" />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-sm text-zinc-400 mb-2">Product Image</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={folderForm.image_url}
+                        onChange={(e) => setFolderForm(prev => ({ ...prev, image_url: e.target.value }))}
+                        placeholder="Image URL..."
+                        className="flex-1 px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                      />
+                      <label className="px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-700">
+                        <Upload className="h-4 w-4 text-zinc-400" />
+                        <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'folder')} className="hidden" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Name */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+                    Product Name <span className="text-rose-500">*</span>
                   </label>
-                  <Input
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g., Netflix Premium"
-                    className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  <input
+                    type="text"
+                    value={folderForm.name}
+                    onChange={(e) => setFolderForm(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="e.g. Freepik Premium, Netflix Account"
+                    className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500"
                     required
                   />
                 </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-zinc-400 mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Product description..."
-                    rows={2}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-100 placeholder-zinc-500"
-                  />
-                </div>
-
+                {/* Category */}
                 <div>
-                  <label className="block text-sm font-medium text-zinc-400 mb-2">
-                    Category *
-                  </label>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Category</label>
                   <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-100"
+                    value={folderForm.category_id}
+                    onChange={(e) => setFolderForm(prev => ({ ...prev, category_id: e.target.value }))}
+                    className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white"
                   >
+                    <option value="">Select Category</option>
                     {categories.map(cat => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
                   </select>
                 </div>
 
+                {/* Description */}
                 <div>
-                  <label className="block text-sm font-medium text-zinc-400 mb-2">
-                    Delivery Type
-                  </label>
-                  <select
-                    value={formData.delivery_type}
-                    onChange={(e) => setFormData({ ...formData, delivery_type: e.target.value })}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-100"
-                  >
-                    <option value="credentials">Credentials (Email/Password)</option>
-                    <option value="download_link">Download Link</option>
-                    <option value="instructions">Instructions/Guide</option>
-                    <option value="cookie">Cookie File</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Variants Toggle */}
-              <div className="border-t border-zinc-800 pt-4">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.has_variants}
-                    onChange={(e) => setFormData({ 
-                      ...formData, 
-                      has_variants: e.target.checked,
-                      variants: e.target.checked ? [{ ...emptyVariant }] : []
-                    })}
-                    className="sr-only"
-                  />
-                  <div className={`w-10 h-6 rounded-full transition-colors ${formData.has_variants ? 'bg-indigo-500' : 'bg-zinc-700'} relative`}>
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${formData.has_variants ? 'translate-x-5' : 'translate-x-1'}`} />
-                  </div>
-                  <span className="text-sm text-zinc-300">Enable variants (multiple durations/options)</span>
-                </label>
-              </div>
-
-              {/* Variants Section */}
-              {formData.has_variants ? (
-                <div className="space-y-4 border border-zinc-800 rounded-lg p-4">
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-sm font-medium text-zinc-300">Product Variants</h3>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={addVariant}
-                      className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                    >
-                      <Plus className="w-3 h-3 mr-1" /> Add Variant
-                    </Button>
-                  </div>
-                  
-                  {formData.variants.map((variant, index) => (
-                    <div key={index} className="bg-zinc-800/50 rounded-lg p-4 space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-zinc-400">Variant {index + 1}</span>
-                        {formData.variants.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeVariant(index)}
-                            className="text-red-400 hover:text-red-300"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                      
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div>
-                          <label className="block text-xs text-zinc-500 mb-1">Duration/Option *</label>
-                          <Input
-                            value={variant.duration}
-                            onChange={(e) => updateVariant(index, 'duration', e.target.value)}
-                            placeholder="1 Month"
-                            className="bg-zinc-800 border-zinc-700 text-zinc-100 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-zinc-500 mb-1">Price (৳) *</label>
-                          <Input
-                            type="number"
-                            value={variant.price}
-                            onChange={(e) => updateVariant(index, 'price', e.target.value)}
-                            placeholder="299"
-                            className="bg-zinc-800 border-zinc-700 text-zinc-100 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-zinc-500 mb-1">Original Price</label>
-                          <Input
-                            type="number"
-                            value={variant.original_price}
-                            onChange={(e) => updateVariant(index, 'original_price', e.target.value)}
-                            placeholder="499"
-                            className="bg-zinc-800 border-zinc-700 text-zinc-100 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-zinc-500 mb-1">Stock</label>
-                          <Input
-                            type="number"
-                            value={variant.stock_quantity}
-                            onChange={(e) => updateVariant(index, 'stock_quantity', e.target.value)}
-                            placeholder="10"
-                            className="bg-zinc-800 border-zinc-700 text-zinc-100 text-sm"
-                          />
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <label className="block text-xs text-zinc-500 mb-1">Delivery Content</label>
-                        <textarea
-                          value={variant.delivery_content}
-                          onChange={(e) => updateVariant(index, 'delivery_content', e.target.value)}
-                          placeholder="Credentials for this variant..."
-                          rows={2}
-                          className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-100 placeholder-zinc-500 text-sm font-mono"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                /* Single Product Pricing */
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-400 mb-2">
-                      Price (৳) *
-                    </label>
-                    <Input
-                      type="number"
-                      value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                      placeholder="299"
-                      min="0"
-                      step="0.01"
-                      className="bg-zinc-800 border-zinc-700 text-zinc-100"
-                      required={!formData.has_variants}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-400 mb-2">
-                      Original Price (৳)
-                    </label>
-                    <Input
-                      type="number"
-                      value={formData.original_price}
-                      onChange={(e) => setFormData({ ...formData, original_price: e.target.value })}
-                      placeholder="499"
-                      min="0"
-                      className="bg-zinc-800 border-zinc-700 text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-400 mb-2">
-                      Stock Quantity
-                    </label>
-                    <Input
-                      type="number"
-                      value={formData.stock_quantity}
-                      onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
-                      placeholder="10"
-                      min="0"
-                      className="bg-zinc-800 border-zinc-700 text-zinc-100"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Delivery Content (for non-variant products) */}
-              {!formData.has_variants && (
-                <div>
-                  <label className="block text-sm font-medium text-zinc-400 mb-2">
-                    Delivery Content
-                  </label>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Description</label>
                   <textarea
-                    value={formData.delivery_content}
-                    onChange={(e) => setFormData({ ...formData, delivery_content: e.target.value })}
-                    placeholder="Email: example@test.com&#10;Password: abc123"
-                    rows={3}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-100 placeholder-zinc-500 font-mono text-sm"
+                    value={folderForm.description}
+                    onChange={(e) => setFolderForm(prev => ({ ...prev, description: e.target.value }))}
+                    placeholder="Product description..."
+                    rows={2}
+                    className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 resize-none"
                   />
                 </div>
-              )}
 
-              {/* Toggles */}
-              <div className="flex flex-wrap gap-6">
-                <label className="flex items-center gap-3 cursor-pointer">
+                {/* Base Price */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Base Price (৳)</label>
                   <input
-                    type="checkbox"
-                    checked={formData.is_active}
-                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="sr-only"
+                    type="number"
+                    value={folderForm.base_price}
+                    onChange={(e) => setFolderForm(prev => ({ ...prev, base_price: parseFloat(e.target.value) || 0 }))}
+                    placeholder="0"
+                    className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white"
                   />
-                  <div className={`w-10 h-6 rounded-full transition-colors ${formData.is_active ? 'bg-green-500' : 'bg-zinc-700'} relative`}>
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${formData.is_active ? 'translate-x-5' : 'translate-x-1'}`} />
-                  </div>
-                  <span className="text-sm text-zinc-300">Active</span>
-                </label>
+                  <p className="text-xs text-zinc-500 mt-1">Default price for stock items without custom price</p>
+                </div>
 
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.featured}
-                    onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                    className="sr-only"
-                  />
-                  <div className={`w-10 h-6 rounded-full transition-colors ${formData.featured ? 'bg-amber-500' : 'bg-zinc-700'} relative`}>
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${formData.featured ? 'translate-x-5' : 'translate-x-1'}`} />
+                {/* Toggles */}
+                <div className="flex gap-6">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFolderForm(prev => ({ ...prev, is_active: !prev.is_active }))}
+                      className={`w-10 h-5 rounded-full transition-colors relative ${folderForm.is_active ? 'bg-emerald-500' : 'bg-zinc-600'}`}
+                    >
+                      <span className={`absolute w-4 h-4 bg-white rounded-full top-0.5 transition-transform ${folderForm.is_active ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                    </button>
+                    <span className="text-sm text-zinc-300">Active</span>
                   </div>
-                  <span className="text-sm text-zinc-300">Featured</span>
-                </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFolderForm(prev => ({ ...prev, featured: !prev.featured }))}
+                      className={`w-10 h-5 rounded-full transition-colors relative ${folderForm.featured ? 'bg-amber-500' : 'bg-zinc-600'}`}
+                    >
+                      <span className={`absolute w-4 h-4 bg-white rounded-full top-0.5 transition-transform ${folderForm.featured ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                    </button>
+                    <span className="text-sm text-zinc-300">Featured</span>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-3 pt-4 border-t border-zinc-800">
+                  <button
+                    type="button"
+                    onClick={resetFolderForm}
+                    className="flex-1 px-4 py-2.5 border border-zinc-700 text-zinc-300 rounded-xl hover:bg-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700 flex items-center justify-center gap-2"
+                  >
+                    <Save className="h-4 w-4" />
+                    {editingFolder ? 'Update' : 'Create'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Stock Item Form Modal */}
+      <AnimatePresence>
+        {showStockForm && selectedFolder && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-zinc-900 rounded-2xl w-full max-w-lg border border-zinc-800 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="sticky top-0 bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-white">
+                  {editingStock ? 'Edit Stock Item' : 'Add Stock Item'}
+                </h2>
+                <button onClick={resetStockForm} className="p-2 hover:bg-zinc-800 rounded-lg text-zinc-400">
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
-              {/* Actions */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-zinc-800">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setShowModal(false)}
-                  className="text-zinc-400"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={saving}
-                  className="bg-indigo-600 hover:bg-indigo-700"
-                >
-                  {saving ? (
-                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
-                  ) : (
-                    <><Save className="w-4 h-4 mr-2" /> {editingProduct ? 'Update' : 'Create'}</>
-                  )}
-                </Button>
-              </div>
-            </form>
+              <form onSubmit={handleStockSubmit} className="p-6 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
+                    <input
+                      type="text"
+                      value={stockForm.account_email}
+                      onChange={(e) => setStockForm(prev => ({ ...prev, account_email: e.target.value }))}
+                      placeholder="account@email.com"
+                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
+                    <input
+                      type="text"
+                      value={stockForm.account_password}
+                      onChange={(e) => setStockForm(prev => ({ ...prev, account_password: e.target.value }))}
+                      placeholder="••••••••"
+                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Delivery Content</label>
+                  <textarea
+                    value={stockForm.delivery_content}
+                    onChange={(e) => setStockForm(prev => ({ ...prev, delivery_content: e.target.value }))}
+                    placeholder="Content delivered to buyer..."
+                    rows={3}
+                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+                      Price (৳) <span className="text-zinc-500 text-xs">Default: {selectedFolder.base_price}</span>
+                    </label>
+                    <input
+                      type="number"
+                      value={stockForm.price}
+                      onChange={(e) => setStockForm(prev => ({ ...prev, price: e.target.value }))}
+                      placeholder={selectedFolder.base_price?.toString()}
+                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">Credits</label>
+                    <input
+                      type="number"
+                      value={stockForm.credits}
+                      onChange={(e) => setStockForm(prev => ({ ...prev, credits: e.target.value }))}
+                      placeholder="e.g. 1000000"
+                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Expiry Date</label>
+                  <input
+                    type="date"
+                    value={stockForm.expiry_date}
+                    onChange={(e) => setStockForm(prev => ({ ...prev, expiry_date: e.target.value }))}
+                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Custom Image (Optional)</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={stockForm.custom_image_url}
+                      onChange={(e) => setStockForm(prev => ({ ...prev, custom_image_url: e.target.value }))}
+                      placeholder="Override folder image..."
+                      className="flex-1 px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    />
+                    <label className="px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-700">
+                      <Upload className="h-4 w-4 text-zinc-400" />
+                      <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'stock')} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Notes</label>
+                  <input
+                    type="text"
+                    value={stockForm.notes}
+                    onChange={(e) => setStockForm(prev => ({ ...prev, notes: e.target.value }))}
+                    placeholder="Internal notes..."
+                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t border-zinc-800">
+                  <button
+                    type="button"
+                    onClick={resetStockForm}
+                    className="flex-1 px-4 py-2.5 border border-zinc-700 text-zinc-300 rounded-xl hover:bg-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700 flex items-center justify-center gap-2"
+                  >
+                    <Save className="h-4 w-4" />
+                    {editingStock ? 'Update' : 'Add Stock'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Content */}
+      {!selectedFolder ? (
+        /* Product Folders Grid */
+        folders.length === 0 ? (
+          <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-12 text-center">
+            <FolderOpen className="h-12 w-12 mx-auto text-zinc-600 mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">No Products Yet</h3>
+            <p className="text-zinc-400 mb-6">Create your first product to start adding stock</p>
+            <button
+              onClick={() => setShowFolderForm(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700"
+            >
+              <Plus className="h-5 w-5" />
+              Add First Product
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* Import CSV Modal */}
-      {showImportModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl w-full max-w-md">
-            <div className="flex items-center justify-between p-6 border-b border-zinc-800">
-              <h2 className="text-xl font-bold text-zinc-100">Import Products from CSV</h2>
-              <button
-                onClick={() => setShowImportModal(false)}
-                className="text-zinc-500 hover:text-zinc-300"
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {folders.map((folder) => (
+              <motion.div
+                key={folder.id}
+                layout
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`bg-zinc-900 rounded-2xl border overflow-hidden cursor-pointer group ${
+                  folder.is_active ? 'border-zinc-800' : 'border-zinc-800 opacity-60'
+                }`}
               >
-                <X className="w-5 h-5" />
+                {/* Image */}
+                <div 
+                  onClick={() => openFolderStock(folder)}
+                  className="h-32 bg-zinc-800 flex items-center justify-center overflow-hidden relative"
+                >
+                  {folder.image_url ? (
+                    <img 
+                      src={folder.image_url.startsWith('/api') ? API_URL + folder.image_url : folder.image_url}
+                      alt={folder.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  ) : (
+                    <FolderOpen className="h-12 w-12 text-zinc-600" />
+                  )}
+                  {folder.featured && (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-amber-500 text-white text-xs rounded-full flex items-center gap-1">
+                      <Star className="h-3 w-3" /> Featured
+                    </span>
+                  )}
+                  <span className="absolute top-2 right-2 px-2 py-0.5 bg-violet-600 text-white text-xs rounded-full">
+                    {folder.stock_count || 0} in stock
+                  </span>
+                </div>
+
+                {/* Content */}
+                <div className="p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <div onClick={() => openFolderStock(folder)} className="flex-1">
+                      <h3 className="font-semibold text-white group-hover:text-violet-400 transition-colors">
+                        {folder.name}
+                      </h3>
+                      <p className="text-xs text-zinc-500">{getCategoryName(folder.category_id)}</p>
+                    </div>
+                    <span className="text-lg font-bold text-emerald-400">৳{folder.base_price}</span>
+                  </div>
+
+                  {folder.description && (
+                    <p className="text-sm text-zinc-400 line-clamp-2 mb-3">{folder.description}</p>
+                  )}
+
+                  <div className="flex items-center gap-1 pt-3 border-t border-zinc-800">
+                    <button
+                      onClick={() => openFolderStock(folder)}
+                      className="flex-1 flex items-center justify-center gap-1 py-2 text-sm text-violet-400 hover:bg-violet-500/10 rounded-lg"
+                    >
+                      <Package className="h-4 w-4" /> View Stock
+                    </button>
+                    <button
+                      onClick={() => toggleFolderFeatured(folder)}
+                      className={`p-2 rounded-lg ${folder.featured ? 'text-amber-400 hover:bg-amber-500/10' : 'text-zinc-500 hover:bg-zinc-800'}`}
+                    >
+                      {folder.featured ? <Star className="h-4 w-4" /> : <StarOff className="h-4 w-4" />}
+                    </button>
+                    <button
+                      onClick={() => toggleFolderActive(folder)}
+                      className={`p-2 rounded-lg ${folder.is_active ? 'text-emerald-400 hover:bg-emerald-500/10' : 'text-zinc-500 hover:bg-zinc-800'}`}
+                    >
+                      {folder.is_active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                    </button>
+                    <button
+                      onClick={() => editFolder(folder)}
+                      className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteFolder(folder.id)}
+                      className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )
+      ) : (
+        /* Stock Items Table */
+        <div className="bg-zinc-900 rounded-2xl border border-zinc-800 overflow-hidden">
+          <div className="p-4 border-b border-zinc-800 flex items-center gap-4">
+            {selectedFolder.image_url && (
+              <img 
+                src={selectedFolder.image_url.startsWith('/api') ? API_URL + selectedFolder.image_url : selectedFolder.image_url}
+                alt={selectedFolder.name}
+                className="w-12 h-12 rounded-lg object-cover"
+              />
+            )}
+            <div>
+              <h3 className="font-semibold text-white">{selectedFolder.name}</h3>
+              <p className="text-sm text-zinc-400">{stockItems.length} items in stock</p>
+            </div>
+          </div>
+
+          {stockItems.length === 0 ? (
+            <div className="p-12 text-center">
+              <Package className="h-12 w-12 mx-auto text-zinc-600 mb-4" />
+              <h3 className="text-lg font-semibold text-white mb-2">No Stock Items</h3>
+              <p className="text-zinc-400 mb-6">Add stock items to this product</p>
+              <button
+                onClick={() => setShowStockForm(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700"
+              >
+                <Plus className="h-5 w-5" />
+                Add Stock Item
               </button>
             </div>
-
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-zinc-400">
-                Upload a CSV file to bulk import products. Download the template to see the required format.
-              </p>
-
-              <Button
-                onClick={downloadTemplate}
-                variant="outline"
-                className="w-full border-zinc-700 text-zinc-300"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Download CSV Template
-              </Button>
-
-              <div className="border-2 border-dashed border-zinc-700 rounded-lg p-6 text-center">
-                <input
-                  type="file"
-                  ref={csvInputRef}
-                  onChange={handleCSVImport}
-                  accept=".csv"
-                  className="hidden"
-                />
-                <FileSpreadsheet className="w-10 h-10 mx-auto text-zinc-600 mb-3" />
-                <Button
-                  onClick={() => csvInputRef.current?.click()}
-                  disabled={importing}
-                  className="bg-indigo-600 hover:bg-indigo-700"
-                >
-                  {importing ? (
-                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Importing...</>
-                  ) : (
-                    <><Upload className="w-4 h-4 mr-2" /> Select CSV File</>
-                  )}
-                </Button>
-                <p className="text-xs text-zinc-500 mt-2">CSV files only</p>
-              </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-zinc-800/50">
+                  <tr className="text-left text-sm text-zinc-400">
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Price</th>
+                    <th className="px-4 py-3">Credits</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800">
+                  {stockItems.map((item) => (
+                    <tr key={item.id} className={item.is_sold ? 'opacity-50' : ''}>
+                      <td className="px-4 py-3 text-white">{item.account_email || '-'}</td>
+                      <td className="px-4 py-3 text-emerald-400 font-medium">৳{item.price}</td>
+                      <td className="px-4 py-3 text-zinc-400">{item.credits || '-'}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs ${
+                          item.is_sold ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'
+                        }`}>
+                          {item.is_sold ? 'Sold' : 'Available'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => {
+                              setEditingStock(item);
+                              setStockForm({
+                                account_email: item.account_email || '',
+                                account_password: item.account_password || '',
+                                delivery_content: item.delivery_content || '',
+                                price: item.price?.toString() || '',
+                                credits: item.credits?.toString() || '',
+                                expiry_date: item.expiry_date || '',
+                                custom_image_url: item.custom_image_url || '',
+                                notes: item.notes || ''
+                              });
+                              setShowStockForm(true);
+                            }}
+                            className="p-1.5 text-blue-400 hover:bg-blue-500/10 rounded"
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteStock(item.id)}
+                            className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
   );
-}
+};
+
+export default StoreProducts;
