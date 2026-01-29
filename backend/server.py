@@ -11937,6 +11937,15 @@ async def get_featured_products_new():
     """Get featured product folders for homepage - includes old stock collection"""
     products = []
     
+    # Default pricing for Freepik plans (can be customized in admin)
+    freepik_prices = {
+        "Premium": 350,
+        "Premium+": 450,
+        "Essential": 250,
+        "Business": 550,
+        "Pro": 400,
+    }
+    
     # First get product_folders
     folders = await db.product_folders.find(
         {"is_active": True}, 
@@ -11960,13 +11969,11 @@ async def get_featured_products_new():
     # Also get grouped products from old stock collection (Freepik accounts)
     # Group by plan type
     pipeline = [
-        {"$match": {"sold": {"$ne": True}}},
+        {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None, "$ne": "N/A"}}},
         {"$group": {
             "_id": "$plan",
             "count": {"$sum": 1},
-            "min_price": {"$min": "$price"},
-            "max_price": {"$max": "$price"},
-            "credits": {"$first": "$credits"},
+            "avg_credits": {"$avg": "$credits"},
             "sample_email": {"$first": "$email"}
         }},
         {"$sort": {"count": -1}},
@@ -11976,19 +11983,22 @@ async def get_featured_products_new():
     old_stock_grouped = await db.stock.aggregate(pipeline).to_list(8)
     
     for item in old_stock_grouped:
-        if item["_id"]:  # Has plan name
+        plan_name = item["_id"]
+        if plan_name:  # Has plan name
+            price = freepik_prices.get(plan_name, 300)  # Default price 300
             products.append({
-                "id": f"freepik-{item['_id'].lower().replace(' ', '-').replace('+', 'plus')}",
-                "name": f"Freepik {item['_id']}",
-                "description": f"Premium Freepik {item['_id']} Account",
+                "id": f"freepik-{plan_name.lower().replace(' ', '-').replace('+', 'plus')}",
+                "name": f"Freepik {plan_name}",
+                "description": f"Premium Freepik {plan_name} Account with credits",
                 "stock_count": item["count"],
-                "min_price": item.get("min_price", 0),
-                "max_price": item.get("max_price", 0),
-                "base_price": item.get("min_price", 0),
-                "credits": item.get("credits"),
+                "min_price": price,
+                "max_price": price,
+                "base_price": price,
+                "credits": int(item.get("avg_credits", 0)) if item.get("avg_credits") else None,
                 "is_legacy_stock": True,  # Flag to identify old stock
-                "plan": item["_id"],
-                "featured": True
+                "plan": plan_name,
+                "featured": True,
+                "image_url": "/images/freepik-logo.png"  # Default Freepik image
             })
     
     return {"products": products[:8]}
