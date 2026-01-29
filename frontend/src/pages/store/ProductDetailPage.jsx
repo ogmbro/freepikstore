@@ -129,16 +129,16 @@ const ProductDetailPage = () => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="grid lg:grid-cols-2 gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
           {/* Product Image */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className={`aspect-square rounded-3xl overflow-hidden ${
-              isDark ? 'bg-zinc-900' : 'bg-white'
-            } flex items-center justify-center`}>
+            <div className={`aspect-square sm:aspect-[4/3] lg:aspect-square rounded-2xl sm:rounded-3xl overflow-hidden ${
+              isDark ? 'bg-zinc-900' : 'bg-white border border-slate-200'
+            } flex items-center justify-center p-6 sm:p-8`}>
               {product.image_url ? (
                 <img 
                   src={product.image_url.startsWith('/api') ? API_URL + product.image_url : product.image_url}
