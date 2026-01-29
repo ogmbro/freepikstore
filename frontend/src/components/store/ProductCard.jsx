@@ -62,24 +62,24 @@ const ProductCard = ({ product, compact = false }) => {
       data-testid={`product-card-${product.id}`}
     >
       {/* Image Area */}
-      <div className={`relative h-48 sm:h-40 ${
+      <div className={`relative h-48 sm:h-44 ${
         isDark 
           ? 'bg-gradient-to-br from-slate-800/50 to-slate-900/50' 
-          : 'bg-gradient-to-br from-slate-100 to-slate-50'
-      } flex items-center justify-center overflow-hidden`}>
+          : 'bg-gradient-to-br from-slate-50 to-white'
+      } flex items-center justify-center overflow-hidden p-4`}>
         {product.image_url || product.image ? (
           <img 
             src={(product.image_url || product.image).startsWith('/api') 
               ? `${API_URL}${product.image_url || product.image}` 
               : (product.image_url || product.image)} 
             alt={product.name} 
-            className="h-28 w-28 sm:h-20 sm:w-20 object-contain group-hover:scale-110 transition-transform duration-300"
+            className="max-h-full max-w-full w-auto h-auto object-contain group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className={`w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center ${
+          <div className={`w-24 h-24 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center ${
             isDark ? 'bg-violet-500/20' : 'bg-violet-100'
           }`}>
-            <FolderOpen className={`h-10 w-10 sm:h-8 sm:w-8 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+            <FolderOpen className={`h-12 w-12 sm:h-10 sm:w-10 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
           </div>
         )}
 
