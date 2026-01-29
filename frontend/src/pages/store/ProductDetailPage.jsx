@@ -173,44 +173,44 @@ const ProductDetailPage = () => {
               </Link>
             )}
 
-            <h1 className={`text-3xl sm:text-4xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+            <h1 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {product.name}
             </h1>
 
             {product.description && (
-              <p className={`text-lg ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+              <p className={`text-base sm:text-lg ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
                 {product.description}
               </p>
             )}
 
             {/* Stock Count */}
-            <div className={`flex items-center gap-4 py-4 border-y ${
+            <div className={`flex flex-wrap items-center gap-3 sm:gap-4 py-3 sm:py-4 border-y ${
               isDark ? 'border-zinc-800' : 'border-slate-200'
             }`}>
               <div className="flex items-center gap-2">
                 <Package className={`h-5 w-5 ${stockItems.length > 0 ? 'text-emerald-500' : 'text-rose-500'}`} />
-                <span className={isDark ? 'text-white' : 'text-slate-900'}>
+                <span className={`text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {stockItems.length > 0 ? `${stockItems.length} Available` : 'Out of Stock'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <Zap className="h-5 w-5 text-amber-500" />
-                <span className={isDark ? 'text-zinc-400' : 'text-slate-600'}>Instant Delivery</span>
+                <span className={`text-sm sm:text-base ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Instant Delivery</span>
               </div>
             </div>
 
             {/* Plan Selection (for Freepik with multiple plans) */}
             {product.plans && product.plans.length > 0 && (
               <div className="space-y-3">
-                <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <h3 className={`font-semibold text-base sm:text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Select Plan:
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {product.plans.map((plan) => (
                     <button
                       key={plan.name}
                       onClick={() => setSelectedPlan(plan)}
-                      className={`p-4 rounded-2xl border text-left transition-all ${
+                      className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition-all ${
                         selectedPlan?.name === plan.name
                           ? isDark 
                             ? 'border-violet-500 bg-violet-500/10' 
