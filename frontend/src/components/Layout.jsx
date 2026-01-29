@@ -14,7 +14,9 @@ import {
   Cloud,
   Hash,
   Store,
-  Images
+  Images,
+  FolderOpen,
+  Tags
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
@@ -23,7 +25,8 @@ import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 const navItems = [
   { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { path: "/admin/sliders", label: "Hero Sliders", icon: Images },
-  { path: "/admin/store-products", label: "Store Products", icon: Store },
+  { path: "/admin/categories", label: "Categories", icon: Tags },
+  { path: "/admin/store-products", label: "Products", icon: FolderOpen },
   { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
   { path: "/admin/bases", label: "Base Management", icon: Hash },
