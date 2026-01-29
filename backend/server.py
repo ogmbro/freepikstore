@@ -11605,6 +11605,364 @@ async def get_public_sliders():
     
     return {"sliders": sliders}
 
+# ============== CATEGORY MANAGEMENT APIs ==============
+
+class CategoryCreate(BaseModel):
+    name: str
+    slug: Optional[str] = None
+    description: Optional[str] = None
+    icon: Optional[str] = "sparkles"
+    color: Optional[str] = "violet"
+    is_active: bool = True
+    order: int = 0
+
+@api_router.get("/admin/categories")
+async def get_admin_categories():
+    """Get all categories for admin"""
+    categories = await db.categories.find({}, {"_id": 0}).sort("order", 1).to_list(100)
+    return {"categories": categories}
+
+@api_router.post("/admin/categories")
+async def create_category(category: CategoryCreate):
+    """Create a new category"""
+    # Generate slug if not provided
+    slug = category.slug or category.name.lower().replace(" ", "-").replace("_", "-")
+    slug = ''.join(c for c in slug if c.isalnum() or c == '-')
+    
+    # Check for duplicate slug
+    existing = await db.categories.find_one({"slug": slug})
+    if existing:
+        raise HTTPException(status_code=400, detail="Category with this slug already exists")
+    
+    category_data = {
+        "id": secrets.token_hex(8),
+        "name": category.name,
+        "slug": slug,
+        "description": category.description,
+        "icon": category.icon,
+        "color": category.color,
+        "is_active": category.is_active,
+        "order": category.order,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.categories.insert_one(category_data)
+    return {"success": True, "category": {k: v for k, v in category_data.items() if k != "_id"}}
+
+@api_router.put("/admin/categories/{category_id}")
+async def update_category(category_id: str, category: CategoryCreate):
+    """Update a category"""
+    update_data = {
+        "name": category.name,
+        "slug": category.slug,
+        "description": category.description,
+        "icon": category.icon,
+        "color": category.color,
+        "is_active": category.is_active,
+        "order": category.order,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    result = await db.categories.update_one({"id": category_id}, {"$set": update_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return {"success": True, "message": "Category updated"}
+
+@api_router.delete("/admin/categories/{category_id}")
+async def delete_category(category_id: str):
+    """Delete a category"""
+    result = await db.categories.delete_one({"id": category_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    # Update products in this category to uncategorized
+    await db.product_folders.update_many({"category_id": category_id}, {"$set": {"category_id": None}})
+    return {"success": True, "message": "Category deleted"}
+
+@api_router.get("/store/categories")
+async def get_public_categories():
+    """Get active categories for store"""
+    categories = await db.categories.find({"is_active": True}, {"_id": 0}).sort("order", 1).to_list(50)
+    return {"categories": categories}
+
+# ============== PRODUCT FOLDER (Parent Product) APIs ==============
+
+class ProductFolderCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    category_id: Optional[str] = None
+    image_url: Optional[str] = None
+    base_price: Optional[float] = 0
+    is_active: bool = True
+    featured: bool = False
+
+@api_router.get("/admin/product-folders")
+async def get_admin_product_folders():
+    """Get all product folders for admin"""
+    folders = await db.product_folders.find({}, {"_id": 0}).to_list(500)
+    
+    # Get stock count for each folder
+    for folder in folders:
+        stock_count = await db.product_stock.count_documents({"folder_id": folder["id"]})
+        folder["stock_count"] = stock_count
+    
+    return {"folders": folders}
+
+@api_router.post("/admin/product-folders")
+async def create_product_folder(folder: ProductFolderCreate):
+    """Create a new product folder"""
+    folder_data = {
+        "id": secrets.token_hex(8),
+        "name": folder.name,
+        "description": folder.description,
+        "category_id": folder.category_id,
+        "image_url": folder.image_url,
+        "base_price": folder.base_price,
+        "is_active": folder.is_active,
+        "featured": folder.featured,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.product_folders.insert_one(folder_data)
+    return {"success": True, "folder": {k: v for k, v in folder_data.items() if k != "_id"}}
+
+@api_router.put("/admin/product-folders/{folder_id}")
+async def update_product_folder(folder_id: str, folder: ProductFolderCreate):
+    """Update a product folder"""
+    update_data = {
+        "name": folder.name,
+        "description": folder.description,
+        "category_id": folder.category_id,
+        "image_url": folder.image_url,
+        "base_price": folder.base_price,
+        "is_active": folder.is_active,
+        "featured": folder.featured,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    result = await db.product_folders.update_one({"id": folder_id}, {"$set": update_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Product folder not found")
+    return {"success": True, "message": "Product folder updated"}
+
+@api_router.delete("/admin/product-folders/{folder_id}")
+async def delete_product_folder(folder_id: str):
+    """Delete a product folder and its stock items"""
+    result = await db.product_folders.delete_one({"id": folder_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product folder not found")
+    # Delete all stock items in this folder
+    await db.product_stock.delete_many({"folder_id": folder_id})
+    return {"success": True, "message": "Product folder and stock items deleted"}
+
+@api_router.post("/admin/product-folders/upload-image")
+async def upload_product_folder_image(file: UploadFile = File(...)):
+    """Upload an image for a product folder"""
+    try:
+        upload_dir = Path("uploads/products")
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in ['.jpg', '.jpeg', '.png', '.webp', '.gif']:
+            raise HTTPException(status_code=400, detail="Invalid file type")
+        
+        filename = f"{secrets.token_hex(8)}{file_ext}"
+        file_path = upload_dir / filename
+        
+        with open(file_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+        
+        return {"success": True, "image_url": f"/api/uploads/products/{filename}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ============== PRODUCT STOCK (Individual Items) APIs ==============
+
+class ProductStockCreate(BaseModel):
+    folder_id: str
+    account_email: Optional[str] = None
+    account_password: Optional[str] = None
+    delivery_content: Optional[str] = None
+    price: Optional[float] = None
+    credits: Optional[int] = None
+    expiry_date: Optional[str] = None
+    custom_image_url: Optional[str] = None
+    notes: Optional[str] = None
+    is_sold: bool = False
+
+@api_router.get("/admin/product-stock/{folder_id}")
+async def get_folder_stock(folder_id: str):
+    """Get all stock items for a product folder"""
+    items = await db.product_stock.find({"folder_id": folder_id}, {"_id": 0}).to_list(1000)
+    return {"items": items}
+
+@api_router.post("/admin/product-stock")
+async def add_product_stock(item: ProductStockCreate):
+    """Add a stock item to a product folder"""
+    # Get folder's base price if price not specified
+    folder = await db.product_folders.find_one({"id": item.folder_id}, {"_id": 0})
+    if not folder:
+        raise HTTPException(status_code=404, detail="Product folder not found")
+    
+    item_data = {
+        "id": secrets.token_hex(8),
+        "folder_id": item.folder_id,
+        "account_email": item.account_email,
+        "account_password": item.account_password,
+        "delivery_content": item.delivery_content,
+        "price": item.price if item.price is not None else folder.get("base_price", 0),
+        "credits": item.credits,
+        "expiry_date": item.expiry_date,
+        "custom_image_url": item.custom_image_url,
+        "notes": item.notes,
+        "is_sold": item.is_sold,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.product_stock.insert_one(item_data)
+    return {"success": True, "item": {k: v for k, v in item_data.items() if k != "_id"}}
+
+@api_router.put("/admin/product-stock/{item_id}")
+async def update_product_stock(item_id: str, item: ProductStockCreate):
+    """Update a stock item"""
+    update_data = {
+        "folder_id": item.folder_id,
+        "account_email": item.account_email,
+        "account_password": item.account_password,
+        "delivery_content": item.delivery_content,
+        "price": item.price,
+        "credits": item.credits,
+        "expiry_date": item.expiry_date,
+        "custom_image_url": item.custom_image_url,
+        "notes": item.notes,
+        "is_sold": item.is_sold,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    result = await db.product_stock.update_one({"id": item_id}, {"$set": update_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    return {"success": True, "message": "Stock item updated"}
+
+@api_router.delete("/admin/product-stock/{item_id}")
+async def delete_product_stock(item_id: str):
+    """Delete a stock item"""
+    result = await db.product_stock.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    return {"success": True, "message": "Stock item deleted"}
+
+@api_router.post("/admin/product-stock/bulk-add")
+async def bulk_add_product_stock(folder_id: str = Form(...), file: UploadFile = File(...)):
+    """Bulk add stock items from CSV"""
+    import csv
+    import io
+    
+    folder = await db.product_folders.find_one({"id": folder_id}, {"_id": 0})
+    if not folder:
+        raise HTTPException(status_code=404, detail="Product folder not found")
+    
+    content = await file.read()
+    decoded = content.decode('utf-8')
+    reader = csv.DictReader(io.StringIO(decoded))
+    
+    added = 0
+    for row in reader:
+        item_data = {
+            "id": secrets.token_hex(8),
+            "folder_id": folder_id,
+            "account_email": row.get('email', ''),
+            "account_password": row.get('password', ''),
+            "delivery_content": row.get('delivery_content', ''),
+            "price": float(row.get('price', folder.get('base_price', 0))),
+            "credits": int(row.get('credits', 0)) if row.get('credits') else None,
+            "expiry_date": row.get('expiry_date', ''),
+            "notes": row.get('notes', ''),
+            "is_sold": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.product_stock.insert_one(item_data)
+        added += 1
+    
+    return {"success": True, "added": added}
+
+# ============== PUBLIC STORE APIs (Folder-based) ==============
+
+@api_router.get("/store/product-folders")
+async def get_store_product_folders(category: str = None):
+    """Get product folders for store display"""
+    query = {"is_active": True}
+    if category:
+        # Find category by slug
+        cat = await db.categories.find_one({"slug": category}, {"_id": 0})
+        if cat:
+            query["category_id"] = cat["id"]
+    
+    folders = await db.product_folders.find(query, {"_id": 0}).to_list(200)
+    
+    # Add stock count and min price for each folder
+    for folder in folders:
+        stock_items = await db.product_stock.find(
+            {"folder_id": folder["id"], "is_sold": False}, 
+            {"_id": 0, "price": 1}
+        ).to_list(1000)
+        
+        folder["stock_count"] = len(stock_items)
+        if stock_items:
+            prices = [item.get("price", 0) for item in stock_items if item.get("price")]
+            folder["min_price"] = min(prices) if prices else folder.get("base_price", 0)
+            folder["max_price"] = max(prices) if prices else folder.get("base_price", 0)
+        else:
+            folder["min_price"] = folder.get("base_price", 0)
+            folder["max_price"] = folder.get("base_price", 0)
+    
+    return {"folders": folders}
+
+@api_router.get("/store/product-folders/{folder_id}")
+async def get_store_product_folder_detail(folder_id: str):
+    """Get product folder with its available stock items"""
+    folder = await db.product_folders.find_one({"id": folder_id, "is_active": True}, {"_id": 0})
+    if not folder:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Get available stock items (not sold)
+    stock_items = await db.product_stock.find(
+        {"folder_id": folder_id, "is_sold": False},
+        {"_id": 0, "account_password": 0, "delivery_content": 0}  # Hide sensitive data
+    ).to_list(100)
+    
+    # Get category info
+    if folder.get("category_id"):
+        category = await db.categories.find_one({"id": folder["category_id"]}, {"_id": 0})
+        folder["category"] = category
+    
+    return {"folder": folder, "items": stock_items}
+
+@api_router.get("/store/featured-products")
+async def get_featured_products_new():
+    """Get featured product folders for homepage"""
+    folders = await db.product_folders.find(
+        {"is_active": True, "featured": True}, 
+        {"_id": 0}
+    ).limit(8).to_list(8)
+    
+    # If not enough featured, get recent ones
+    if len(folders) < 8:
+        more_folders = await db.product_folders.find(
+            {"is_active": True, "id": {"$nin": [f["id"] for f in folders]}},
+            {"_id": 0}
+        ).limit(8 - len(folders)).to_list(8 - len(folders))
+        folders.extend(more_folders)
+    
+    # Add stock info
+    for folder in folders:
+        stock_count = await db.product_stock.count_documents({"folder_id": folder["id"], "is_sold": False})
+        folder["stock_count"] = stock_count
+        
+        # Get min price
+        min_item = await db.product_stock.find_one(
+            {"folder_id": folder["id"], "is_sold": False},
+            {"_id": 0, "price": 1},
+            sort=[("price", 1)]
+        )
+        folder["min_price"] = min_item.get("price", folder.get("base_price", 0)) if min_item else folder.get("base_price", 0)
+    
+    return {"products": folders}
+
 # Include router
 app.include_router(api_router)
 
