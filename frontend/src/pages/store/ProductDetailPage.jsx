@@ -6,7 +6,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ArrowLeft, ShoppingCart, Check, Star, Package, 
-  Shield, Zap, ChevronRight, AlertCircle
+  Shield, Zap, ChevronRight, AlertCircle, FolderOpen
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -22,6 +22,7 @@ const ProductDetailPage = () => {
   const [product, setProduct] = useState(null);
   const [stockItems, setStockItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedPlan, setSelectedPlan] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const isDark = theme === 'dark';
 
@@ -34,7 +35,11 @@ const ProductDetailPage = () => {
       const response = await axios.get(`${API_URL}/api/store/product-folders/${productId}`);
       setProduct(response.data.folder);
       setStockItems(response.data.items || []);
-      if (response.data.items?.length > 0) {
+      
+      // If folder has plans (legacy sync), select first plan
+      if (response.data.folder?.plans?.length > 0) {
+        setSelectedPlan(response.data.folder.plans[0]);
+      } else if (response.data.items?.length > 0) {
         setSelectedItem(response.data.items[0]);
       }
     } catch (error) {
@@ -54,12 +59,13 @@ const ProductDetailPage = () => {
 
     addToCart({
       id: item.id,
-      name: product.name,
+      name: `${product.name} ${item.plan || ''}`.trim(),
       email: item.account_email,
       price: item.price,
       credits: item.credits,
       image: item.custom_image_url || product.image_url,
-      folder_id: product.id
+      folder_id: product.id,
+      plan: item.plan
     });
     toast.success('Added to cart!');
   };
@@ -70,6 +76,11 @@ const ProductDetailPage = () => {
     if (credits >= 1000) return `${(credits / 1000).toFixed(0)}k`;
     return credits;
   };
+
+  // Get items for selected plan
+  const filteredItems = selectedPlan 
+    ? stockItems.filter(item => item.plan === selectedPlan.name)
+    : stockItems;
 
   if (loading) {
     return (
@@ -135,7 +146,11 @@ const ProductDetailPage = () => {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Package className={`h-24 w-24 ${isDark ? 'text-zinc-700' : 'text-slate-300'}`} />
+                <div className={`w-32 h-32 rounded-3xl flex items-center justify-center ${
+                  isDark ? 'bg-violet-500/20' : 'bg-violet-100'
+                }`}>
+                  <FolderOpen className={`h-16 w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+                </div>
               )}
             </div>
           </motion.div>
@@ -184,14 +199,62 @@ const ProductDetailPage = () => {
               </div>
             </div>
 
+            {/* Plan Selection (for Freepik with multiple plans) */}
+            {product.plans && product.plans.length > 0 && (
+              <div className="space-y-3">
+                <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Select Plan:
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {product.plans.map((plan) => (
+                    <button
+                      key={plan.name}
+                      onClick={() => setSelectedPlan(plan)}
+                      className={`p-4 rounded-2xl border text-left transition-all ${
+                        selectedPlan?.name === plan.name
+                          ? isDark 
+                            ? 'border-violet-500 bg-violet-500/10' 
+                            : 'border-violet-500 bg-violet-50'
+                          : isDark
+                            ? 'border-zinc-800 hover:border-zinc-700 bg-zinc-900'
+                            : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          {plan.name}
+                        </span>
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${
+                          isDark ? 'bg-emerald-500/20 text-emerald-400' : 'bg-emerald-100 text-emerald-700'
+                        }`}>
+                          {plan.count} in stock
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          ৳{plan.price}
+                        </span>
+                        {plan.avg_credits > 0 && (
+                          <span className={`text-sm flex items-center gap-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                            <Star className="h-4 w-4" />
+                            {formatCredits(plan.avg_credits)}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Stock Items Selection */}
-            {stockItems.length > 0 ? (
+            {filteredItems.length > 0 ? (
               <div className="space-y-4">
                 <h3 className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Select Account:
+                  {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Select Account:'}
                 </h3>
                 <div className="space-y-3 max-h-80 overflow-y-auto pr-2">
-                  {stockItems.map((item) => {
+                  {filteredItems.slice(0, 20).map((item) => {
                     const inCart = isInCart(item.id);
                     return (
                       <div
@@ -242,6 +305,11 @@ const ProductDetailPage = () => {
                       </div>
                     );
                   })}
+                  {filteredItems.length > 20 && (
+                    <p className={`text-center text-sm ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                      +{filteredItems.length - 20} more available
+                    </p>
+                  )}
                 </div>
 
                 {/* Add to Cart Button */}
