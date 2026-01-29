@@ -11894,21 +11894,51 @@ async def get_store_product_folders(category: str = None):
     
     folders = await db.product_folders.find(query, {"_id": 0}).to_list(200)
     
+    # Default pricing for Freepik plans
+    freepik_prices = {
+        "Premium": 350,
+        "Premium+": 450,
+        "Essential": 250,
+        "Business": 550,
+        "Pro": 400,
+    }
+    
     # Add stock count and min price for each folder
     for folder in folders:
-        stock_items = await db.product_stock.find(
-            {"folder_id": folder["id"], "is_sold": False}, 
-            {"_id": 0, "price": 1}
-        ).to_list(1000)
-        
-        folder["stock_count"] = len(stock_items)
-        if stock_items:
-            prices = [item.get("price", 0) for item in stock_items if item.get("price")]
-            folder["min_price"] = min(prices) if prices else folder.get("base_price", 0)
-            folder["max_price"] = max(prices) if prices else folder.get("base_price", 0)
+        # Check if this is a legacy sync folder (syncs with old stock collection)
+        if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+            # Get stock from old collection
+            stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
+            folder["stock_count"] = stock_count
+            
+            # Get price range from plan types
+            pipeline = [
+                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
+                {"$group": {"_id": "$plan", "count": {"$sum": 1}}}
+            ]
+            plans = await db.stock.aggregate(pipeline).to_list(10)
+            if plans:
+                prices = [freepik_prices.get(p["_id"], 300) for p in plans if p["_id"]]
+                folder["min_price"] = min(prices) if prices else 300
+                folder["max_price"] = max(prices) if prices else 500
+            else:
+                folder["min_price"] = 300
+                folder["max_price"] = 500
         else:
-            folder["min_price"] = folder.get("base_price", 0)
-            folder["max_price"] = folder.get("base_price", 0)
+            # Normal folder - get from product_stock collection
+            stock_items = await db.product_stock.find(
+                {"folder_id": folder["id"], "is_sold": False}, 
+                {"_id": 0, "price": 1}
+            ).to_list(1000)
+            
+            folder["stock_count"] = len(stock_items)
+            if stock_items:
+                prices = [item.get("price", 0) for item in stock_items if item.get("price")]
+                folder["min_price"] = min(prices) if prices else folder.get("base_price", 0)
+                folder["max_price"] = max(prices) if prices else folder.get("base_price", 0)
+            else:
+                folder["min_price"] = folder.get("base_price", 0)
+                folder["max_price"] = folder.get("base_price", 0)
     
     return {"folders": folders}
 
@@ -11919,11 +11949,69 @@ async def get_store_product_folder_detail(folder_id: str):
     if not folder:
         raise HTTPException(status_code=404, detail="Product not found")
     
-    # Get available stock items (not sold)
-    stock_items = await db.product_stock.find(
-        {"folder_id": folder_id, "is_sold": False},
-        {"_id": 0, "account_password": 0, "delivery_content": 0}  # Hide sensitive data
-    ).to_list(100)
+    # Default pricing for Freepik plans
+    freepik_prices = {
+        "Premium": 350,
+        "Premium+": 450,
+        "Essential": 250,
+        "Business": 550,
+        "Pro": 400,
+    }
+    
+    stock_items = []
+    
+    # Check if this is a legacy sync folder
+    if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+        # Get stock from old collection grouped by plan
+        pipeline = [
+            {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None, "$ne": "N/A"}}},
+            {"$group": {
+                "_id": "$plan",
+                "count": {"$sum": 1},
+                "avg_credits": {"$avg": "$credits"},
+                "items": {"$push": {
+                    "id": "$id",
+                    "email": "$email",
+                    "credits": "$credits",
+                    "plan": "$plan"
+                }}
+            }},
+            {"$sort": {"count": -1}}
+        ]
+        
+        grouped = await db.stock.aggregate(pipeline).to_list(20)
+        
+        for group in grouped:
+            plan_name = group["_id"]
+            price = freepik_prices.get(plan_name, 300)
+            
+            # Add each item from this plan group
+            for item in group["items"][:50]:  # Limit 50 items per plan
+                stock_items.append({
+                    "id": item["id"],
+                    "account_email": item.get("email", ""),
+                    "credits": item.get("credits"),
+                    "price": price,
+                    "plan": plan_name,
+                    "is_legacy": True
+                })
+        
+        # Also add plan summary to folder
+        folder["plans"] = [
+            {
+                "name": g["_id"],
+                "count": g["count"],
+                "price": freepik_prices.get(g["_id"], 300),
+                "avg_credits": int(g.get("avg_credits", 0)) if g.get("avg_credits") else 0
+            }
+            for g in grouped
+        ]
+    else:
+        # Normal folder - get from product_stock collection
+        stock_items = await db.product_stock.find(
+            {"folder_id": folder_id, "is_sold": False},
+            {"_id": 0, "account_password": 0, "delivery_content": 0}
+        ).to_list(100)
     
     # Get category info
     if folder.get("category_id"):
