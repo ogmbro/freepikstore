@@ -559,11 +559,11 @@ const HomePage = () => {
             </motion.div>
 
             {loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {[...Array(4)].map((_, i) => (
                   <div
                     key={i}
-                    className={`h-52 rounded-2xl animate-pulse ${
+                    className={`h-64 sm:h-52 rounded-2xl animate-pulse ${
                       isDark ? 'bg-white/5' : 'bg-slate-200'
                     }`}
                   />
