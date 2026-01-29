@@ -345,21 +345,25 @@ const HomePage = () => {
                 
                 {showCategories && (
                   <div className="pl-4 space-y-1">
-                    {categories.map((cat) => (
-                      <Link
-                        key={cat.id}
-                        to={`/store/shop?category=${cat.id}`}
-                        onClick={() => { setShowCategories(false); setMobileMenuOpen(false); }}
-                        className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm ${
-                          isDark ? 'text-slate-400 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${cat.gradient} flex items-center justify-center`}>
-                          <cat.icon className="h-4 w-4 text-white" />
-                        </div>
-                        {cat.name}
-                      </Link>
-                    ))}
+                    {categories.map((cat) => {
+                      const IconComponent = iconMap[cat.icon] || iconMap.default;
+                      const gradient = colorGradients[cat.color] || colorGradients.default;
+                      return (
+                        <Link
+                          key={cat.id}
+                          to={`/store/shop?category=${cat.slug}`}
+                          onClick={() => { setShowCategories(false); setMobileMenuOpen(false); }}
+                          className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm ${
+                            isDark ? 'text-slate-400 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+                            <IconComponent className="h-4 w-4 text-white" />
+                          </div>
+                          {cat.name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
                 
