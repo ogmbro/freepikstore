@@ -103,23 +103,23 @@ const ProductCard = ({ product, compact = false }) => {
       </div>
 
       {/* Content */}
-      <div className={`${compact ? 'p-3' : 'p-4'}`}>
-        <h3 className={`font-semibold truncate ${compact ? 'text-sm' : 'text-base'} ${
+      <div className="p-4 sm:p-4">
+        <h3 className={`font-semibold truncate text-lg sm:text-base ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>
           {product.name || product.plan || 'Premium Account'}
         </h3>
 
         {product.description && (
-          <p className={`text-xs truncate mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+          <p className={`text-sm sm:text-xs truncate mt-1 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             {product.description}
           </p>
         )}
 
         {product.credits && (
           <div className="flex items-center gap-1.5 mt-2">
-            <Star className={`h-3.5 w-3.5 ${isDark ? 'text-amber-400' : 'text-amber-500'}`} />
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <Star className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${isDark ? 'text-amber-400' : 'text-amber-500'}`} />
+            <span className={`text-sm sm:text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               {formatCredits(product.credits)} credits
             </span>
           </div>
@@ -129,15 +129,15 @@ const ProductCard = ({ product, compact = false }) => {
           <div className="flex items-baseline gap-1">
             {product.min_price !== product.max_price && product.max_price ? (
               <>
-                <span className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <span className={`text-xl sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   ৳{price?.toFixed(0)}
                 </span>
-                <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                <span className={`text-sm sm:text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   - ৳{product.max_price?.toFixed(0)}
                 </span>
               </>
             ) : (
-              <span className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <span className={`text-xl sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 ৳{price?.toFixed(0)}
               </span>
             )}
