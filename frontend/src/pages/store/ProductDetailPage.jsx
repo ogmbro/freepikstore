@@ -143,13 +143,13 @@ const ProductDetailPage = () => {
                 <img 
                   src={product.image_url.startsWith('/api') ? API_URL + product.image_url : product.image_url}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className="max-w-full max-h-full w-auto h-auto object-contain"
                 />
               ) : (
-                <div className={`w-32 h-32 rounded-3xl flex items-center justify-center ${
+                <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-2xl sm:rounded-3xl flex items-center justify-center ${
                   isDark ? 'bg-violet-500/20' : 'bg-violet-100'
                 }`}>
-                  <FolderOpen className={`h-16 w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+                  <FolderOpen className={`h-14 w-14 sm:h-16 sm:w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
                 </div>
               )}
             </div>
@@ -159,7 +159,7 @@ const ProductDetailPage = () => {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="space-y-6"
+            className="space-y-4 sm:space-y-6"
           >
             {/* Category Badge */}
             {product.category && (
