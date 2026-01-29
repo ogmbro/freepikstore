@@ -8,9 +8,49 @@ English
 
 ## What's Been Implemented
 
-### ✅ Latest Updates (January 28, 2026)
+### ✅ Latest Updates (January 29, 2026)
 
-#### Hero Slider System (NEW)
+#### Product Folder System (NEW - Major Feature)
+- [x] **Products as Folders** - Products like "Freepik Premium" are now parent items
+- [x] Each folder can contain multiple stock items (individual accounts)
+- [x] One image per product folder applies to all stock items by default
+- [x] Optional custom image per stock item
+- [x] Stock items have: email, password, price, credits, expiry date, notes
+- [x] Clicking product on store → shows all available stock items to purchase
+
+#### Dynamic Categories System (NEW)
+- [x] **Admin Category Management** - Create/Edit/Delete categories
+- [x] Categories have: name, slug, description, icon, color
+- [x] 8 preset color gradients
+- [x] Categories appear dynamically in frontend navbar dropdown
+- [x] Filter products by category on shop page
+
+#### Lenis Smooth Scrolling (NEW)
+- [x] Installed `@studio-freight/lenis` for buttery smooth scrolling
+- [x] Professional scrolling experience throughout the site
+
+#### Scroll-to-Top Fix (NEW)
+- [x] Automatically scrolls to top when navigating between pages
+- [x] Fixed issue where clicking login from bottom of page didn't show top
+
+#### New Admin Pages
+- [x] `/admin/categories` - Category management with CRUD
+- [x] `/admin/store-products` - Product folder management with stock items
+- [x] Updated sidebar: Categories, Products (folder icon)
+
+#### New APIs
+- [x] `GET/POST/PUT/DELETE /api/admin/categories` - Category CRUD
+- [x] `GET/POST/PUT/DELETE /api/admin/product-folders` - Product folder CRUD
+- [x] `GET/POST/PUT/DELETE /api/admin/product-stock/{folder_id}` - Stock item CRUD
+- [x] `POST /api/admin/product-stock/bulk-add` - Bulk CSV import for stock
+- [x] `GET /api/store/categories` - Public categories
+- [x] `GET /api/store/product-folders` - Public product folders
+- [x] `GET /api/store/product-folders/{id}` - Product detail with stock items
+- [x] `GET /api/store/featured-products` - Featured products for homepage
+
+### Previous Updates (January 28, 2026)
+
+#### Hero Slider System
 - [x] **Auto-sliding hero banner** on homepage with smooth transitions
 - [x] Slides auto-change every 5 seconds (pauses on hover)
 - [x] Manual navigation with prev/next buttons and dot indicators
@@ -21,13 +61,12 @@ English
 - [x] Custom gradient color selection
 - [x] Reorder, activate/deactivate sliders
 
-#### Categories Dropdown (NEW)
+#### Categories Dropdown
 - [x] **Prominent Categories button** in navbar (purple styled)
-- [x] Dropdown shows all 6 categories with colorful icons
+- [x] Dropdown shows dynamic categories with colorful icons
 - [x] Mobile accordion-style categories in hamburger menu
-- [x] Removed old category section from homepage
 
-#### Homepage Redesign (NEW)
+#### Homepage Redesign
 - [x] Compact slider height (320-380px)
 - [x] Clean professional layout
 - [x] Trust badges below slider
@@ -47,37 +86,6 @@ English
   - Verifies against bot's user database
   - Syncs balance, purchase history, membership status
   - Shows Telegram username, Premium/Reseller badges
-
-#### Product Management
-- [x] **Image Upload** - Direct upload instead of just URLs
-- [x] **CSV Bulk Import** - Import products from CSV files
-- [x] **Product Variants** - Multiple pricing options (1 Month, 3 Months, 1 Year)
-
-### AI Bazaar Website
-- [x] Homepage with hero section, categories, featured products
-- [x] Shop page with product grid, filters, search
-- [x] Cart & Checkout with balance payment
-- [x] User account dashboard with auth provider info
-- [x] Light/Dark theme toggle
-- [x] Mobile responsive design
-- [x] Framer Motion animations
-
-### Backend APIs
-- [x] `POST /api/store/auth/google` - Google OAuth login
-- [x] `POST /api/store/auth/telegram` - Telegram ID login
-- [x] `POST /api/admin/upload-image` - Image upload
-- [x] `POST /api/admin/store-products/bulk-import` - CSV import
-- [x] `GET /api/admin/store-products/csv-template` - Download template
-- [x] All store product CRUD operations
-
-## Authentication Methods
-
-### 1. Email/Password
-- Traditional registration and login
-- Password hashed with SHA-256
-
-### 2. Google OAuth
-- Via Emergent Auth (`auth.emergentagent.com`)
 - Creates/updates store_users record
 - Syncs Google profile picture
 
