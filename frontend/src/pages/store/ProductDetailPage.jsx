@@ -129,16 +129,16 @@ const ProductDetailPage = () => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <div className="grid lg:grid-cols-2 gap-5 lg:gap-8">
           {/* Product Image */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className={`aspect-square sm:aspect-[4/3] lg:aspect-square rounded-2xl sm:rounded-3xl overflow-hidden ${
+            <div className={`aspect-[4/3] sm:aspect-square rounded-2xl overflow-hidden ${
               isDark ? 'bg-zinc-900' : 'bg-white border border-slate-200'
-            } flex items-center justify-center p-6 sm:p-8`}>
+            } flex items-center justify-center p-4 sm:p-8`}>
               {product.image_url ? (
                 <img 
                   src={product.image_url.startsWith('/api') ? API_URL + product.image_url : product.image_url}
@@ -146,10 +146,10 @@ const ProductDetailPage = () => {
                   className="max-w-full max-h-full w-auto h-auto object-contain"
                 />
               ) : (
-                <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-2xl sm:rounded-3xl flex items-center justify-center ${
+                <div className={`w-24 h-24 sm:w-32 sm:h-32 rounded-2xl flex items-center justify-center ${
                   isDark ? 'bg-violet-500/20' : 'bg-violet-100'
                 }`}>
-                  <FolderOpen className={`h-14 w-14 sm:h-16 sm:w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+                  <FolderOpen className={`h-12 w-12 sm:h-16 sm:w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
                 </div>
               )}
             </div>
@@ -159,7 +159,7 @@ const ProductDetailPage = () => {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="space-y-4 sm:space-y-6"
+            className="space-y-4"
           >
             {/* Category Badge */}
             {product.category && (
@@ -178,24 +178,24 @@ const ProductDetailPage = () => {
             </h1>
 
             {product.description && (
-              <p className={`text-base sm:text-lg ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+              <p className={`text-sm sm:text-base ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
                 {product.description}
               </p>
             )}
 
             {/* Stock Count */}
-            <div className={`flex flex-wrap items-center gap-3 sm:gap-4 py-3 sm:py-4 border-y ${
+            <div className={`flex flex-wrap items-center gap-3 py-3 border-y ${
               isDark ? 'border-zinc-800' : 'border-slate-200'
             }`}>
-              <div className="flex items-center gap-2">
-                <Package className={`h-5 w-5 ${stockItems.length > 0 ? 'text-emerald-500' : 'text-rose-500'}`} />
-                <span className={`text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className="flex items-center gap-1.5">
+                <Package className={`h-4 w-4 sm:h-5 sm:w-5 ${stockItems.length > 0 ? 'text-emerald-500' : 'text-rose-500'}`} />
+                <span className={`text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {stockItems.length > 0 ? `${stockItems.length} Available` : 'Out of Stock'}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Zap className="h-5 w-5 text-amber-500" />
-                <span className={`text-sm sm:text-base ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Instant Delivery</span>
+              <div className="flex items-center gap-1.5">
+                <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
+                <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Instant Delivery</span>
               </div>
             </div>
 
