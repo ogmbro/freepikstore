@@ -11453,9 +11453,14 @@ async def store_checkout(checkout_data: StoreCheckout):
         total_spent += item["price"]
     
     if not purchased_items:
-        error_msg = "No valid items available for purchase"
+        error_msg = "No valid accounts available for purchase"
         if failed_items:
-            error_msg = f"All items failed validation: {failed_items[0].get('reason', 'Unknown error')}"
+            # More user-friendly error message
+            reason = failed_items[0].get('reason', 'Unknown error')
+            if 'expired' in reason.lower() or '401' in reason:
+                error_msg = f"Sorry, no valid accounts available in this plan. All accounts have expired. Please try a different plan or check back later."
+            else:
+                error_msg = f"Purchase failed: {reason}"
         raise HTTPException(status_code=400, detail=error_msg)
     
     # Create order record
