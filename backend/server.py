@@ -10744,6 +10744,13 @@ async def update_settings(settings_update: SettingsUpdate):
         env_path.write_text(env_content)
         logger.info("CryptoPay token updated in .env")
     
+    # Website checkout validation settings
+    if settings_update.skip_cookie_validation is not None:
+        update_dict["skip_cookie_validation"] = settings_update.skip_cookie_validation
+    
+    if settings_update.auto_swap_invalid_cookies is not None:
+        update_dict["auto_swap_invalid_cookies"] = settings_update.auto_swap_invalid_cookies
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
