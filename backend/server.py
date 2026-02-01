@@ -11329,13 +11329,37 @@ async def store_checkout(checkout_data: StoreCheckout):
         if user.get("balance", 0) < checkout_data.total:
             raise HTTPException(status_code=400, detail="Insufficient balance")
     
-    # Process each item
+    # Process each item with validation
     purchased_items = []
+    failed_items = []
     total_spent = 0
     
     for item in checkout_data.items:
         stock_item = await db.stock.find_one({"id": item["product_id"], "sold": False})
         if not stock_item:
+            failed_items.append({"product_id": item["product_id"], "reason": "Not available"})
+            continue
+        
+        # Validate cookie before purchase (like bot does)
+        validation_result = None
+        cookie_content = ""
+        if stock_item.get("file_content"):
+            try:
+                cookie_content = base64.b64decode(stock_item["file_content"]).decode('utf-8', errors='replace')
+                validation_result = await validate_cookie_for_purchase(cookie_content)
+            except Exception as e:
+                logger.error(f"Cookie validation error: {e}")
+                validation_result = {"valid": False, "error": str(e)}
+        
+        # If cookie is invalid, skip this item and try next
+        if validation_result and not validation_result.get("valid", False):
+            logger.warning(f"Invalid cookie for {item['product_id']}: {validation_result.get('error')}")
+            # Mark as invalid but don't sell
+            await db.stock.update_one(
+                {"id": item["product_id"]},
+                {"$set": {"last_check": datetime.now(timezone.utc).isoformat(), "last_check_result": "invalid"}}
+            )
+            failed_items.append({"product_id": item["product_id"], "reason": validation_result.get("error", "Invalid account")})
             continue
         
         # Mark as sold
@@ -11344,20 +11368,28 @@ async def store_checkout(checkout_data: StoreCheckout):
             {"$set": {
                 "sold": True,
                 "sold_to": checkout_data.user_id,
-                "sold_at": datetime.now(timezone.utc).isoformat()
+                "sold_at": datetime.now(timezone.utc).isoformat(),
+                "sold_via": "website"
             }}
         )
         
         purchased_items.append({
             "product_id": item["product_id"],
             "product_name": stock_item.get("plan", "Premium Account"),
+            "account_email": stock_item.get("email", ""),
             "credentials": stock_item.get("file_content", ""),
-            "price": item["price"]
+            "price": item["price"],
+            "credits": validation_result.get("credits", stock_item.get("credits", 0)) if validation_result else stock_item.get("credits", 0),
+            "plan_details": validation_result.get("plan", "N/A") if validation_result else "N/A",
+            "validation": validation_result
         })
         total_spent += item["price"]
     
     if not purchased_items:
-        raise HTTPException(status_code=400, detail="No items available for purchase")
+        error_msg = "No valid items available for purchase"
+        if failed_items:
+            error_msg = f"All items failed validation: {failed_items[0].get('reason', 'Unknown error')}"
+        raise HTTPException(status_code=400, detail=error_msg)
     
     # Create order record
     order_id = generate_id()
@@ -11381,16 +11413,23 @@ async def store_checkout(checkout_data: StoreCheckout):
             {"$set": {"balance": new_balance}, "$inc": {"purchases_count": len(purchased_items)}}
         )
     
-    # Create purchase records for user
+    # Create purchase records for user with full details
     for item in purchased_items:
+        purchase_id = generate_id()
         await db.store_purchases.insert_one({
-            "id": generate_id(),
+            "id": purchase_id,
             "user_id": checkout_data.user_id,
             "order_id": order_id,
+            "product_id": item["product_id"],
             "product_name": item["product_name"],
+            "account_email": item.get("account_email", ""),
             "credentials": item["credentials"],
             "price": item["price"],
+            "credits": item.get("credits", 0),
+            "plan_details": item.get("plan_details", "N/A"),
             "status": "delivered",
+            "refund_eligible": True,
+            "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
             "purchased_at": datetime.now(timezone.utc).isoformat()
         })
     
@@ -11398,6 +11437,8 @@ async def store_checkout(checkout_data: StoreCheckout):
         "success": True,
         "order_id": order_id,
         "items_count": len(purchased_items),
+        "failed_count": len(failed_items),
+        "failed_items": failed_items,
         "total": total_spent,
         "new_balance": new_balance
     }
