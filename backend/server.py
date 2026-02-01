@@ -185,6 +185,8 @@ class SettingsUpdate(BaseModel):
     deposit_agent_username: Optional[str] = None
     bot_token: Optional[str] = None
     cryptopay_token: Optional[str] = None
+    skip_cookie_validation: Optional[bool] = None
+    auto_swap_invalid_cookies: Optional[bool] = None
 
 class AdminLogin(BaseModel):
     password: str
