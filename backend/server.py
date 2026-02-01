@@ -10423,7 +10423,7 @@ async def create_zinipay_payment(amount: float, user_telegram_id: str, username:
     invoice_id = str(uuid.uuid4())
     
     # Get the base URL for webhooks
-    base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://aitools-shop.preview.emergentagent.com')
+    base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://tech-bazaar-207.preview.emergentagent.com')
     
     payload = {
         "amount": str(amount),

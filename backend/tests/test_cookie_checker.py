@@ -342,7 +342,7 @@ class TestBackendServerStatus:
         """Test backend API root endpoint"""
         import requests
         
-        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://aitools-shop.preview.emergentagent.com')
+        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://tech-bazaar-207.preview.emergentagent.com')
         response = requests.get(f"{base_url}/api/")
         
         assert response.status_code == 200
@@ -355,7 +355,7 @@ class TestBackendServerStatus:
         """Test bot status endpoint"""
         import requests
         
-        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://aitools-shop.preview.emergentagent.com')
+        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://tech-bazaar-207.preview.emergentagent.com')
         response = requests.get(f"{base_url}/api/bot/status")
         
         assert response.status_code == 200
