@@ -14,7 +14,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const PurchasesPage = () => {
   const { theme } = useTheme();
-  const { user, isLoggedIn, token } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const navigate = useNavigate();
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,24 +27,49 @@ const PurchasesPage = () => {
       return;
     }
     fetchPurchases();
-  }, [isLoggedIn, navigate]);
+  }, [isLoggedIn, navigate, user]);
 
   const fetchPurchases = async () => {
+    if (!user) return;
+    
     try {
-      // Try to get purchases from web user or telegram user
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      let allPurchases = [];
       
-      // Check if user is telegram-linked
-      if (user?.telegram_id) {
-        const response = await axios.get(`${API_URL}/api/users/me/bot-purchases`, { headers });
-        setPurchases(response.data.purchases || []);
-      } else {
-        const response = await axios.get(`${API_URL}/api/store/purchases`, { headers });
-        setPurchases(response.data.purchases || []);
+      // If user logged in via Telegram, fetch bot purchases
+      if (user.telegram_id) {
+        try {
+          const botResponse = await axios.get(`${API_URL}/api/store/user/${user.telegram_id}/bot-purchases`);
+          if (botResponse.data.purchases) {
+            allPurchases = [...allPurchases, ...botResponse.data.purchases];
+          }
+        } catch (e) {
+          console.log('No bot purchases found');
+        }
       }
+      
+      // Also fetch store purchases using user ID
+      const userId = user.id || user.telegram_id;
+      if (userId) {
+        try {
+          const storeResponse = await axios.get(`${API_URL}/api/store/user/${userId}/purchases`);
+          if (storeResponse.data.purchases) {
+            allPurchases = [...allPurchases, ...storeResponse.data.purchases];
+          }
+        } catch (e) {
+          console.log('No store purchases found');
+        }
+      }
+      
+      // Sort by date, newest first
+      allPurchases.sort((a, b) => {
+        const dateA = new Date(a.purchased_at || a.date || a.created_at || 0);
+        const dateB = new Date(b.purchased_at || b.date || b.created_at || 0);
+        return dateB - dateA;
+      });
+      
+      setPurchases(allPurchases);
     } catch (error) {
       console.error('Error fetching purchases:', error);
-      // Show empty state instead of error
       setPurchases([]);
     } finally {
       setLoading(false);
