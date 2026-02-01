@@ -11451,7 +11451,183 @@ async def get_user_purchases(user_id: str):
         {"_id": 0}
     ).sort("purchased_at", -1).to_list(100)
     
+    # Don't send raw credentials in list view for security
+    for p in purchases:
+        if p.get("credentials"):
+            p["has_credentials"] = True
+            del p["credentials"]
+    
     return {"purchases": purchases}
+
+# Get single purchase with full credentials
+@api_router.get("/store/user/{user_id}/purchases/{purchase_id}")
+async def get_purchase_details(user_id: str, purchase_id: str):
+    """Get full purchase details including cookie/credentials"""
+    purchase = await db.store_purchases.find_one(
+        {"id": purchase_id, "user_id": user_id},
+        {"_id": 0}
+    )
+    
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    
+    # Decode credentials if present
+    cookie_text = ""
+    if purchase.get("credentials"):
+        try:
+            cookie_text = base64.b64decode(purchase["credentials"]).decode('utf-8', errors='replace')
+        except:
+            cookie_text = purchase.get("credentials", "")
+    
+    # Check warranty status
+    warranty_active = False
+    if purchase.get("warranty_expires"):
+        try:
+            warranty_date = datetime.fromisoformat(purchase["warranty_expires"].replace('Z', '+00:00'))
+            warranty_active = warranty_date > datetime.now(timezone.utc)
+        except:
+            warranty_active = False
+    
+    return {
+        "purchase": purchase,
+        "cookie_content": cookie_text,
+        "warranty_active": warranty_active,
+        "can_refund": purchase.get("refund_eligible", False) and warranty_active and purchase.get("status") != "refunded"
+    }
+
+# Validate purchased account (re-check cookie)
+@api_router.post("/store/user/{user_id}/purchases/{purchase_id}/validate")
+async def validate_purchased_account(user_id: str, purchase_id: str):
+    """Validate if purchased account/cookie is still working"""
+    purchase = await db.store_purchases.find_one(
+        {"id": purchase_id, "user_id": user_id},
+        {"_id": 0}
+    )
+    
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    
+    if not purchase.get("credentials"):
+        return {"valid": False, "error": "No credentials found"}
+    
+    try:
+        cookie_text = base64.b64decode(purchase["credentials"]).decode('utf-8', errors='replace')
+        result = await validate_cookie_for_purchase(cookie_text)
+        
+        # Update purchase with last check result
+        await db.store_purchases.update_one(
+            {"id": purchase_id},
+            {"$set": {
+                "last_check": datetime.now(timezone.utc).isoformat(),
+                "last_check_valid": result.get("valid", False),
+                "last_check_credits": result.get("credits", 0)
+            }}
+        )
+        
+        return {
+            "valid": result.get("valid", False),
+            "credits": result.get("credits", 0),
+            "plan": result.get("plan", "N/A"),
+            "error": result.get("error"),
+            "checked_at": datetime.now(timezone.utc).isoformat()
+        }
+    except Exception as e:
+        logger.error(f"Validation error: {e}")
+        return {"valid": False, "error": str(e)}
+
+# Request refund
+class RefundRequest(BaseModel):
+    reason: str = ""
+
+@api_router.post("/store/user/{user_id}/purchases/{purchase_id}/refund")
+async def request_refund(user_id: str, purchase_id: str, refund_data: RefundRequest):
+    """Request refund for a purchase - validates cookie and processes if invalid"""
+    purchase = await db.store_purchases.find_one(
+        {"id": purchase_id, "user_id": user_id},
+        {"_id": 0}
+    )
+    
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    
+    if purchase.get("status") == "refunded":
+        raise HTTPException(status_code=400, detail="Already refunded")
+    
+    # Check warranty period
+    warranty_active = False
+    if purchase.get("warranty_expires"):
+        try:
+            warranty_date = datetime.fromisoformat(purchase["warranty_expires"].replace('Z', '+00:00'))
+            warranty_active = warranty_date > datetime.now(timezone.utc)
+        except:
+            pass
+    
+    if not warranty_active:
+        raise HTTPException(status_code=400, detail="Warranty period has expired (30 days)")
+    
+    # Validate cookie to confirm it's invalid
+    is_invalid = False
+    validation_error = ""
+    
+    if purchase.get("credentials"):
+        try:
+            cookie_text = base64.b64decode(purchase["credentials"]).decode('utf-8', errors='replace')
+            result = await validate_cookie_for_purchase(cookie_text)
+            is_invalid = not result.get("valid", False)
+            validation_error = result.get("error", "")
+        except Exception as e:
+            is_invalid = True
+            validation_error = str(e)
+    else:
+        is_invalid = True
+        validation_error = "No credentials"
+    
+    if not is_invalid:
+        raise HTTPException(status_code=400, detail="Account is still valid. Refunds are only for invalid/expired accounts.")
+    
+    # Process refund
+    user = await db.store_users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    refund_amount = purchase.get("price", 0)
+    new_balance = user.get("balance", 0) + refund_amount
+    
+    # Update user balance
+    await db.store_users.update_one(
+        {"id": user_id},
+        {"$set": {"balance": new_balance}}
+    )
+    
+    # Update purchase status
+    await db.store_purchases.update_one(
+        {"id": purchase_id},
+        {"$set": {
+            "status": "refunded",
+            "refund_eligible": False,
+            "refunded_at": datetime.now(timezone.utc).isoformat(),
+            "refund_reason": refund_data.reason or validation_error,
+            "refund_amount": refund_amount
+        }}
+    )
+    
+    # Create transaction record
+    await db.store_transactions.insert_one({
+        "id": generate_id(),
+        "user_id": user_id,
+        "type": "refund",
+        "amount": refund_amount,
+        "description": f"Refund for {purchase.get('product_name', 'product')} - {validation_error}",
+        "purchase_id": purchase_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {
+        "success": True,
+        "refund_amount": refund_amount,
+        "new_balance": new_balance,
+        "message": f"Refund of ৳{refund_amount} processed successfully"
+    }
 
 # User Transactions
 @api_router.get("/store/user/{user_id}/transactions")
