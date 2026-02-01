@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ChevronLeft, ShoppingBag, Package, Calendar, 
-  Download, Eye, Star, CheckCircle, Clock, XCircle
+  Eye, EyeOff, Star, CheckCircle, Clock, XCircle,
+  Copy, RefreshCw, AlertTriangle, Shield, Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -14,11 +15,14 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const PurchasesPage = () => {
   const { theme } = useTheme();
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, updateBalance } = useAuth();
   const navigate = useNavigate();
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPurchase, setSelectedPurchase] = useState(null);
+  const [expandedPurchase, setExpandedPurchase] = useState(null);
+  const [purchaseDetails, setPurchaseDetails] = useState({});
+  const [validating, setValidating] = useState({});
+  const [refunding, setRefunding] = useState({});
   const isDark = theme === 'dark';
 
   useEffect(() => {
@@ -40,7 +44,7 @@ const PurchasesPage = () => {
         try {
           const botResponse = await axios.get(`${API_URL}/api/store/user/${user.telegram_id}/bot-purchases`);
           if (botResponse.data.purchases) {
-            allPurchases = [...allPurchases, ...botResponse.data.purchases];
+            allPurchases = [...allPurchases, ...botResponse.data.purchases.map(p => ({...p, source: 'bot'}))];
           }
         } catch (e) {
           console.log('No bot purchases found');
@@ -53,7 +57,7 @@ const PurchasesPage = () => {
         try {
           const storeResponse = await axios.get(`${API_URL}/api/store/user/${userId}/purchases`);
           if (storeResponse.data.purchases) {
-            allPurchases = [...allPurchases, ...storeResponse.data.purchases];
+            allPurchases = [...allPurchases, ...storeResponse.data.purchases.map(p => ({...p, source: 'store'}))];
           }
         } catch (e) {
           console.log('No store purchases found');
@@ -74,6 +78,91 @@ const PurchasesPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchPurchaseDetails = async (purchaseId) => {
+    const userId = user.id || user.telegram_id;
+    try {
+      const response = await axios.get(`${API_URL}/api/store/user/${userId}/purchases/${purchaseId}`);
+      setPurchaseDetails(prev => ({...prev, [purchaseId]: response.data}));
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching purchase details:', error);
+      toast.error('Failed to load details');
+      return null;
+    }
+  };
+
+  const handleExpand = async (purchase) => {
+    if (expandedPurchase === purchase.id) {
+      setExpandedPurchase(null);
+      return;
+    }
+    
+    setExpandedPurchase(purchase.id);
+    
+    // Fetch full details if not already loaded
+    if (!purchaseDetails[purchase.id] && purchase.source === 'store') {
+      await fetchPurchaseDetails(purchase.id);
+    }
+  };
+
+  const validateAccount = async (purchaseId) => {
+    const userId = user.id || user.telegram_id;
+    setValidating(prev => ({...prev, [purchaseId]: true}));
+    
+    try {
+      const response = await axios.post(`${API_URL}/api/store/user/${userId}/purchases/${purchaseId}/validate`);
+      
+      if (response.data.valid) {
+        toast.success(`Account is valid! Credits: ${response.data.credits || 0}`);
+      } else {
+        toast.error(`Account invalid: ${response.data.error || 'Unknown error'}`);
+      }
+      
+      // Refresh details
+      await fetchPurchaseDetails(purchaseId);
+    } catch (error) {
+      toast.error('Validation failed');
+    } finally {
+      setValidating(prev => ({...prev, [purchaseId]: false}));
+    }
+  };
+
+  const requestRefund = async (purchaseId) => {
+    const userId = user.id || user.telegram_id;
+    
+    if (!confirm('Request refund? This will validate the account first. Refunds are only for invalid/expired accounts.')) {
+      return;
+    }
+    
+    setRefunding(prev => ({...prev, [purchaseId]: true}));
+    
+    try {
+      const response = await axios.post(`${API_URL}/api/store/user/${userId}/purchases/${purchaseId}/refund`, {
+        reason: 'Account expired/invalid'
+      });
+      
+      if (response.data.success) {
+        toast.success(response.data.message);
+        // Update user balance
+        if (updateBalance) {
+          updateBalance(response.data.new_balance);
+        }
+        // Refresh purchases
+        await fetchPurchases();
+      }
+    } catch (error) {
+      const errMsg = error.response?.data?.detail || 'Refund failed';
+      toast.error(errMsg);
+    } finally {
+      setRefunding(prev => ({...prev, [purchaseId]: false}));
+    }
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Copied to clipboard!');
   };
 
   const formatDate = (dateString) => {
@@ -103,6 +192,8 @@ const PurchasesPage = () => {
       case 'pending':
       case 'processing':
         return 'text-amber-500 bg-amber-500/10';
+      case 'refunded':
+        return 'text-blue-500 bg-blue-500/10';
       case 'cancelled':
       case 'failed':
         return 'text-rose-500 bg-rose-500/10';
@@ -119,6 +210,8 @@ const PurchasesPage = () => {
       case 'pending':
       case 'processing':
         return Clock;
+      case 'refunded':
+        return RefreshCw;
       case 'cancelled':
       case 'failed':
         return XCircle;
@@ -141,6 +234,7 @@ const PurchasesPage = () => {
           <button 
             onClick={() => navigate('/store/account')}
             className={`p-2 -ml-2 rounded-xl ${isDark ? 'hover:bg-white/5' : 'hover:bg-slate-100'}`}
+            data-testid="back-button"
           >
             <ChevronLeft className={`h-6 w-6 ${isDark ? 'text-white' : 'text-slate-900'}`} />
           </button>
@@ -173,6 +267,7 @@ const PurchasesPage = () => {
             <Link
               to="/store/shop"
               className="inline-flex items-center gap-2 px-6 py-3 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors"
+              data-testid="start-shopping-btn"
             >
               <ShoppingBag className="h-5 w-5" />
               Start Shopping
@@ -182,6 +277,9 @@ const PurchasesPage = () => {
           <div className="space-y-4">
             {purchases.map((purchase, index) => {
               const StatusIcon = getStatusIcon(purchase.status);
+              const isExpanded = expandedPurchase === purchase.id;
+              const details = purchaseDetails[purchase.id];
+              
               return (
                 <motion.div
                   key={purchase.id || index}
@@ -191,26 +289,27 @@ const PurchasesPage = () => {
                   className={`rounded-2xl overflow-hidden ${
                     isDark ? 'bg-zinc-900' : 'bg-white border border-slate-200'
                   }`}
+                  data-testid={`purchase-card-${purchase.id}`}
                 >
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-start gap-4">
+                  <div className="p-4">
+                    <div className="flex items-start gap-3">
                       {/* Product Icon */}
-                      <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
                         isDark ? 'bg-violet-500/10' : 'bg-violet-100'
                       }`}>
-                        <Package className={`h-7 w-7 sm:h-8 sm:w-8 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                        <Package className={`h-6 w-6 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
                       </div>
 
                       {/* Details */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <h3 className={`font-semibold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
                               {purchase.product_name || purchase.plan || 'Product'}
                             </h3>
-                            {purchase.email && (
+                            {purchase.account_email && (
                               <p className={`text-sm truncate ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-                                {purchase.email}
+                                {purchase.account_email}
                               </p>
                             )}
                           </div>
@@ -220,66 +319,176 @@ const PurchasesPage = () => {
                         </div>
 
                         {/* Meta info */}
-                        <div className="flex flex-wrap items-center gap-3 mt-3">
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
                           {purchase.credits && (
-                            <span className={`inline-flex items-center gap-1 text-sm ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-                              <Star className="h-4 w-4" />
+                            <span className={`inline-flex items-center gap-1 text-xs ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                              <Star className="h-3.5 w-3.5" />
                               {formatCredits(purchase.credits)} credits
                             </span>
                           )}
-                          <span className={`inline-flex items-center gap-1.5 text-sm ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-                            <Calendar className="h-4 w-4" />
+                          <span className={`inline-flex items-center gap-1 text-xs ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                            <Calendar className="h-3.5 w-3.5" />
                             {formatDate(purchase.purchased_at || purchase.date || purchase.created_at)}
                           </span>
                         </div>
 
-                        {/* Status */}
-                        {purchase.status && (
-                          <div className="mt-3">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-medium ${getStatusColor(purchase.status)}`}>
-                              <StatusIcon className="h-4 w-4" />
+                        {/* Status & Warranty */}
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                          {purchase.status && (
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium ${getStatusColor(purchase.status)}`}>
+                              <StatusIcon className="h-3.5 w-3.5" />
                               {purchase.status}
                             </span>
-                          </div>
-                        )}
+                          )}
+                          {purchase.warranty_expires && purchase.status !== 'refunded' && (
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs ${
+                              isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'
+                            }`}>
+                              <Shield className="h-3.5 w-3.5" />
+                              30-day warranty
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    {(purchase.delivery_content || purchase.account_email) && (
-                      <div className={`mt-4 pt-4 border-t flex gap-2 ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
+                    {/* Action Buttons */}
+                    {purchase.source === 'store' && purchase.has_credentials && purchase.status !== 'refunded' && (
+                      <div className={`mt-4 pt-3 border-t flex gap-2 ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
                         <button
-                          onClick={() => setSelectedPurchase(selectedPurchase?.id === purchase.id ? null : purchase)}
-                          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                            isDark 
-                              ? 'bg-violet-500/10 text-violet-400 hover:bg-violet-500/20' 
-                              : 'bg-violet-50 text-violet-600 hover:bg-violet-100'
+                          onClick={() => handleExpand(purchase)}
+                          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-colors ${
+                            isExpanded
+                              ? isDark 
+                                ? 'bg-violet-500 text-white' 
+                                : 'bg-violet-600 text-white'
+                              : isDark 
+                                ? 'bg-violet-500/10 text-violet-400 hover:bg-violet-500/20' 
+                                : 'bg-violet-50 text-violet-600 hover:bg-violet-100'
                           }`}
+                          data-testid={`view-details-${purchase.id}`}
                         >
-                          <Eye className="h-4 w-4" />
-                          {selectedPurchase?.id === purchase.id ? 'Hide Details' : 'View Details'}
+                          {isExpanded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          {isExpanded ? 'Hide' : 'View'} Details
                         </button>
                       </div>
                     )}
 
                     {/* Expanded Details */}
-                    {selectedPurchase?.id === purchase.id && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        className={`mt-4 p-4 rounded-xl ${isDark ? 'bg-zinc-800/50' : 'bg-slate-50'}`}
-                      >
-                        <h4 className={`text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
-                          Account Details:
-                        </h4>
-                        <div className={`text-sm space-y-1 ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                          {purchase.account_email && <p>Email: {purchase.account_email}</p>}
-                          {purchase.delivery_content && (
-                            <p className="whitespace-pre-wrap break-all">{purchase.delivery_content}</p>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className={`mt-4 p-4 rounded-xl space-y-4 ${isDark ? 'bg-zinc-800/50' : 'bg-slate-50'}`}>
+                            {/* Account Credentials */}
+                            <div>
+                              <h4 className={`text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                <Package className="h-4 w-4" />
+                                Account Credentials
+                              </h4>
+                              {details?.cookie_content ? (
+                                <div className="relative">
+                                  <pre className={`text-xs p-3 rounded-lg overflow-x-auto max-h-40 ${
+                                    isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'
+                                  }`}>
+                                    {details.cookie_content}
+                                  </pre>
+                                  <button
+                                    onClick={() => copyToClipboard(details.cookie_content)}
+                                    className={`absolute top-2 right-2 p-1.5 rounded-lg ${
+                                      isDark ? 'bg-zinc-700 hover:bg-zinc-600 text-zinc-300' : 'bg-slate-200 hover:bg-slate-300 text-slate-600'
+                                    }`}
+                                    data-testid="copy-credentials"
+                                  >
+                                    <Copy className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <p className={`text-sm ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                                  Loading credentials...
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div className="flex flex-wrap gap-2">
+                              {/* Validate Button */}
+                              <button
+                                onClick={() => validateAccount(purchase.id)}
+                                disabled={validating[purchase.id]}
+                                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                  isDark 
+                                    ? 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20' 
+                                    : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                                } disabled:opacity-50`}
+                                data-testid={`validate-${purchase.id}`}
+                              >
+                                {validating[purchase.id] ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <RefreshCw className="h-4 w-4" />
+                                )}
+                                {validating[purchase.id] ? 'Checking...' : 'Check Account'}
+                              </button>
+
+                              {/* Refund Button */}
+                              {details?.can_refund && (
+                                <button
+                                  onClick={() => requestRefund(purchase.id)}
+                                  disabled={refunding[purchase.id]}
+                                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                    isDark 
+                                      ? 'bg-rose-500/10 text-rose-400 hover:bg-rose-500/20' 
+                                      : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                  } disabled:opacity-50`}
+                                  data-testid={`refund-${purchase.id}`}
+                                >
+                                  {refunding[purchase.id] ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <AlertTriangle className="h-4 w-4" />
+                                  )}
+                                  {refunding[purchase.id] ? 'Processing...' : 'Request Refund'}
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Last Validation Result */}
+                            {details?.purchase?.last_check && (
+                              <div className={`text-xs ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                                Last checked: {formatDate(details.purchase.last_check)} - 
+                                {details.purchase.last_check_valid ? (
+                                  <span className="text-emerald-500"> Valid ({formatCredits(details.purchase.last_check_credits)} credits)</span>
+                                ) : (
+                                  <span className="text-rose-500"> Invalid</span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Warranty Info */}
+                            {details?.warranty_active && (
+                              <div className={`flex items-start gap-2 p-3 rounded-lg ${
+                                isDark ? 'bg-emerald-500/10' : 'bg-emerald-50'
+                              }`}>
+                                <Shield className={`h-4 w-4 mt-0.5 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                                <div>
+                                  <p className={`text-sm font-medium ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
+                                    30-Day Warranty Active
+                                  </p>
+                                  <p className={`text-xs ${isDark ? 'text-emerald-400/70' : 'text-emerald-600'}`}>
+                                    If account is invalid/expired, you can request a refund.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </motion.div>
               );
