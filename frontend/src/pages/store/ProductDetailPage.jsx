@@ -202,15 +202,15 @@ const ProductDetailPage = () => {
             {/* Plan Selection (for Freepik with multiple plans) */}
             {product.plans && product.plans.length > 0 && (
               <div className="space-y-3">
-                <h3 className={`font-semibold text-base sm:text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Select Plan:
                 </h3>
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   {product.plans.map((plan) => (
                     <button
                       key={plan.name}
                       onClick={() => setSelectedPlan(plan)}
-                      className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border text-left transition-all ${
+                      className={`p-2.5 sm:p-4 rounded-xl border text-left transition-all ${
                         selectedPlan?.name === plan.name
                           ? isDark 
                             ? 'border-violet-500 bg-violet-500/10' 
@@ -220,23 +220,23 @@ const ProductDetailPage = () => {
                             : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1 sm:mb-2">
-                        <span className={`font-semibold text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {plan.name}
                         </span>
-                        <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full ${
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                           isDark ? 'bg-emerald-500/20 text-emerald-400' : 'bg-emerald-100 text-emerald-700'
                         }`}>
                           {plan.count}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <span className={`text-base sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           ৳{plan.price}
                         </span>
                         {plan.avg_credits > 0 && (
-                          <span className={`text-xs sm:text-sm flex items-center gap-0.5 sm:gap-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-                            <Star className="h-3 w-3 sm:h-4 sm:w-4" />
+                          <span className={`text-[10px] sm:text-sm flex items-center gap-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                            <Star className="h-3 w-3" />
                             {formatCredits(plan.avg_credits)}
                           </span>
                         )}
@@ -249,18 +249,18 @@ const ProductDetailPage = () => {
 
             {/* Stock Items Selection */}
             {filteredItems.length > 0 ? (
-              <div className="space-y-3 sm:space-y-4">
-                <h3 className={`font-semibold text-base sm:text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className="space-y-3">
+                <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Select Account:'}
                 </h3>
-                <div className="space-y-2 sm:space-y-3 max-h-60 sm:max-h-80 overflow-y-auto pr-2">
+                <div className="space-y-2 max-h-[280px] sm:max-h-80 overflow-y-auto pr-1 -mr-1">
                   {filteredItems.slice(0, 20).map((item) => {
                     const inCart = isInCart(item.id);
                     return (
                       <div
                         key={item.id}
                         onClick={() => setSelectedItem(item)}
-                        className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                        className={`p-3 sm:p-4 rounded-xl border cursor-pointer transition-all ${
                           selectedItem?.id === item.id
                             ? isDark 
                               ? 'border-violet-500 bg-violet-500/10' 
@@ -270,33 +270,33 @@ const ProductDetailPage = () => {
                               : 'border-slate-200 hover:border-slate-300 bg-white'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
                             {item.account_email && (
-                              <p className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              <p className={`font-medium text-sm sm:text-base truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                 {item.account_email}
                               </p>
                             )}
                             {item.credits && (
-                              <div className="flex items-center gap-1 mt-1">
-                                <Star className="h-4 w-4 text-amber-500" />
-                                <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <Star className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                                <span className={`text-xs sm:text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
                                   {formatCredits(item.credits)} credits
                                 </span>
                               </div>
                             )}
                             {item.expiry_date && (
-                              <p className={`text-xs mt-1 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                              <p className={`text-[10px] sm:text-xs mt-0.5 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
                                 Expires: {item.expiry_date}
                               </p>
                             )}
                           </div>
-                          <div className="text-right">
-                            <p className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          <div className="text-right flex-shrink-0">
+                            <p className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                               ৳{item.price}
                             </p>
                             {inCart && (
-                              <span className="text-xs text-emerald-500 flex items-center gap-1">
+                              <span className="text-[10px] sm:text-xs text-emerald-500 flex items-center justify-end gap-0.5">
                                 <Check className="h-3 w-3" /> In Cart
                               </span>
                             )}
@@ -306,7 +306,7 @@ const ProductDetailPage = () => {
                     );
                   })}
                   {filteredItems.length > 20 && (
-                    <p className={`text-center text-sm ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                    <p className={`text-center text-xs sm:text-sm py-2 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
                       +{filteredItems.length - 20} more available
                     </p>
                   )}
