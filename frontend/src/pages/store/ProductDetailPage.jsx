@@ -319,7 +319,7 @@ const ProductDetailPage = () => {
                     animate={{ opacity: 1, y: 0 }}
                     onClick={() => handleAddToCart(selectedItem)}
                     disabled={isInCart(selectedItem.id)}
-                    className={`w-full py-4 rounded-2xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${
+                    className={`w-full py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transition-all ${
                       isInCart(selectedItem.id)
                         ? 'bg-emerald-500 text-white'
                         : 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/25'
@@ -338,27 +338,27 @@ const ProductDetailPage = () => {
                 )}
               </div>
             ) : (
-              <div className={`p-6 rounded-2xl text-center ${isDark ? 'bg-zinc-900' : 'bg-white'}`}>
-                <Package className={`h-12 w-12 mx-auto mb-3 ${isDark ? 'text-zinc-600' : 'text-slate-300'}`} />
-                <p className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <div className={`p-5 sm:p-6 rounded-xl sm:rounded-2xl text-center ${isDark ? 'bg-zinc-900' : 'bg-white'}`}>
+                <Package className={`h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 ${isDark ? 'text-zinc-600' : 'text-slate-300'}`} />
+                <p className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Currently Out of Stock
                 </p>
-                <p className={`text-sm mt-1 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                <p className={`text-xs sm:text-sm mt-1 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
                   Check back soon for new availability
                 </p>
               </div>
             )}
 
             {/* Trust Badges */}
-            <div className={`grid grid-cols-3 gap-4 pt-6 border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`}>
+            <div className={`grid grid-cols-3 gap-3 sm:gap-4 pt-4 sm:pt-6 border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`}>
               {[
-                { icon: Zap, text: 'Instant Delivery' },
-                { icon: Shield, text: 'Secure Payment' },
-                { icon: Star, text: 'Premium Quality' },
+                { icon: Zap, text: 'Instant' },
+                { icon: Shield, text: 'Secure' },
+                { icon: Star, text: 'Premium' },
               ].map((badge, i) => (
                 <div key={i} className="text-center">
-                  <badge.icon className={`h-6 w-6 mx-auto mb-2 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
-                  <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>{badge.text}</p>
+                  <badge.icon className={`h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1.5 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                  <p className={`text-[10px] sm:text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>{badge.text}</p>
                 </div>
               ))}
             </div>
