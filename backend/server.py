@@ -11329,9 +11329,15 @@ async def store_checkout(checkout_data: StoreCheckout):
         if user.get("balance", 0) < checkout_data.total:
             raise HTTPException(status_code=400, detail="Insufficient balance")
     
+    # Get settings for validation mode
+    settings = await get_settings()
+    skip_validation = settings.get("skip_cookie_validation", False)
+    auto_swap_invalid = settings.get("auto_swap_invalid_cookies", True)  # Default: try to find valid replacement
+    
     # Process each item with validation
     purchased_items = []
     failed_items = []
+    swapped_items = []
     total_spent = 0
     
     for item in checkout_data.items:
@@ -11340,21 +11346,82 @@ async def store_checkout(checkout_data: StoreCheckout):
             failed_items.append({"product_id": item["product_id"], "reason": "Not available"})
             continue
         
-        # Validate cookie before purchase (like bot does)
+        original_item_id = item["product_id"]
+        item_valid = True
         validation_result = None
         cookie_content = ""
-        if stock_item.get("file_content"):
+        
+        # Validate cookie before purchase (unless skipped)
+        if not skip_validation and stock_item.get("file_content"):
             try:
                 cookie_content = base64.b64decode(stock_item["file_content"]).decode('utf-8', errors='replace')
                 validation_result = await validate_cookie_for_purchase(cookie_content)
+                item_valid = validation_result.get("valid", False)
             except Exception as e:
                 logger.error(f"Cookie validation error: {e}")
                 validation_result = {"valid": False, "error": str(e)}
+                item_valid = False
         
-        # If cookie is invalid, skip this item and try next
-        if validation_result and not validation_result.get("valid", False):
-            logger.warning(f"Invalid cookie for {item['product_id']}: {validation_result.get('error')}")
-            # Mark as invalid but don't sell
+        # If invalid, try to auto-swap with a valid account from same plan
+        if not item_valid and auto_swap_invalid:
+            plan_name = stock_item.get("plan", "")
+            logger.info(f"Invalid cookie for {item['product_id']}, trying to find replacement in plan: {plan_name}")
+            
+            # Mark current item as invalid
+            await db.stock.update_one(
+                {"id": item["product_id"]},
+                {"$set": {"last_check": datetime.now(timezone.utc).isoformat(), "last_check_result": "invalid"}}
+            )
+            
+            # Find other items with same plan
+            other_items = await db.stock.find({
+                "plan": plan_name,
+                "sold": False,
+                "id": {"$ne": item["product_id"]},
+                "last_check_result": {"$ne": "invalid"}  # Skip known invalid ones
+            }).to_list(10)
+            
+            # Try each one until we find a valid one
+            found_valid = False
+            for alt_item in other_items:
+                if alt_item.get("file_content"):
+                    try:
+                        alt_cookie = base64.b64decode(alt_item["file_content"]).decode('utf-8', errors='replace')
+                        alt_validation = await validate_cookie_for_purchase(alt_cookie)
+                        
+                        if alt_validation.get("valid", False):
+                            # Found a valid replacement!
+                            stock_item = alt_item
+                            validation_result = alt_validation
+                            cookie_content = alt_cookie
+                            item_valid = True
+                            found_valid = True
+                            swapped_items.append({
+                                "original_id": original_item_id,
+                                "swapped_to": alt_item["id"],
+                                "reason": "Original expired, auto-swapped to valid account"
+                            })
+                            logger.info(f"Auto-swapped to valid account: {alt_item['id']}")
+                            break
+                        else:
+                            # Mark this one as invalid too
+                            await db.stock.update_one(
+                                {"id": alt_item["id"]},
+                                {"$set": {"last_check": datetime.now(timezone.utc).isoformat(), "last_check_result": "invalid"}}
+                            )
+                    except Exception as e:
+                        logger.error(f"Error checking alternative: {e}")
+                        continue
+            
+            if not found_valid:
+                failed_items.append({
+                    "product_id": item["product_id"], 
+                    "reason": f"No valid accounts available in {plan_name} plan"
+                })
+                continue
+        
+        # If still invalid and couldn't swap, fail
+        elif not item_valid:
             await db.stock.update_one(
                 {"id": item["product_id"]},
                 {"$set": {"last_check": datetime.now(timezone.utc).isoformat(), "last_check_result": "invalid"}}
@@ -11364,7 +11431,7 @@ async def store_checkout(checkout_data: StoreCheckout):
         
         # Mark as sold
         await db.stock.update_one(
-            {"id": item["product_id"]},
+            {"id": stock_item["id"]},
             {"$set": {
                 "sold": True,
                 "sold_to": checkout_data.user_id,
@@ -11374,7 +11441,7 @@ async def store_checkout(checkout_data: StoreCheckout):
         )
         
         purchased_items.append({
-            "product_id": item["product_id"],
+            "product_id": stock_item["id"],
             "product_name": stock_item.get("plan", "Premium Account"),
             "account_email": stock_item.get("email", ""),
             "credentials": stock_item.get("file_content", ""),
