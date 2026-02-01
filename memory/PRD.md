@@ -1,145 +1,119 @@
-# AI Bazaar - Digital Products Marketplace
+# AI Bazaar - E-commerce Website PRD
 
 ## Original Problem Statement
-Build a full-stack e-commerce platform called "AI Bazaar" as a marketplace for digital products including AI tools, streaming accounts, software, gaming, VPNs, etc.
+Build a professional e-commerce website "AI Bazaar" as a public-facing marketplace for various digital products (AI tools, software, Freepik accounts). Evolution from Telegram-based e-commerce bot with web-based admin panel.
 
-## User's Preferred Language
-English
+## Core Requirements
+- **Public Website**: Clean, professional, responsive marketplace
+- **Hero Slider**: Auto-sliding banner with admin management
+- **Dynamic Categories**: Dropdown in navbar, admin configurable
+- **Product Folder System**: One product card can lead to multiple stock items
+- **Freepik Integration**: Auto-sync Freepik accounts from bot database
+- **User Accounts**: Login, registration, purchase history
+- **Shopping Cart**: Full cart and checkout flow
+- **Smooth Scrolling**: Lenis library integration
+- **Scroll-to-Top**: Navigation fix on route changes
+
+## Tech Stack
+- **Frontend**: React, Framer Motion, Tailwind CSS, Shadcn/UI
+- **Backend**: FastAPI, Python
+- **Database**: MongoDB
+- **Bot**: Telegram Bot (python-telegram-bot)
+- **Payments**: CryptoPay, ZiniPay (blocked)
 
 ## What's Been Implemented
 
-### ✅ Latest Updates (January 29, 2026)
+### ✅ Completed Features (Feb 2025)
+1. **Hero Slider System**
+   - Auto-sliding banner on homepage
+   - Admin panel at `/admin/sliders`
+   - CRUD for slides (images, text, links, colors)
 
-#### Product Folder System (NEW - Major Feature)
-- [x] **Products as Folders** - Products like "Freepik Premium" are now parent items
-- [x] Each folder can contain multiple stock items (individual accounts)
-- [x] One image per product folder applies to all stock items by default
-- [x] Optional custom image per stock item
-- [x] Stock items have: email, password, price, credits, expiry date, notes
-- [x] Clicking product on store → shows all available stock items to purchase
+2. **Dynamic Category System**
+   - Navbar dropdown populated from database
+   - Admin panel at `/admin/categories`
+   - Full CRUD operations
 
-#### Dynamic Categories System (NEW)
-- [x] **Admin Category Management** - Create/Edit/Delete categories
-- [x] Categories have: name, slug, description, icon, color
-- [x] 8 preset color gradients
-- [x] Categories appear dynamically in frontend navbar dropdown
-- [x] Filter products by category on shop page
+3. **Product Folder System**
+   - "Freepik" folder aggregating all Freepik stock
+   - Groups by plan (Premium, Essential, etc.)
+   - Real-time sync with bot database
 
-#### Lenis Smooth Scrolling (NEW)
-- [x] Installed `@studio-freight/lenis` for buttery smooth scrolling
-- [x] Professional scrolling experience throughout the site
+4. **UI/UX Improvements**
+   - Lenis smooth scrolling
+   - Scroll-to-top on navigation
+   - Mobile responsiveness fixes
+   - Larger product cards
 
-#### Scroll-to-Top Fix (NEW)
-- [x] Automatically scrolls to top when navigating between pages
-- [x] Fixed issue where clicking login from bottom of page didn't show top
+5. **My Purchases Page** (Feb 1, 2025)
+   - Route added at `/store/purchases`
+   - Fetches from both bot and store purchases
+   - Empty state and loading states
 
-#### New Admin Pages
-- [x] `/admin/categories` - Category management with CRUD
-- [x] `/admin/store-products` - Product folder management with stock items
-- [x] Updated sidebar: Categories, Products (folder icon)
+### 🔄 In Progress
+- Membership expiration bug (0 days shows but not expired)
 
-#### New APIs
-- [x] `GET/POST/PUT/DELETE /api/admin/categories` - Category CRUD
-- [x] `GET/POST/PUT/DELETE /api/admin/product-folders` - Product folder CRUD
-- [x] `GET/POST/PUT/DELETE /api/admin/product-stock/{folder_id}` - Stock item CRUD
-- [x] `POST /api/admin/product-stock/bulk-add` - Bulk CSV import for stock
-- [x] `GET /api/store/categories` - Public categories
-- [x] `GET /api/store/product-folders` - Public product folders
-- [x] `GET /api/store/product-folders/{id}` - Product detail with stock items
-- [x] `GET /api/store/featured-products` - Featured products for homepage
+### ❌ Blocked
+- ZiniPay integration (Domain mismatch error - waiting for user domain)
 
-### Previous Updates (January 28, 2026)
+## Known Issues
+1. **P0**: Membership shows "0 days" but doesn't expire (no background scheduler)
+2. **P0**: ZiniPay Domain mismatch (blocked on user input)
+3. **P1**: Freepik team members count always shows "0"
+4. **P2**: `/refund` command "Purchase Not Found" error
 
-#### Hero Slider System
-- [x] **Auto-sliding hero banner** on homepage with smooth transitions
-- [x] Slides auto-change every 5 seconds (pauses on hover)
-- [x] Manual navigation with prev/next buttons and dot indicators
-- [x] Support for gradient backgrounds or custom images
-- [x] Admin panel: Full slider management (CRUD)
-- [x] Image upload for slider backgrounds
-- [x] Preset gradient color picker with 6 options
-- [x] Custom gradient color selection
-- [x] Reorder, activate/deactivate sliders
-
-#### Categories Dropdown
-- [x] **Prominent Categories button** in navbar (purple styled)
-- [x] Dropdown shows dynamic categories with colorful icons
-- [x] Mobile accordion-style categories in hamburger menu
-
-#### Homepage Redesign
-- [x] Compact slider height (320-380px)
-- [x] Clean professional layout
-- [x] Trust badges below slider
-- [x] Featured products section
-- [x] CTA section for resellers
-- [x] "Why Choose Us" features
-
-### Previous Updates (January 27, 2026)
-
-#### Custom Logo
-- [x] Custom store logo added to navbar and login page
-- [x] Logo displayed at `/images/logo.jpg`
-
-#### Social Login System
-- [x] **Google OAuth** - Login with Google via Emergent Auth
-- [x] **Telegram Login** - Users enter their Telegram ID to login
-  - Verifies against bot's user database
-  - Syncs balance, purchase history, membership status
-  - Shows Telegram username, Premium/Reseller badges
-- Creates/updates store_users record
-- Syncs Google profile picture
-
-### 3. Telegram Login
-- User enters their Telegram User ID
-- Must have started the bot first (/start)
-- Syncs: name, username, balance, purchase history
-- Shows: Premium status, Reseller badge, Membership type
-
-## Code Architecture
-
+## File Architecture
 ```
 /app/
 ├── backend/
-│   ├── server.py           # All backend logic
-│   └── uploads/products/   # Uploaded product images
+│   ├── server.py         # MONOLITH (11,000+ lines) - NEEDS REFACTOR
+│   ├── .env
+│   └── uploads/
+│       ├── products/
+│       └── sliders/
 ├── frontend/
-│   ├── public/images/      # Logo and static images
-│   └── src/
-│       ├── pages/store/    # Store pages
-│       └── pages/          # Admin pages (StoreProducts.jsx)
+│   ├── src/
+│   │   ├── App.js
+│   │   ├── pages/
+│   │   │   ├── store/
+│   │   │   │   ├── HomePage.jsx
+│   │   │   │   ├── AccountPage.jsx
+│   │   │   │   ├── PurchasesPage.jsx
+│   │   │   │   └── ProductDetailPage.jsx
+│   │   │   ├── SliderManagement.jsx
+│   │   │   └── CategoryManagement.jsx
+│   │   ├── components/
+│   │   │   ├── ScrollToTop.jsx
+│   │   │   └── store/ProductCard.jsx
+│   │   └── context/
+│   │       ├── AuthContext.jsx
+│   │       ├── CartContext.jsx
+│   │       └── ThemeContext.jsx
+│   └── package.json
+└── memory/
+    └── PRD.md
 ```
 
-## Routes
+## API Endpoints
+- `GET /api/store/products` - List all products
+- `GET /api/store/user/{id}/purchases` - User store purchases
+- `GET /api/store/user/{id}/bot-purchases` - User bot purchases
+- `GET /api/admin/sliders` - List sliders
+- `POST /api/admin/sliders` - Create slider
+- `GET /api/admin/categories` - List categories
+- `POST /api/admin/categories` - Create category
 
-### Public Store
-- `/store` - Homepage
-- `/store/shop` - All products
-- `/store/login` - Login (Google, Telegram, Email)
-- `/store/register` - Registration
-- `/store/account` - User dashboard
+## Future Roadmap
+### P0 (Critical)
+- Refactor `server.py` into modular structure
 
-### Admin Panel
-- `/admin/store-products` - Product management with upload & variants
+### P1 (High)
+- Unify Product/Stock data system
+- Sales Analytics Dashboard
+- Fix membership expiration system
 
-## Database Collections
-
-### Store Collections
-- `store_users` - Website users (supports email, google, telegram auth)
-- `store_products` - Products with variants
-- `store_orders` - Orders
-- `store_purchases` - Individual purchases
-
-### Bot Collections
-- `users` - Telegram bot users (linked for Telegram login)
-- `purchases` - Bot purchase history
-
-## Testing Status
-- All core features tested and working
-- Telegram login requires bot users in database
-
-## Known Issues
-- **ZiniPay Domain Mismatch** - Blocked, needs correct domain from user
-
-## Credentials
-- **Admin Panel:** password `admin123`
-- **Telegram Bot Admin:** User ID `1517013110`
+### P2 (Medium)
+- Promo Codes & Discounts
+- Referral System
+- User Review System
+- Restock Notifications
