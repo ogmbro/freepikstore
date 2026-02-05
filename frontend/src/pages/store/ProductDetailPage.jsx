@@ -232,6 +232,18 @@ const ProductDetailPage = () => {
                 <div className="space-y-2 max-h-[350px] sm:max-h-[400px] overflow-y-auto pr-1 -mr-1 scrollbar-thin scrollbar-thumb-violet-500/50 scrollbar-track-transparent">
                   {filteredItems.map((item, idx) => {
                     const inCart = isInCart(item.id);
+                    const isTeamOwner = item.account_type === 'Team Owner' || item.account_type === 'Team Member' || item.account_type === 'Team (Business Plan)';
+                    
+                    // Get display icon like bot
+                    const getPlanIcon = (plan) => {
+                      const p = (plan || '').toLowerCase();
+                      if (p.includes('essential')) return '✨';
+                      if (p.includes('pro')) return '🔥';
+                      if (p.includes('premium+')) return '💎';
+                      if (p.includes('business')) return '💼';
+                      return '⭐';
+                    };
+                    
                     return (
                       <div
                         key={item.id}
@@ -248,32 +260,23 @@ const ProductDetailPage = () => {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            {/* Show Plan Name and Account Type */}
+                            {/* Show exactly like bot: Team Owner OR Plan with icon */}
                             <div className="flex items-center gap-2">
                               <p className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                                {item.plan || selectedPlan?.name || 'Premium'} #{idx + 1}
+                                {isTeamOwner ? (
+                                  <>👥 Team Owner</>
+                                ) : (
+                                  <>{getPlanIcon(item.plan)} {item.plan || 'Premium'}</>
+                                )}
                               </p>
-                              {item.account_type === 'Team Owner' && (
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                                  isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-700'
-                                }`}>
-                                  Team
-                                </span>
-                              )}
                             </div>
                             {/* Show AI Credits */}
-                            {item.credits ? (
-                              <div className="flex items-center gap-1.5 mt-1">
-                                <Star className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                                <span className={`text-sm font-medium ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-                                  {formatCredits(item.credits)} AI Credits
-                                </span>
-                              </div>
-                            ) : (
-                              <p className={`text-xs mt-1 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-                                Unlimited downloads
-                              </p>
-                            )}
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <Star className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                              <span className={`text-sm font-medium ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                                {formatCredits(item.credits)} AI Credits
+                              </span>
+                            </div>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <p className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
