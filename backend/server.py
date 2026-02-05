@@ -12271,7 +12271,8 @@ async def get_store_product_folder_detail(folder_id: str):
                     "id": "$id",
                     "email": "$email",
                     "credits": "$credits",
-                    "plan": "$plan"
+                    "plan": "$plan",
+                    "account_type": "$account_type"
                 }}
             }},
             {"$sort": {"count": -1}}
