@@ -12205,20 +12205,24 @@ async def get_store_product_folders(category: str = None):
     for folder in folders:
         # Check if this is a legacy sync folder (syncs with old stock collection)
         if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
-            # Get stock from old collection
-            stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
+            # Get stock with credits >= 15000 (SAME as bot's "Buy AI Credit")
+            stock_count = await db.stock.count_documents({"sold": False, "credits": {"$gte": 15000}})
             folder["stock_count"] = stock_count
             
-            # Get price range from plan types
-            pipeline = [
-                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
-                {"$group": {"_id": "$plan", "count": {"$sum": 1}}}
-            ]
-            plans = await db.stock.aggregate(pipeline).to_list(10)
-            if plans:
-                prices = [freepik_prices.get(p["_id"], 300) for p in plans if p["_id"]]
-                folder["min_price"] = min(prices) if prices else 300
-                folder["max_price"] = max(prices) if prices else 500
+            # Get price range based on actual items
+            all_items = await db.stock.find(
+                {"sold": False, "credits": {"$gte": 15000}},
+                {"_id": 0, "credits": 1, "plan": 1}
+            ).to_list(1000)
+            
+            if all_items:
+                product = await db.products.find_one({"active": True}, {"_id": 0})
+                if not product:
+                    product = {"price_per_100k_premium": 300, "price_per_100k_premium_plus": 350}
+                
+                prices = [calculate_price(item.get("credits", 0), item.get("plan", "Premium"), product) for item in all_items]
+                folder["min_price"] = int(min(prices)) if prices else 300
+                folder["max_price"] = int(max(prices)) if prices else 500
             else:
                 folder["min_price"] = 300
                 folder["max_price"] = 500
