@@ -16,17 +16,22 @@ import {
   Store,
   Images,
   FolderOpen,
-  Tags
+  Tags,
+  Truck
 } from "lucide-react";
 import { Button } from "./ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
+import axios from "axios";
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const navItems = [
   { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { path: "/admin/sliders", label: "Hero Sliders", icon: Images },
   { path: "/admin/categories", label: "Categories", icon: Tags },
   { path: "/admin/store-products", label: "Products", icon: FolderOpen },
+  { path: "/admin/manual-orders", label: "Manual Orders", icon: Truck, showBadge: true },
   { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
   { path: "/admin/bases", label: "Base Management", icon: Hash },
