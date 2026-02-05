@@ -222,7 +222,12 @@ const StoreProducts = () => {
       featured: folder.featured ?? false,
       delivery_type: folder.delivery_type || 'instant',
       warranty_days: folder.warranty_days || 30,
-      manual_delivery_message: folder.manual_delivery_message || 'Our Moderator will contact you within 5-10 minutes to deliver your product'
+      manual_delivery_message: folder.manual_delivery_message || 'Our Moderator will contact you within 5-10 minutes to deliver your product',
+      credentials_type: folder.credentials_type || 'email_password',
+      credentials_email: folder.credentials_email || '',
+      credentials_password: folder.credentials_password || '',
+      credentials_cookie: folder.credentials_cookie || '',
+      credentials_custom: folder.credentials_custom || ''
     });
     setShowFolderForm(true);
   };
