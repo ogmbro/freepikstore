@@ -10801,6 +10801,7 @@ class StoreCheckout(BaseModel):
     items: List[dict]
     payment_method: str
     total: float
+    folder_id: Optional[str] = None  # For product folder purchases
 
 class StoreProductCreate(BaseModel):
     name: str
