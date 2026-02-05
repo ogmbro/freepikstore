@@ -11990,6 +11990,9 @@ class ProductFolderCreate(BaseModel):
     base_price: Optional[float] = 0
     is_active: bool = True
     featured: bool = False
+    delivery_type: Optional[str] = "instant"  # 'instant' or 'manual'
+    warranty_days: Optional[int] = 30
+    manual_delivery_message: Optional[str] = "Our Moderator will contact you within 5-10 minutes to deliver your product"
 
 @api_router.get("/admin/product-folders")
 async def get_admin_product_folders():
