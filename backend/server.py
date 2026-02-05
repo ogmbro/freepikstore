@@ -12057,6 +12057,83 @@ async def delete_product_folder(folder_id: str):
     await db.product_stock.delete_many({"folder_id": folder_id})
     return {"success": True, "message": "Product folder and stock items deleted"}
 
+# ============== MANUAL DELIVERY ORDERS ==============
+
+@api_router.get("/admin/manual-orders")
+async def get_manual_delivery_orders():
+    """Get all pending manual delivery orders for admin"""
+    orders = await db.store_purchases.find(
+        {"delivery_type": "manual", "status": {"$in": ["pending", "processing"]}},
+        {"_id": 0}
+    ).sort("purchased_at", -1).to_list(100)
+    
+    # Get user info for each order
+    for order in orders:
+        user = await db.store_users.find_one({"id": order.get("user_id")}, {"_id": 0, "name": 1, "email": 1, "telegram_id": 1})
+        order["user"] = user
+    
+    return {"orders": orders}
+
+@api_router.get("/admin/manual-orders/count")
+async def get_manual_orders_count():
+    """Get count of pending manual delivery orders"""
+    count = await db.store_purchases.count_documents(
+        {"delivery_type": "manual", "status": {"$in": ["pending", "processing"]}}
+    )
+    return {"count": count}
+
+class ManualDeliveryData(BaseModel):
+    delivery_content: str
+    delivery_notes: Optional[str] = ""
+
+@api_router.post("/admin/manual-orders/{purchase_id}/deliver")
+async def deliver_manual_order(purchase_id: str, delivery: ManualDeliveryData):
+    """Admin delivers a manual order"""
+    purchase = await db.store_purchases.find_one({"id": purchase_id})
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if purchase.get("status") == "delivered":
+        raise HTTPException(status_code=400, detail="Order already delivered")
+    
+    # Update purchase with delivery content
+    await db.store_purchases.update_one(
+        {"id": purchase_id},
+        {"$set": {
+            "status": "delivered",
+            "credentials": delivery.delivery_content,
+            "delivery_notes": delivery.delivery_notes,
+            "delivered_at": datetime.now(timezone.utc).isoformat(),
+            "delivered_by": "admin"
+        }}
+    )
+    
+    # TODO: Send notification to user (Telegram/Email)
+    # Get user for notification
+    user = await db.store_users.find_one({"id": purchase.get("user_id")})
+    if user and user.get("telegram_id"):
+        try:
+            # Send Telegram notification
+            message = f"""✅ *Your Order Has Been Delivered!*
+
+📦 Product: {purchase.get('product_name', 'Product')}
+💰 Price: ৳{purchase.get('price', 0)}
+
+Your credentials have been added to your purchase history.
+Check "My Purchases" to view your delivery.
+
+Thank you for your purchase! 🎉"""
+            
+            await telegram_app.bot.send_message(
+                chat_id=user["telegram_id"],
+                text=message,
+                parse_mode='Markdown'
+            )
+        except Exception as e:
+            logger.error(f"Failed to send delivery notification: {e}")
+    
+    return {"success": True, "message": "Order delivered successfully"}
+
 @api_router.post("/admin/product-folders/upload-image")
 async def upload_product_folder_image(file: UploadFile = File(...)):
     """Upload an image for a product folder"""
