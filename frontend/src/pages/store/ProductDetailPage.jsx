@@ -543,7 +543,10 @@ const ProductDetailPage = () => {
                   </motion.button>
                 )}
               </div>
-            ) : (
+            )}
+
+            {/* Freepik Empty State */}
+            {product.is_freepik_type && filteredItems.length === 0 && (
               <div className={`p-5 sm:p-6 rounded-xl sm:rounded-2xl text-center ${isDark ? 'bg-zinc-900' : 'bg-white'}`}>
                 <Package className={`h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 ${isDark ? 'text-zinc-600' : 'text-slate-300'}`} />
                 <p className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
