@@ -197,49 +197,22 @@ const ProductDetailPage = () => {
               </div>
             </div>
 
-            {/* Plan Selection (for Freepik with multiple plans) */}
-            {product.plans && product.plans.length > 0 && (
-              <div className="space-y-3">
-                <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Select Plan:
-                </h3>
-                <div className="grid grid-cols-2 gap-2">
+            {/* Plan Summary (optional - shows plan breakdown) */}
+            {product.plans && product.plans.length > 1 && (
+              <div className={`p-3 rounded-xl ${isDark ? 'bg-zinc-900/50' : 'bg-slate-100'}`}>
+                <p className={`text-xs font-medium mb-2 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                  Available Plans:
+                </p>
+                <div className="flex flex-wrap gap-2">
                   {product.plans.map((plan) => (
-                    <button
+                    <span
                       key={plan.name}
-                      onClick={() => setSelectedPlan(plan)}
-                      className={`p-2.5 sm:p-4 rounded-xl border text-left transition-all ${
-                        selectedPlan?.name === plan.name
-                          ? isDark 
-                            ? 'border-violet-500 bg-violet-500/10' 
-                            : 'border-violet-500 bg-violet-50'
-                          : isDark
-                            ? 'border-zinc-800 hover:border-zinc-700 bg-zinc-900'
-                            : 'border-slate-200 hover:border-slate-300 bg-white'
+                      className={`text-xs px-2 py-1 rounded-lg ${
+                        isDark ? 'bg-zinc-800 text-zinc-300' : 'bg-white text-slate-600'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {plan.name}
-                        </span>
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                          isDark ? 'bg-emerald-500/20 text-emerald-400' : 'bg-emerald-100 text-emerald-700'
-                        }`}>
-                          {plan.count}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className={`text-base sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          ৳{plan.price}
-                        </span>
-                        {plan.avg_credits > 0 && (
-                          <span className={`text-[10px] sm:text-sm flex items-center gap-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
-                            <Star className="h-3 w-3" />
-                            {formatCredits(plan.avg_credits)}
-                          </span>
-                        )}
-                      </div>
-                    </button>
+                      {plan.name}: {plan.count}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -250,7 +223,7 @@ const ProductDetailPage = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Available Accounts:'}
+                    Select Account:
                   </h3>
                   <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
                     {filteredItems.length} available
