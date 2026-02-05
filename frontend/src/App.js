@@ -15,6 +15,7 @@ import BaseManagement from "./pages/BaseManagement";
 import StoreProducts from "./pages/StoreProducts";
 import SliderManagement from "./pages/SliderManagement";
 import CategoryManagement from "./pages/CategoryManagement";
+import ManualOrders from "./pages/ManualOrders";
 import Layout from "./components/Layout";
 import "@/App.css";
 
