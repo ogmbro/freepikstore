@@ -12283,8 +12283,8 @@ async def get_store_product_folder_detail(folder_id: str):
             plan_name = group["_id"]
             price = freepik_prices.get(plan_name, 300)
             
-            # Add each item from this plan group
-            for item in group["items"][:50]:  # Limit 50 items per plan
+            # Add ALL items from this plan group (no limit)
+            for item in group["items"]:
                 stock_items.append({
                     "id": item["id"],
                     "account_email": item.get("email", ""),
