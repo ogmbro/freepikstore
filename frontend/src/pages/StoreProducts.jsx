@@ -213,7 +213,10 @@ const StoreProducts = () => {
       image_url: folder.image_url || '',
       base_price: folder.base_price || 0,
       is_active: folder.is_active ?? true,
-      featured: folder.featured ?? false
+      featured: folder.featured ?? false,
+      delivery_type: folder.delivery_type || 'instant',
+      warranty_days: folder.warranty_days || 30,
+      manual_delivery_message: folder.manual_delivery_message || 'Our Moderator will contact you within 5-10 minutes to deliver your product'
     });
     setShowFolderForm(true);
   };
