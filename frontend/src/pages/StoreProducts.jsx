@@ -233,7 +233,10 @@ const StoreProducts = () => {
       image_url: '',
       base_price: 0,
       is_active: true,
-      featured: false
+      featured: false,
+      delivery_type: 'instant',
+      warranty_days: 30,
+      manual_delivery_message: 'Our Moderator will contact you within 5-10 minutes to deliver your product'
     });
   };
 
