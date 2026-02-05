@@ -100,6 +100,7 @@ function App() {
                           <Route path="/store-products" element={<StoreProducts />} />
                           <Route path="/sliders" element={<SliderManagement />} />
                           <Route path="/categories" element={<CategoryManagement />} />
+                          <Route path="/manual-orders" element={<ManualOrders />} />
                           <Route path="/products" element={<Products />} />
                           <Route path="/users" element={<Users />} />
                           <Route path="/deposits" element={<Deposits />} />
