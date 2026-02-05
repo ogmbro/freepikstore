@@ -204,13 +204,28 @@ const ProductDetailPage = () => {
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
-                <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Instant Delivery</span>
+                {product.delivery_type === 'manual' ? (
+                  <>
+                    <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
+                    <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>5-10 min Delivery</span>
+                  </>
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
+                    <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Instant Delivery</span>
+                  </>
+                )}
               </div>
+              {product.warranty_days > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-500" />
+                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>{product.warranty_days} Days Warranty</span>
+                </div>
+              )}
             </div>
 
-            {/* Plan Category Selection */}
-            {product.plans && product.plans.length > 0 && (
+            {/* ========== FREEPIK TYPE PRODUCTS (with plans/credits) ========== */}
+            {product.is_freepik_type && product.plans && product.plans.length > 0 && (
               <div className="space-y-3">
                 <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Select Plan:
