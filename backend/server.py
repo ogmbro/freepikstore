@@ -12079,6 +12079,11 @@ async def create_product_folder(folder: ProductFolderCreate):
         "delivery_type": folder.delivery_type,
         "warranty_days": folder.warranty_days,
         "manual_delivery_message": folder.manual_delivery_message,
+        "credentials_type": folder.credentials_type,
+        "credentials_email": folder.credentials_email,
+        "credentials_password": folder.credentials_password,
+        "credentials_cookie": folder.credentials_cookie,
+        "credentials_custom": folder.credentials_custom,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.product_folders.insert_one(folder_data)
@@ -12098,6 +12103,11 @@ async def update_product_folder(folder_id: str, folder: ProductFolderCreate):
         "delivery_type": folder.delivery_type,
         "warranty_days": folder.warranty_days,
         "manual_delivery_message": folder.manual_delivery_message,
+        "credentials_type": folder.credentials_type,
+        "credentials_email": folder.credentials_email,
+        "credentials_password": folder.credentials_password,
+        "credentials_cookie": folder.credentials_cookie,
+        "credentials_custom": folder.credentials_custom,
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     result = await db.product_folders.update_one({"id": folder_id}, {"$set": update_data})
