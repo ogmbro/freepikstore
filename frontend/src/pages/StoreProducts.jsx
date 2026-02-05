@@ -31,7 +31,13 @@ const StoreProducts = () => {
     featured: false,
     delivery_type: 'instant', // 'instant' or 'manual'
     warranty_days: 30,
-    manual_delivery_message: 'Our Moderator will contact you within 5-10 minutes to deliver your product'
+    manual_delivery_message: 'Our Moderator will contact you within 5-10 minutes to deliver your product',
+    // Instant delivery credentials
+    credentials_type: 'email_password', // 'email_password', 'cookie', 'license_key', 'custom'
+    credentials_email: '',
+    credentials_password: '',
+    credentials_cookie: '',
+    credentials_custom: ''
   });
   
   const [stockForm, setStockForm] = useState({
