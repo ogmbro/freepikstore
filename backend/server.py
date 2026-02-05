@@ -12045,6 +12045,12 @@ class ProductFolderCreate(BaseModel):
     delivery_type: Optional[str] = "instant"  # 'instant' or 'manual'
     warranty_days: Optional[int] = 30
     manual_delivery_message: Optional[str] = "Our Moderator will contact you within 5-10 minutes to deliver your product"
+    # Instant delivery credentials
+    credentials_type: Optional[str] = "email_password"  # 'email_password', 'cookie', 'license_key', 'custom'
+    credentials_email: Optional[str] = ""
+    credentials_password: Optional[str] = ""
+    credentials_cookie: Optional[str] = ""
+    credentials_custom: Optional[str] = ""
 
 @api_router.get("/admin/product-folders")
 async def get_admin_product_folders():
