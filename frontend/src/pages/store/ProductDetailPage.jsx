@@ -6,7 +6,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ArrowLeft, ShoppingCart, Check, Star, Package, 
-  Shield, Zap, ChevronRight, AlertCircle, FolderOpen
+  Shield, Zap, ChevronRight, AlertCircle, FolderOpen, Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
