@@ -410,6 +410,84 @@ const StoreProducts = () => {
                   <p className="text-xs text-zinc-500 mt-1">Default price for stock items without custom price</p>
                 </div>
 
+                {/* Delivery Type */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Delivery Type</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFolderForm(prev => ({ ...prev, delivery_type: 'instant' }))}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        folderForm.delivery_type === 'instant'
+                          ? 'border-emerald-500 bg-emerald-500/10'
+                          : 'border-zinc-700 hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-lg">⚡</span>
+                        <span className={`font-medium ${folderForm.delivery_type === 'instant' ? 'text-emerald-400' : 'text-white'}`}>
+                          Instant
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500">Auto-deliver credentials immediately</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFolderForm(prev => ({ ...prev, delivery_type: 'manual' }))}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        folderForm.delivery_type === 'manual'
+                          ? 'border-amber-500 bg-amber-500/10'
+                          : 'border-zinc-700 hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-lg">👤</span>
+                        <span className={`font-medium ${folderForm.delivery_type === 'manual' ? 'text-amber-400' : 'text-white'}`}>
+                          Manual
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500">Admin delivers manually (5-10 min)</p>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Manual Delivery Message */}
+                {folderForm.delivery_type === 'manual' && (
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+                      Message to Buyer (after purchase)
+                    </label>
+                    <textarea
+                      value={folderForm.manual_delivery_message}
+                      onChange={(e) => setFolderForm(prev => ({ ...prev, manual_delivery_message: e.target.value }))}
+                      placeholder="Message shown to buyer..."
+                      rows={2}
+                      className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 resize-none"
+                    />
+                  </div>
+                )}
+
+                {/* Warranty Days */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Warranty Period</label>
+                  <div className="flex gap-2">
+                    {[7, 14, 30, 60, 90].map(days => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() => setFolderForm(prev => ({ ...prev, warranty_days: days }))}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                          folderForm.warranty_days === days
+                            ? 'bg-violet-500 text-white'
+                            : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                        }`}
+                      >
+                        {days} Days
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Toggles */}
                 <div className="flex gap-6">
                   <div className="flex items-center gap-3">
