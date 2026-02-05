@@ -332,14 +332,124 @@ const ProductDetailPage = () => {
               </div>
             )}
 
-            {/* Stock Items Selection */}
-            {filteredItems.length > 0 ? (
+            {/* ========== NORMAL PRODUCTS (like CapCut, ChatGPT) ========== */}
+            {!product.is_freepik_type && stockItems.length > 0 && (
+              <div className="space-y-3">
+                <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Available Stock:
+                </h3>
+                <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1 -mr-1">
+                  {stockItems.map((item, idx) => {
+                    const inCart = isInCart(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => setSelectedItem(item)}
+                        className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                          selectedItem?.id === item.id
+                            ? isDark 
+                              ? 'border-violet-500 bg-violet-500/10' 
+                              : 'border-violet-500 bg-violet-50'
+                            : isDark
+                              ? 'border-zinc-800 hover:border-zinc-700 bg-zinc-900'
+                              : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex-1">
+                            <p className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              {product.name}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              {item.warranty_days > 0 && (
+                                <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                                  isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'
+                                }`}>
+                                  <Shield className="h-3 w-3" />
+                                  {item.warranty_days} Day Warranty
+                                </span>
+                              )}
+                              {item.delivery_type === 'instant' ? (
+                                <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                                  isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                }`}>
+                                  <Zap className="h-3 w-3" />
+                                  Instant
+                                </span>
+                              ) : (
+                                <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                                  isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600'
+                                }`}>
+                                  <Clock className="h-3 w-3" />
+                                  5-10 min
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <p className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              ৳{item.price}
+                            </p>
+                            {inCart && (
+                              <span className="text-xs text-emerald-500 flex items-center justify-end gap-1">
+                                <Check className="h-3 w-3" /> In Cart
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Add to Cart Button for Normal Products */}
+                {selectedItem && (
+                  <motion.button
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={() => handleAddToCart(selectedItem)}
+                    disabled={isInCart(selectedItem.id)}
+                    className={`w-full py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transition-all ${
+                      isInCart(selectedItem.id)
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/25'
+                    }`}
+                  >
+                    {isInCart(selectedItem.id) ? (
+                      <>
+                        <Check className="h-5 w-5" /> Added to Cart
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="h-5 w-5" /> Add to Cart - ৳{selectedItem.price}
+                      </>
+                    )}
+                  </motion.button>
+                )}
+              </div>
+            )}
+
+            {/* Empty State for Normal Products */}
+            {!product.is_freepik_type && stockItems.length === 0 && (
+              <div className={`p-6 rounded-2xl text-center ${isDark ? 'bg-zinc-900' : 'bg-white'}`}>
+                <Package className={`h-12 w-12 mx-auto mb-3 ${isDark ? 'text-zinc-600' : 'text-slate-300'}`} />
+                <p className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Currently Out of Stock
+                </p>
+                <p className={`text-sm mt-1 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                  Check back soon for new availability
+                </p>
+              </div>
+            )}
+
+            {/* ========== FREEPIK TYPE: Stock Items Selection ========== */}
+            {product.is_freepik_type && filteredItems.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                     {selectedPlan && selectedPlan.name !== 'All' ? `${selectedPlan.name} Accounts:` : 'All Accounts:'}
                   </h3>
-                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>>
+                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
                     {filteredItems.length} available
                   </span>
                 </div>
