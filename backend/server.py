@@ -12018,6 +12018,9 @@ async def create_product_folder(folder: ProductFolderCreate):
         "base_price": folder.base_price,
         "is_active": folder.is_active,
         "featured": folder.featured,
+        "delivery_type": folder.delivery_type,
+        "warranty_days": folder.warranty_days,
+        "manual_delivery_message": folder.manual_delivery_message,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.product_folders.insert_one(folder_data)
@@ -12034,6 +12037,9 @@ async def update_product_folder(folder_id: str, folder: ProductFolderCreate):
         "base_price": folder.base_price,
         "is_active": folder.is_active,
         "featured": folder.featured,
+        "delivery_type": folder.delivery_type,
+        "warranty_days": folder.warranty_days,
+        "manual_delivery_message": folder.manual_delivery_message,
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     result = await db.product_folders.update_one({"id": folder_id}, {"$set": update_data})
