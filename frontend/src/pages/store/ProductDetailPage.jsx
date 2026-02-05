@@ -77,8 +77,10 @@ const ProductDetailPage = () => {
     return credits;
   };
 
-  // All items are displayed (no plan filtering needed since each item has its own price)
-  const filteredItems = stockItems;
+  // Filter items by selected plan (or show all if "All" selected)
+  const filteredItems = selectedPlan && selectedPlan.name !== 'All'
+    ? stockItems.filter(item => item.plan === selectedPlan.name)
+    : stockItems;
 
   if (loading) {
     return (
