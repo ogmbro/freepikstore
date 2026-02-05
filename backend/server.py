@@ -12291,6 +12291,7 @@ async def get_store_product_folder_detail(folder_id: str):
                     "credits": item.get("credits"),
                     "price": price,
                     "plan": plan_name,
+                    "account_type": item.get("account_type", "Individual"),
                     "is_legacy": True
                 })
         
