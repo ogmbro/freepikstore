@@ -12476,10 +12476,23 @@ async def get_store_product_folder_detail(folder_id: str):
         folder["plans"].sort(key=lambda x: x["count"], reverse=True)
     else:
         # Normal folder - get from product_stock collection
-        stock_items = await db.product_stock.find(
+        stock_items_raw = await db.product_stock.find(
             {"folder_id": folder_id, "is_sold": False},
             {"_id": 0, "account_password": 0, "delivery_content": 0}
         ).to_list(100)
+        
+        # Add folder info to each stock item for frontend display
+        for item in stock_items_raw:
+            item["product_name"] = folder.get("name", "Product")
+            item["warranty_days"] = folder.get("warranty_days", 30)
+            item["delivery_type"] = folder.get("delivery_type", "instant")
+            item["price"] = item.get("price", folder.get("base_price", 0))
+            item["is_legacy"] = False
+        
+        stock_items = stock_items_raw
+    
+    # Add product type info to folder
+    folder["is_freepik_type"] = folder.get("is_legacy_sync", False)
     
     # Get category info
     if folder.get("category_id"):
