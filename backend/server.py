@@ -11351,7 +11351,15 @@ async def store_checkout(checkout_data: StoreCheckout):
     total_spent = 0
     
     for item in checkout_data.items:
+        # Check if it's a legacy stock item (Freepik) or product_stock item
         stock_item = await db.stock.find_one({"id": item["product_id"], "sold": False})
+        is_legacy_item = True
+        
+        if not stock_item:
+            # Not in legacy stock, check product_stock collection
+            stock_item = await db.product_stock.find_one({"id": item["product_id"], "is_sold": False})
+            is_legacy_item = False
+        
         if not stock_item:
             failed_items.append({"product_id": item["product_id"], "reason": "Not available"})
             continue
@@ -11361,8 +11369,8 @@ async def store_checkout(checkout_data: StoreCheckout):
         validation_result = None
         cookie_content = ""
         
-        # Validate cookie before purchase (unless skipped)
-        if not skip_validation and stock_item.get("file_content"):
+        # For legacy items (Freepik), validate cookie before purchase
+        if is_legacy_item and not skip_validation and stock_item.get("file_content"):
             try:
                 cookie_content = base64.b64decode(stock_item["file_content"]).decode('utf-8', errors='replace')
                 validation_result = await validate_cookie_for_purchase(cookie_content)
