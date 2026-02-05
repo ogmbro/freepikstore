@@ -318,11 +318,6 @@ const ProductDetailPage = () => {
                       </div>
                     );
                   })}
-                  {filteredItems.length > 20 && (
-                    <p className={`text-center text-xs sm:text-sm py-2 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
-                      +{filteredItems.length - 20} more available
-                    </p>
-                  )}
                 </div>
 
                 {/* Add to Cart Button */}
