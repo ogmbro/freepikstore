@@ -231,6 +231,39 @@ const ProductDetailPage = () => {
                     </div>
                   </button>
                   
+                  {/* Team Owner Option */}
+                  {(() => {
+                    const teamOwnerCount = stockItems.filter(i => 
+                      i.account_type === 'Team Owner' || i.account_type === 'Team Member' || i.account_type === 'Team (Business Plan)'
+                    ).length;
+                    if (teamOwnerCount === 0) return null;
+                    return (
+                      <button
+                        onClick={() => setSelectedPlan({ name: 'Team Owner', count: teamOwnerCount, isTeam: true })}
+                        className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
+                          selectedPlan?.name === 'Team Owner'
+                            ? isDark 
+                              ? 'border-amber-500 bg-amber-500/10' 
+                              : 'border-amber-500 bg-amber-50'
+                            : isDark
+                              ? 'border-zinc-800 hover:border-zinc-700 bg-zinc-900'
+                              : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            👥 Team Owner
+                          </span>
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                            isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-700'
+                          }`}>
+                            {teamOwnerCount}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })()}
+                  
                   {/* Individual Plan Options */}
                   {product.plans.map((plan) => {
                     const getPlanIcon = (name) => {
