@@ -245,7 +245,12 @@ const StoreProducts = () => {
       featured: false,
       delivery_type: 'instant',
       warranty_days: 30,
-      manual_delivery_message: 'Our Moderator will contact you within 5-10 minutes to deliver your product'
+      manual_delivery_message: 'Our Moderator will contact you within 5-10 minutes to deliver your product',
+      credentials_type: 'email_password',
+      credentials_email: '',
+      credentials_password: '',
+      credentials_cookie: '',
+      credentials_custom: ''
     });
   };
 
