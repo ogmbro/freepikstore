@@ -11495,9 +11495,27 @@ async def store_checkout(checkout_data: StoreCheckout):
             {"$set": {"balance": new_balance}, "$inc": {"purchases_count": len(purchased_items)}}
         )
     
+    # Get folder info for delivery type and warranty
+    folder = None
+    if checkout_data.folder_id:
+        folder = await db.product_folders.find_one({"id": checkout_data.folder_id})
+    
+    delivery_type = folder.get("delivery_type", "instant") if folder else "instant"
+    warranty_days = folder.get("warranty_days", 30) if folder else 30
+    manual_message = folder.get("manual_delivery_message", "") if folder else ""
+    
     # Create purchase records for user with full details
     for item in purchased_items:
         purchase_id = generate_id()
+        
+        # Determine status based on delivery type
+        if delivery_type == "manual":
+            status = "pending"
+            credentials = ""  # Will be filled by admin
+        else:
+            status = "delivered"
+            credentials = item["credentials"]
+        
         await db.store_purchases.insert_one({
             "id": purchase_id,
             "user_id": checkout_data.user_id,
@@ -11505,15 +11523,46 @@ async def store_checkout(checkout_data: StoreCheckout):
             "product_id": item["product_id"],
             "product_name": item["product_name"],
             "account_email": item.get("account_email", ""),
-            "credentials": item["credentials"],
+            "credentials": credentials,
             "price": item["price"],
             "credits": item.get("credits", 0),
             "plan_details": item.get("plan_details", "N/A"),
-            "status": "delivered",
+            "status": status,
+            "delivery_type": delivery_type,
+            "manual_delivery_message": manual_message if delivery_type == "manual" else None,
             "refund_eligible": True,
-            "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+            "warranty_days": warranty_days,
+            "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=warranty_days)).isoformat(),
             "purchased_at": datetime.now(timezone.utc).isoformat()
         })
+        
+        # If manual delivery, notify admin via Telegram
+        if delivery_type == "manual":
+            try:
+                # Get admin telegram ID from settings
+                settings = await get_settings()
+                admin_ids = settings.get("admin_telegram_ids", [])
+                
+                for admin_id in admin_ids:
+                    try:
+                        admin_message = f"""🔔 *New Manual Delivery Order!*
+
+📦 Product: {item["product_name"]}
+💰 Price: ৳{item["price"]}
+👤 User ID: {checkout_data.user_id}
+🕐 Time: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC
+
+Please deliver this order from Admin Panel → Manual Orders"""
+                        
+                        await telegram_app.bot.send_message(
+                            chat_id=admin_id,
+                            text=admin_message,
+                            parse_mode='Markdown'
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to notify admin {admin_id}: {e}")
+            except Exception as e:
+                logger.error(f"Failed to send admin notification: {e}")
     
     return {
         "success": True,
@@ -11522,7 +11571,9 @@ async def store_checkout(checkout_data: StoreCheckout):
         "failed_count": len(failed_items),
         "failed_items": failed_items,
         "total": total_spent,
-        "new_balance": new_balance
+        "new_balance": new_balance,
+        "delivery_type": delivery_type,
+        "manual_message": manual_message if delivery_type == "manual" else None
     }
 
 # User Purchases
