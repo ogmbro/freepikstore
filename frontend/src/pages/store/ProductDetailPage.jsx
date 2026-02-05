@@ -78,9 +78,19 @@ const ProductDetailPage = () => {
   };
 
   // Filter items by selected plan (or show all if "All" selected)
-  const filteredItems = selectedPlan && selectedPlan.name !== 'All'
-    ? stockItems.filter(item => item.plan === selectedPlan.name)
-    : stockItems;
+  const filteredItems = (() => {
+    if (!selectedPlan || selectedPlan.name === 'All') {
+      return stockItems;
+    }
+    if (selectedPlan.name === 'Team Owner' || selectedPlan.isTeam) {
+      return stockItems.filter(item => 
+        item.account_type === 'Team Owner' || 
+        item.account_type === 'Team Member' || 
+        item.account_type === 'Team (Business Plan)'
+      );
+    }
+    return stockItems.filter(item => item.plan === selectedPlan.name);
+  })();
 
   if (loading) {
     return (
