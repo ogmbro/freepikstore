@@ -250,11 +250,16 @@ const ProductDetailPage = () => {
             {/* Stock Items Selection */}
             {filteredItems.length > 0 ? (
               <div className="space-y-3">
-                <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Available Accounts:'}
-                </h3>
-                <div className="space-y-2 max-h-[280px] sm:max-h-80 overflow-y-auto pr-1 -mr-1">
-                  {filteredItems.slice(0, 20).map((item, idx) => {
+                <div className="flex items-center justify-between">
+                  <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    {selectedPlan ? `${selectedPlan.name} Accounts:` : 'Available Accounts:'}
+                  </h3>
+                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                    {filteredItems.length} available
+                  </span>
+                </div>
+                <div className="space-y-2 max-h-[350px] sm:max-h-[400px] overflow-y-auto pr-1 -mr-1 scrollbar-thin scrollbar-thumb-violet-500/50 scrollbar-track-transparent">
+                  {filteredItems.map((item, idx) => {
                     const inCart = isInCart(item.id);
                     return (
                       <div
@@ -272,10 +277,19 @@ const ProductDetailPage = () => {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            {/* Show Plan Name instead of email */}
-                            <p className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {item.plan || selectedPlan?.name || 'Premium'} Account #{idx + 1}
-                            </p>
+                            {/* Show Plan Name and Account Type */}
+                            <div className="flex items-center gap-2">
+                              <p className={`font-medium text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                {item.plan || selectedPlan?.name || 'Premium'} #{idx + 1}
+                              </p>
+                              {item.account_type === 'Team Owner' && (
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                                  isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-700'
+                                }`}>
+                                  Team
+                                </span>
+                              )}
+                            </div>
                             {/* Show AI Credits */}
                             {item.credits ? (
                               <div className="flex items-center gap-1.5 mt-1">
