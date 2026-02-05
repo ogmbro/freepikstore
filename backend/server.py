@@ -11438,8 +11438,8 @@ async def store_checkout(checkout_data: StoreCheckout):
                 })
                 continue
         
-        # If still invalid and couldn't swap, fail
-        elif not item_valid:
+        # If still invalid and couldn't swap, fail (only for legacy items)
+        elif not item_valid and is_legacy_item:
             await db.stock.update_one(
                 {"id": item["product_id"]},
                 {"$set": {"last_check": datetime.now(timezone.utc).isoformat(), "last_check_result": "invalid"}}
@@ -11447,27 +11447,65 @@ async def store_checkout(checkout_data: StoreCheckout):
             failed_items.append({"product_id": item["product_id"], "reason": validation_result.get("error", "Invalid account")})
             continue
         
-        # Mark as sold
-        await db.stock.update_one(
-            {"id": stock_item["id"]},
-            {"$set": {
-                "sold": True,
-                "sold_to": checkout_data.user_id,
-                "sold_at": datetime.now(timezone.utc).isoformat(),
-                "sold_via": "website"
-            }}
-        )
+        # Mark as sold based on item type
+        if is_legacy_item:
+            await db.stock.update_one(
+                {"id": stock_item["id"]},
+                {"$set": {
+                    "sold": True,
+                    "sold_to": checkout_data.user_id,
+                    "sold_at": datetime.now(timezone.utc).isoformat(),
+                    "sold_via": "website"
+                }}
+            )
+            
+            purchased_items.append({
+                "product_id": stock_item["id"],
+                "product_name": stock_item.get("plan", "Premium Account"),
+                "account_email": stock_item.get("email", ""),
+                "credentials": stock_item.get("file_content", ""),
+                "price": item["price"],
+                "credits": validation_result.get("credits", stock_item.get("credits", 0)) if validation_result else stock_item.get("credits", 0),
+                "plan_details": validation_result.get("plan", "N/A") if validation_result else "N/A",
+                "validation": validation_result,
+                "is_legacy": True
+            })
+        else:
+            # Non-legacy product (CapCut, ChatGPT, etc.)
+            await db.product_stock.update_one(
+                {"id": stock_item["id"]},
+                {"$set": {
+                    "is_sold": True,
+                    "sold_to": checkout_data.user_id,
+                    "sold_at": datetime.now(timezone.utc).isoformat(),
+                    "sold_via": "website"
+                }}
+            )
+            
+            # Build credentials from product stock item
+            credentials_content = ""
+            if stock_item.get("account_email") and stock_item.get("account_password"):
+                credentials_content = f"Email: {stock_item.get('account_email')}\nPassword: {stock_item.get('account_password')}"
+            elif stock_item.get("delivery_content"):
+                credentials_content = stock_item.get("delivery_content")
+            
+            # Get folder info for warranty
+            folder_info = await db.product_folders.find_one({"id": stock_item.get("folder_id")})
+            
+            purchased_items.append({
+                "product_id": stock_item["id"],
+                "product_name": stock_item.get("name", folder_info.get("name") if folder_info else "Product"),
+                "account_email": stock_item.get("account_email", ""),
+                "credentials": credentials_content,
+                "price": item["price"],
+                "credits": 0,
+                "plan_details": "N/A",
+                "validation": None,
+                "is_legacy": False,
+                "warranty_days": folder_info.get("warranty_days", 30) if folder_info else 30,
+                "delivery_type": folder_info.get("delivery_type", "instant") if folder_info else "instant"
+            })
         
-        purchased_items.append({
-            "product_id": stock_item["id"],
-            "product_name": stock_item.get("plan", "Premium Account"),
-            "account_email": stock_item.get("email", ""),
-            "credentials": stock_item.get("file_content", ""),
-            "price": item["price"],
-            "credits": validation_result.get("credits", stock_item.get("credits", 0)) if validation_result else stock_item.get("credits", 0),
-            "plan_details": validation_result.get("plan", "N/A") if validation_result else "N/A",
-            "validation": validation_result
-        })
         total_spent += item["price"]
     
     if not purchased_items:
