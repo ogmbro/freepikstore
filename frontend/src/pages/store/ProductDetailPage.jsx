@@ -148,18 +148,18 @@ const ProductDetailPage = () => {
           >
             <div className={`aspect-[4/3] sm:aspect-square rounded-2xl overflow-hidden ${
               isDark ? 'bg-zinc-900' : 'bg-white border border-slate-200'
-            } flex items-center justify-center p-4 sm:p-8`}>
+            }`}>
               {product.image_url ? (
                 <img 
                   src={product.image_url.startsWith('/api') ? API_URL + product.image_url : product.image_url}
                   alt={product.name}
-                  className="max-w-full max-h-full w-auto h-auto object-contain"
+                  className="w-full h-full object-cover"
                 />
               ) : (
-                <div className={`w-24 h-24 sm:w-32 sm:h-32 rounded-2xl flex items-center justify-center ${
-                  isDark ? 'bg-violet-500/20' : 'bg-violet-100'
+                <div className={`w-full h-full flex items-center justify-center ${
+                  isDark ? 'bg-violet-500/10' : 'bg-violet-50'
                 }`}>
-                  <FolderOpen className={`h-12 w-12 sm:h-16 sm:w-16 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
+                  <FolderOpen className={`h-16 w-16 sm:h-24 sm:w-24 ${isDark ? 'text-violet-400' : 'text-violet-500'}`} />
                 </div>
               )}
             </div>
