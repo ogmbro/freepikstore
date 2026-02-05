@@ -45,6 +45,22 @@ const navItems = [
 export default function Layout({ children, onLogout }) {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [manualOrdersCount, setManualOrdersCount] = useState(0);
+
+  // Fetch manual orders count
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const response = await axios.get(`${API_URL}/api/admin/manual-orders/count`);
+        setManualOrdersCount(response.data.count || 0);
+      } catch (error) {
+        console.error('Error fetching manual orders count:', error);
+      }
+    };
+    fetchCount();
+    const interval = setInterval(fetchCount, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const NavContent = () => (
     <div className="flex flex-col h-full">
@@ -65,6 +81,7 @@ export default function Layout({ children, onLogout }) {
           const isActive = location.pathname === item.path || 
             (item.path === "/admin" && location.pathname === "/admin/");
           const Icon = item.icon;
+          const showBadge = item.showBadge && manualOrdersCount > 0;
           
           return (
             <Link
@@ -79,7 +96,12 @@ export default function Layout({ children, onLogout }) {
               data-testid={`nav-${item.label.toLowerCase()}`}
             >
               <Icon className="w-5 h-5" />
-              <span className="font-medium">{item.label}</span>
+              <span className="font-medium flex-1">{item.label}</span>
+              {showBadge && (
+                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-black">
+                  {manualOrdersCount}
+                </span>
+              )}
             </Link>
           );
         })}
