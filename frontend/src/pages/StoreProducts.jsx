@@ -470,6 +470,113 @@ const StoreProducts = () => {
                   </div>
                 </div>
 
+                {/* Instant Delivery Credentials Section */}
+                {folderForm.delivery_type === 'instant' && (
+                  <div className="p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-lg">🔐</span>
+                      <span className="font-medium text-emerald-400">Product Credentials</span>
+                    </div>
+                    
+                    {/* Credential Type Selection */}
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-2">Credential Type</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { value: 'email_password', label: '📧 Email & Password', desc: 'For accounts' },
+                          { value: 'cookie', label: '🍪 Cookie', desc: 'For Freepik etc.' },
+                          { value: 'license_key', label: '🔑 License Key', desc: 'For software' },
+                          { value: 'custom', label: '📝 Custom', desc: 'Any format' }
+                        ].map(type => (
+                          <button
+                            key={type.value}
+                            type="button"
+                            onClick={() => setFolderForm(prev => ({ ...prev, credentials_type: type.value }))}
+                            className={`p-2.5 rounded-lg border text-left transition-all ${
+                              folderForm.credentials_type === type.value
+                                ? 'border-emerald-500 bg-emerald-500/10'
+                                : 'border-zinc-700 hover:border-zinc-600'
+                            }`}
+                          >
+                            <span className={`text-sm font-medium ${folderForm.credentials_type === type.value ? 'text-emerald-400' : 'text-white'}`}>
+                              {type.label}
+                            </span>
+                            <p className="text-xs text-zinc-500">{type.desc}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Email & Password Fields */}
+                    {folderForm.credentials_type === 'email_password' && (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
+                          <input
+                            type="email"
+                            value={folderForm.credentials_email}
+                            onChange={(e) => setFolderForm(prev => ({ ...prev, credentials_email: e.target.value }))}
+                            placeholder="user@example.com"
+                            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
+                          <input
+                            type="text"
+                            value={folderForm.credentials_password}
+                            onChange={(e) => setFolderForm(prev => ({ ...prev, credentials_password: e.target.value }))}
+                            placeholder="password123"
+                            className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Cookie Field */}
+                    {folderForm.credentials_type === 'cookie' && (
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-1.5">Cookie Content</label>
+                        <textarea
+                          value={folderForm.credentials_cookie}
+                          onChange={(e) => setFolderForm(prev => ({ ...prev, credentials_cookie: e.target.value }))}
+                          placeholder="Paste cookie content here..."
+                          rows={4}
+                          className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 resize-none font-mono text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {/* License Key Field */}
+                    {folderForm.credentials_type === 'license_key' && (
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-1.5">License Key</label>
+                        <input
+                          type="text"
+                          value={folderForm.credentials_custom}
+                          onChange={(e) => setFolderForm(prev => ({ ...prev, credentials_custom: e.target.value }))}
+                          placeholder="XXXX-XXXX-XXXX-XXXX"
+                          className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 font-mono"
+                        />
+                      </div>
+                    )}
+
+                    {/* Custom Field */}
+                    {folderForm.credentials_type === 'custom' && (
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-1.5">Credentials (Any Format)</label>
+                        <textarea
+                          value={folderForm.credentials_custom}
+                          onChange={(e) => setFolderForm(prev => ({ ...prev, credentials_custom: e.target.value }))}
+                          placeholder="Enter credentials in any format...&#10;Example:&#10;Username: john&#10;Password: secret123&#10;PIN: 1234"
+                          rows={4}
+                          className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 resize-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Manual Delivery Message */}
                 {folderForm.delivery_type === 'manual' && (
                   <div>
@@ -486,25 +593,34 @@ const StoreProducts = () => {
                   </div>
                 )}
 
-                {/* Warranty Days */}
+                {/* Warranty Days - Manual Input */}
                 <div>
-                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Warranty Period</label>
-                  <div className="flex gap-2">
-                    {[7, 14, 30, 60, 90].map(days => (
-                      <button
-                        key={days}
-                        type="button"
-                        onClick={() => setFolderForm(prev => ({ ...prev, warranty_days: days }))}
-                        className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                          folderForm.warranty_days === days
-                            ? 'bg-violet-500 text-white'
-                            : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-                        }`}
-                      >
-                        {days} Days
-                      </button>
-                    ))}
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Warranty Period (Days)</label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      value={folderForm.warranty_days}
+                      onChange={(e) => setFolderForm(prev => ({ ...prev, warranty_days: parseInt(e.target.value) || 0 }))}
+                      min="0"
+                      max="365"
+                      placeholder="30"
+                      className="w-32 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white text-center"
+                    />
+                    <span className="text-zinc-400">days</span>
+                    <div className="flex gap-1 ml-auto">
+                      {[7, 14, 30].map(days => (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() => setFolderForm(prev => ({ ...prev, warranty_days: days }))}
+                          className="px-2 py-1 text-xs rounded bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white"
+                        >
+                          {days}d
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  <p className="text-xs text-zinc-500 mt-1">Set 0 for no warranty</p>
                 </div>
 
                 {/* Toggles */}
