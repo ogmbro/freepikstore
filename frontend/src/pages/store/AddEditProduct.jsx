@@ -755,7 +755,7 @@ const AddEditProduct = () => {
                 <div className="flex gap-3">
                   <AlertCircle className="w-5 h-5 text-amber-500 flex-shrink-0" />
                   <p className={`text-sm ${theme === 'light' ? 'text-amber-800' : 'text-amber-300'}`}>
-                    For manual delivery, you'll receive a notification when someone purchases this product. You'll need to deliver the product manually.
+                    For manual delivery, you&apos;ll receive a notification when someone purchases this product. You&apos;ll need to deliver the product manually.
                   </p>
                 </div>
               </div>
@@ -781,13 +781,9 @@ const AddEditProduct = () => {
       </div>
     </div>
   );
+};
 
-  // Product Created Success State with Add More Stock
-  if (productCreated && formData.deliveryType === 'instant') {
-    return (
-      <div className={`min-h-screen ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
-        <div className="max-w-lg mx-auto pb-20">
-          {/* Header */}
+export default AddEditProduct;
           <div className={`sticky top-0 z-10 px-4 py-4 flex items-center gap-4 ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
             <button onClick={() => navigate('/store/seller/dashboard')} className={`p-2 -ml-2 ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
               <ChevronLeft className="h-6 w-6" />
