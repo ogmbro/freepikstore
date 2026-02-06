@@ -377,6 +377,22 @@ const SellerDashboard = () => {
             >
               Orders
             </button>
+            <button
+              onClick={() => setActiveTab('reports')}
+              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors relative ${
+                activeTab === 'reports'
+                  ? 'bg-red-500 text-white'
+                  : theme === 'light' ? 'text-gray-600' : 'text-gray-400'
+              }`}
+              data-testid="reports-tab"
+            >
+              Reports
+              {pendingReportsCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {pendingReportsCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
