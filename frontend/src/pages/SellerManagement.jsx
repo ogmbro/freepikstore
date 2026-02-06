@@ -273,6 +273,85 @@ const SellerManagement = () => {
         </>
       )}
 
+      {/* Pending Products Tab */}
+      {activeTab === 'products' && (
+        <>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : pendingProducts.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <Package className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+              <p className="text-zinc-400">No products pending approval</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingProducts.map((product) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-zinc-900/50 rounded-xl border border-zinc-800 p-4"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="w-20 h-20 rounded-xl overflow-hidden bg-zinc-800 flex-shrink-0">
+                      {product.image_url ? (
+                        <img 
+                          src={`${API_URL}${product.image_url}`}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package className="w-8 h-8 m-6 text-zinc-600" />
+                      )}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-zinc-100">{product.name}</h3>
+                      <p className="text-sm text-zinc-400">by {product.shop_name}</p>
+                      <div className="flex items-center gap-3 mt-2">
+                        <span className="text-emerald-400 font-medium">৳{product.price}</span>
+                        {product.pending_category && (
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-400 flex items-center gap-1">
+                            <Tag className="w-3 h-3" />
+                            New: {product.pending_category}
+                          </span>
+                        )}
+                        {!product.pending_category && product.category && (
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-zinc-700 text-zinc-300">
+                            {product.category}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-500 mt-1">
+                        {product.description?.substring(0, 100)}...
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleApproveProduct(product.id)}
+                        disabled={processing}
+                        className="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-lg font-medium transition-colors"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => setSelectedProduct(product)}
+                        className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg font-medium transition-colors"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
       {/* Sellers Tab */}
       {activeTab === 'sellers' && (
         <>
