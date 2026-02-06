@@ -32,6 +32,12 @@ import LoginPage from "./pages/store/LoginPage";
 import RegisterPage from "./pages/store/RegisterPage";
 import AccountPage from "./pages/store/AccountPage";
 import PurchasesPage from "./pages/store/PurchasesPage";
+import BecomeSellerPage from "./pages/store/BecomeSellerPage";
+import SellerDashboard from "./pages/store/SellerDashboard";
+import AddEditProduct from "./pages/store/AddEditProduct";
+import SellerStorePage from "./pages/store/SellerStorePage";
+import SellerProductPage from "./pages/store/SellerProductPage";
+import SellerManagement from "./pages/SellerManagement";
 
 // Lenis smooth scroll wrapper
 const LenisWrapper = ({ children }) => {
@@ -77,6 +83,16 @@ function App() {
                 <Route path="/store/register" element={<RegisterPage />} />
                 <Route path="/store/account" element={<AccountPage />} />
                 <Route path="/store/purchases" element={<PurchasesPage />} />
+                
+                {/* Seller Routes */}
+                <Route path="/store/become-seller" element={<BecomeSellerPage />} />
+                <Route path="/store/seller/dashboard" element={<SellerDashboard />} />
+                <Route path="/store/seller/add-product" element={<AddEditProduct />} />
+                <Route path="/store/seller/edit-product/:productId" element={<AddEditProduct />} />
+                
+                {/* Public Seller Store Routes */}
+                <Route path="/store/shop/:shopSlug" element={<SellerStorePage />} />
+                <Route path="/store/shop/:shopSlug/product/:productId" element={<SellerProductPage />} />
 
                 {/* Admin Routes */}
                 <Route
@@ -101,6 +117,7 @@ function App() {
                           <Route path="/sliders" element={<SliderManagement />} />
                           <Route path="/categories" element={<CategoryManagement />} />
                           <Route path="/manual-orders" element={<ManualOrders />} />
+                          <Route path="/sellers" element={<SellerManagement />} />
                           <Route path="/products" element={<Products />} />
                           <Route path="/users" element={<Users />} />
                           <Route path="/deposits" element={<Deposits />} />
