@@ -110,7 +110,7 @@ const SellerProductPage = () => {
       <div className="max-w-lg mx-auto pb-32">
         {/* Header */}
         <div className={`sticky top-0 z-10 px-4 py-4 flex items-center gap-4 ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
-          <button onClick={() => navigate(`/store/shop/${shopSlug}`)} className={`p-2 -ml-2 ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
+          <button onClick={() => navigate(`/s/${shopSlug}`)} className={`p-2 -ml-2 ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
             <ChevronLeft className="h-6 w-6" />
           </button>
           <h1 className={`text-lg font-semibold truncate ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
