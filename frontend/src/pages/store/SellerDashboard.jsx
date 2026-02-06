@@ -67,7 +67,7 @@ const SellerDashboard = () => {
   };
 
   const copyStoreLink = () => {
-    const link = `${window.location.origin}/store/shop/${seller?.shop_slug}`;
+    const link = `${window.location.origin}/s/${seller?.shop_slug}`;
     navigator.clipboard.writeText(link);
     setCopied(true);
     toast.success('Store link copied!');
