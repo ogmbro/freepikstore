@@ -580,21 +580,23 @@ const SellerManagement = () => {
       {activeTab === 'reports' && (
         <>
           {/* Report Status Filter */}
-          <div className="flex gap-2">
-            {['pending', 'resolved', 'refunded'].map((status) => (
+          <div className="flex flex-wrap gap-2">
+            {['pending', 'in_review', 'resolved', 'replaced', 'refunded'].map((status) => (
               <button
                 key={status}
                 onClick={() => setReportStatusFilter(status)}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   reportStatusFilter === status
                     ? status === 'pending' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
+                      status === 'in_review' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' :
                       status === 'resolved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                      status === 'replaced' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' :
                       'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                     : 'bg-zinc-800 text-zinc-400 hover:text-white'
                 }`}
                 data-testid={`report-filter-${status}`}
               >
-                {status.charAt(0).toUpperCase() + status.slice(1)}
+                {status === 'in_review' ? 'In Review' : status.charAt(0).toUpperCase() + status.slice(1)}
               </button>
             ))}
           </div>
@@ -633,10 +635,12 @@ const SellerManagement = () => {
                     </div>
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                       report.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
+                      report.status === 'in_review' ? 'bg-purple-500/20 text-purple-400' :
                       report.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-400' :
+                      report.status === 'replaced' ? 'bg-cyan-500/20 text-cyan-400' :
                       'bg-blue-500/20 text-blue-400'
                     }`}>
-                      {report.status.charAt(0).toUpperCase() + report.status.slice(1)}
+                      {report.status === 'in_review' ? 'In Review' : report.status.charAt(0).toUpperCase() + report.status.slice(1)}
                     </span>
                   </div>
 
@@ -647,6 +651,36 @@ const SellerManagement = () => {
                     </p>
                     <p className="text-sm text-zinc-300">{report.description}</p>
                   </div>
+
+                  {/* Purchased Credentials - Collapsible */}
+                  {report.purchased_credentials && report.purchased_credentials.length > 0 && (
+                    <div className="mb-4">
+                      <button
+                        onClick={() => toggleCredentialsView(report.id)}
+                        className="flex items-center gap-2 text-sm font-medium text-indigo-400 hover:text-indigo-300 mb-2"
+                      >
+                        <Key className="w-4 h-4" />
+                        {showCredentials[report.id] ? 'Hide' : 'Show'} Purchased Credentials ({report.purchased_credentials.length})
+                      </button>
+                      {showCredentials[report.id] && (
+                        <div className="p-3 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
+                          {report.purchased_credentials.map((cred, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-2 py-2 border-b border-indigo-500/10 last:border-0">
+                              <code className="text-sm text-zinc-200 font-mono break-all">
+                                {cred.credentials || cred}
+                              </code>
+                              <button
+                                onClick={() => copyToClipboard(cred.credentials || cred)}
+                                className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg flex-shrink-0"
+                              >
+                                <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Contact Info Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -711,31 +745,81 @@ const SellerManagement = () => {
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  {report.status === 'pending' && (
-                    <div className="flex gap-2">
+                  {/* Notes/Messages */}
+                  {report.notes && report.notes.length > 0 && (
+                    <div className="mb-4 p-3 bg-zinc-800/50 rounded-lg">
+                      <p className="text-sm font-medium text-zinc-300 mb-2">Messages:</p>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {report.notes.map((note, idx) => (
+                          <div key={idx} className={`p-2 rounded-lg ${
+                            note.sender_type === 'admin' ? 'bg-indigo-500/10 border-l-2 border-indigo-500' : 'bg-emerald-500/10 border-l-2 border-emerald-500'
+                          }`}>
+                            <p className="text-xs text-zinc-400 mb-1">{note.sender_name} • {formatDate(note.created_at)}</p>
+                            <p className="text-sm text-zinc-200">{note.note}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Actions for pending reports */}
+                  {(report.status === 'pending' || report.status === 'in_review') && (
+                    <div className="space-y-2">
+                      {/* Action Buttons Row 1 */}
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setNoteModal(report)}
+                          className="flex-1 py-2.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                          data-testid={`send-note-${report.id}`}
+                        >
+                          <Send className="w-4 h-4" />
+                          Send Note
+                        </button>
+                        <button
+                          onClick={() => setReplacementModal(report)}
+                          className="flex-1 py-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                          data-testid={`give-replacement-${report.id}`}
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          Give Replacement
+                        </button>
+                        <button
+                          onClick={() => setRefundModal(report)}
+                          className="flex-1 py-2.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                          data-testid={`give-refund-${report.id}`}
+                        >
+                          <DollarSign className="w-4 h-4" />
+                          Give Refund
+                        </button>
+                      </div>
+                      {/* Mark as Resolved */}
                       <button
                         onClick={() => setSelectedReport(report)}
-                        className="flex-1 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
                         data-testid={`resolve-report-${report.id}`}
                       >
                         <CheckCircle className="w-4 h-4" />
-                        Mark Resolved
-                      </button>
-                      <button
-                        onClick={() => handleUpdateReportStatus(report.id, 'refunded')}
-                        disabled={processing}
-                        className="flex-1 py-2.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
-                        data-testid={`refund-report-${report.id}`}
-                      >
-                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                        Mark Refunded
+                        Mark Resolved (No Action Needed)
                       </button>
                     </div>
                   )}
 
-                  {/* Resolution Note if resolved */}
-                  {report.resolution_note && (
+                  {/* Resolution/Replacement/Refund Info */}
+                  {report.status === 'replaced' && (
+                    <div className="mt-3 p-3 bg-cyan-500/10 rounded-lg border border-cyan-500/20">
+                      <p className="text-xs text-cyan-400 mb-1">Replacement Given ({report.replacement_by}):</p>
+                      <code className="text-sm text-zinc-200 font-mono">{report.replacement_credentials}</code>
+                      {report.replacement_note && <p className="text-sm text-zinc-400 mt-1">Note: {report.replacement_note}</p>}
+                    </div>
+                  )}
+                  {report.status === 'refunded' && (
+                    <div className="mt-3 p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
+                      <p className="text-xs text-blue-400 mb-1">Refund Processed ({report.refunded_by}):</p>
+                      <p className="text-sm text-zinc-200">Amount: ৳{report.refund_amount || report.product_price}</p>
+                      {report.refund_note && <p className="text-sm text-zinc-400 mt-1">Note: {report.refund_note}</p>}
+                    </div>
+                  )}
+                  {report.status === 'resolved' && report.resolution_note && (
                     <div className="mt-3 p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
                       <p className="text-xs text-emerald-400 mb-1">Resolution Note:</p>
                       <p className="text-sm text-zinc-300">{report.resolution_note}</p>
