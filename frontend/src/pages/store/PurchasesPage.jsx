@@ -730,6 +730,28 @@ const PurchasesPage = () => {
                 </div>
               </div>
 
+              {/* WhatsApp Number */}
+              <div className="mb-4">
+                <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                  Your WhatsApp Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={reportWhatsApp}
+                  onChange={(e) => setReportWhatsApp(e.target.value)}
+                  placeholder="+880 1XXXXXXXXX"
+                  className={`w-full px-4 py-3 rounded-xl border ${
+                    isDark 
+                      ? 'bg-zinc-800 border-zinc-700 text-white placeholder-zinc-500' 
+                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                  } focus:outline-none focus:border-red-500`}
+                  data-testid="report-whatsapp-input"
+                />
+                <p className={`text-xs mt-1 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                  Required for seller/admin to contact you about this issue
+                </p>
+              </div>
+
               {/* Description */}
               <div className="mb-4">
                 <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
@@ -755,6 +777,7 @@ const PurchasesPage = () => {
                     setReportModal(null);
                     setReportReason('');
                     setReportDescription('');
+                    setReportWhatsApp('');
                   }}
                   className={`flex-1 py-3 rounded-xl font-medium transition-colors ${
                     isDark 
@@ -766,7 +789,7 @@ const PurchasesPage = () => {
                 </button>
                 <button
                   onClick={handleSubmitReport}
-                  disabled={submittingReport || !reportReason || !reportDescription.trim()}
+                  disabled={submittingReport || !reportReason || !reportDescription.trim() || !reportWhatsApp.trim()}
                   className={`flex-1 py-3 rounded-xl font-medium transition-colors flex items-center justify-center gap-2 ${
                     isDark 
                       ? 'bg-red-500 text-white hover:bg-red-600 disabled:bg-red-500/50' 
