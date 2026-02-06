@@ -48,15 +48,20 @@ export default function Layout({ children, onLogout }) {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [manualOrdersCount, setManualOrdersCount] = useState(0);
+  const [sellerApplicationsCount, setSellerApplicationsCount] = useState(0);
 
   // Fetch manual orders count
   useEffect(() => {
     const fetchCount = async () => {
       try {
-        const response = await axios.get(`${API_URL}/api/admin/manual-orders/count`);
-        setManualOrdersCount(response.data.count || 0);
+        const [ordersRes, sellersRes] = await Promise.all([
+          axios.get(`${API_URL}/api/admin/manual-orders/count`),
+          axios.get(`${API_URL}/api/admin/seller-applications/count`)
+        ]);
+        setManualOrdersCount(ordersRes.data.count || 0);
+        setSellerApplicationsCount(sellersRes.data.count || 0);
       } catch (error) {
-        console.error('Error fetching manual orders count:', error);
+        console.error('Error fetching counts:', error);
       }
     };
     fetchCount();
@@ -84,6 +89,7 @@ export default function Layout({ children, onLogout }) {
             (item.path === "/admin" && location.pathname === "/admin/");
           const Icon = item.icon;
           const showBadge = item.showBadge && manualOrdersCount > 0;
+          const showSellerBadge = item.showSellerBadge && sellerApplicationsCount > 0;
           
           return (
             <Link
@@ -102,6 +108,11 @@ export default function Layout({ children, onLogout }) {
               {showBadge && (
                 <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-black">
                   {manualOrdersCount}
+                </span>
+              )}
+              {showSellerBadge && (
+                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500 text-black">
+                  {sellerApplicationsCount}
                 </span>
               )}
             </Link>
