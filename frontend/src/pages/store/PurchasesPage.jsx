@@ -190,6 +190,10 @@ const PurchasesPage = () => {
       toast.error('Please describe the problem');
       return;
     }
+    if (!reportWhatsApp.trim()) {
+      toast.error('Please provide your WhatsApp number for contact');
+      return;
+    }
 
     setSubmittingReport(true);
     try {
@@ -198,13 +202,15 @@ const PurchasesPage = () => {
         order_id: reportModal.id,
         user_id: userId,
         reason: reportReason,
-        description: reportDescription
+        description: reportDescription,
+        user_whatsapp: reportWhatsApp
       });
       
       toast.success('Problem reported successfully! The seller will be notified.');
       setReportModal(null);
       setReportReason('');
       setReportDescription('');
+      setReportWhatsApp('');
       fetchPurchases(); // Refresh to show updated status
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to submit report');
