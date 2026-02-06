@@ -610,33 +610,67 @@ const SellerDashboard = () => {
                         </p>
                       </div>
 
-                      {/* Purchased Credentials */}
+                      {/* Purchased Credentials - Always visible */}
                       {report.purchased_credentials && report.purchased_credentials.length > 0 && (
-                        <div className="mb-3">
-                          <button
-                            onClick={() => toggleCredentialsView(report.id)}
-                            className="flex items-center gap-2 text-sm font-medium text-indigo-500"
-                          >
-                            <Key className="w-4 h-4" />
-                            {showCredentials[report.id] ? 'Hide' : 'Show'} Purchased Credentials
-                          </button>
-                          {showCredentials[report.id] && (
-                            <div className={`mt-2 p-3 rounded-xl ${theme === 'light' ? 'bg-indigo-50' : 'bg-indigo-500/10'}`}>
-                              {report.purchased_credentials.map((cred, idx) => (
-                                <div key={idx} className="flex items-center justify-between gap-2 py-1">
-                                  <code className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-700' : 'text-gray-200'}`}>
-                                    {cred.credentials || cred}
-                                  </code>
-                                  <button
-                                    onClick={() => copyToClipboard(cred.credentials || cred)}
-                                    className={`p-1.5 rounded-lg ${theme === 'light' ? 'bg-white' : 'bg-gray-800'}`}
-                                  >
-                                    <Copy className="w-3.5 h-3.5 text-gray-400" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                        <div className={`p-3 rounded-xl mb-3 ${theme === 'light' ? 'bg-indigo-50 border border-indigo-100' : 'bg-indigo-500/10 border border-indigo-500/20'}`}>
+                          <div className="flex items-center gap-2 mb-2">
+                            <Key className="w-4 h-4 text-indigo-500" />
+                            <span className={`text-sm font-medium ${theme === 'light' ? 'text-indigo-700' : 'text-indigo-300'}`}>Purchased Credentials</span>
+                          </div>
+                          {report.purchased_credentials.map((cred, idx) => {
+                            // Parse credential string (format: key:value:description or email:password)
+                            const credStr = cred.credentials || cred;
+                            const parts = credStr.split(':');
+                            
+                            return (
+                              <div key={idx} className={`p-2 rounded-lg mb-2 last:mb-0 ${theme === 'light' ? 'bg-white' : 'bg-gray-800/50'}`}>
+                                {parts.length >= 2 ? (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between">
+                                      <span className={`text-xs font-medium ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>Email/Username</span>
+                                      <button
+                                        onClick={() => copyToClipboard(parts[0])}
+                                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded"
+                                      >
+                                        <Copy className="w-3 h-3 text-gray-400" />
+                                      </button>
+                                    </div>
+                                    <p className={`text-sm font-medium break-all ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{parts[0]}</p>
+                                    
+                                    <div className="flex items-center justify-between mt-2">
+                                      <span className={`text-xs font-medium ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>Password</span>
+                                      <button
+                                        onClick={() => copyToClipboard(parts[1])}
+                                        className="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded"
+                                      >
+                                        <Copy className="w-3 h-3 text-gray-400" />
+                                      </button>
+                                    </div>
+                                    <p className={`text-sm font-medium break-all ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{parts[1]}</p>
+                                    
+                                    {parts[2] && (
+                                      <>
+                                        <div className="mt-2">
+                                          <span className={`text-xs font-medium ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>Additional Info</span>
+                                        </div>
+                                        <p className={`text-sm break-all ${theme === 'light' ? 'text-gray-600' : 'text-gray-300'}`}>{parts.slice(2).join(':')}</p>
+                                      </>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between">
+                                    <p className={`text-sm font-medium break-all ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{credStr}</p>
+                                    <button
+                                      onClick={() => copyToClipboard(credStr)}
+                                      className="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded flex-shrink-0"
+                                    >
+                                      <Copy className="w-3.5 h-3.5 text-gray-400" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
 
