@@ -27,7 +27,7 @@ const SellerManagement = () => {
 
   useEffect(() => {
     loadData();
-  }, [activeTab, statusFilter]);
+  }, [activeTab, statusFilter, reportStatusFilter]);
 
   const loadData = async () => {
     setLoading(true);
