@@ -144,16 +144,51 @@ const SellerProductPage = () => {
                   <p className={`text-sm text-center ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
                     Your credentials:
                   </p>
-                  {purchaseResult.credentials.map((cred, index) => (
-                    <div 
-                      key={index}
-                      className={`p-3 rounded-xl font-mono text-sm break-all ${
-                        theme === 'light' ? 'bg-gray-100 text-gray-800' : 'bg-gray-800 text-gray-200'
-                      }`}
-                    >
-                      {cred.credentials}
-                    </div>
-                  ))}
+                  {purchaseResult.credentials.map((cred, index) => {
+                    // Parse credentials format: email:password or email:password:description
+                    const parts = cred.credentials.split(':');
+                    const email = parts[0] || '';
+                    const password = parts[1] || '';
+                    const description = parts.slice(2).join(':') || '';
+                    
+                    return (
+                      <div 
+                        key={index}
+                        className={`p-4 rounded-xl ${
+                          theme === 'light' ? 'bg-gray-100' : 'bg-gray-800'
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-start gap-2">
+                            <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                              Email:
+                            </span>
+                            <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                              {email}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                              Password:
+                            </span>
+                            <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                              {password}
+                            </span>
+                          </div>
+                          {description && (
+                            <div className="flex items-start gap-2">
+                              <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                Note:
+                              </span>
+                              <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-300'}`}>
+                                {description}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
