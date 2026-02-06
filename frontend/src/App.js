@@ -90,7 +90,10 @@ function App() {
                 <Route path="/store/seller/add-product" element={<AddEditProduct />} />
                 <Route path="/store/seller/edit-product/:productId" element={<AddEditProduct />} />
                 
-                {/* Public Seller Store Routes */}
+                {/* Public Seller Store Routes - Short URL format */}
+                <Route path="/s/:shopSlug" element={<SellerStorePage />} />
+                <Route path="/s/:shopSlug/:productId" element={<SellerProductPage />} />
+                {/* Legacy store routes */}
                 <Route path="/store/shop/:shopSlug" element={<SellerStorePage />} />
                 <Route path="/store/shop/:shopSlug/product/:productId" element={<SellerProductPage />} />
 
