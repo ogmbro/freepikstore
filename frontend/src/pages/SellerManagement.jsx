@@ -652,33 +652,69 @@ const SellerManagement = () => {
                     <p className="text-sm text-zinc-300">{report.description}</p>
                   </div>
 
-                  {/* Purchased Credentials - Collapsible */}
+                  {/* Purchased Credentials - Always Visible */}
                   {report.purchased_credentials && report.purchased_credentials.length > 0 && (
-                    <div className="mb-4">
-                      <button
-                        onClick={() => toggleCredentialsView(report.id)}
-                        className="flex items-center gap-2 text-sm font-medium text-indigo-400 hover:text-indigo-300 mb-2"
-                      >
-                        <Key className="w-4 h-4" />
-                        {showCredentials[report.id] ? 'Hide' : 'Show'} Purchased Credentials ({report.purchased_credentials.length})
-                      </button>
-                      {showCredentials[report.id] && (
-                        <div className="p-3 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
-                          {report.purchased_credentials.map((cred, idx) => (
-                            <div key={idx} className="flex items-center justify-between gap-2 py-2 border-b border-indigo-500/10 last:border-0">
-                              <code className="text-sm text-zinc-200 font-mono break-all">
-                                {cred.credentials || cred}
-                              </code>
-                              <button
-                                onClick={() => copyToClipboard(cred.credentials || cred)}
-                                className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg flex-shrink-0"
-                              >
-                                <Copy className="w-3.5 h-3.5 text-zinc-400" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                    <div className="mb-4 p-4 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Key className="w-4 h-4 text-indigo-400" />
+                        <span className="text-sm font-medium text-indigo-300">Purchased Credentials</span>
+                      </div>
+                      {report.purchased_credentials.map((cred, idx) => {
+                        // Parse credential string (format: key:value:description or email:password)
+                        const credStr = cred.credentials || cred;
+                        const parts = credStr.split(':');
+                        
+                        return (
+                          <div key={idx} className="p-3 bg-zinc-800/50 rounded-lg mb-2 last:mb-0">
+                            {parts.length >= 2 ? (
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <span className="text-xs font-medium text-zinc-500">Email/Username</span>
+                                    <p className="text-sm font-medium text-zinc-100 break-all">{parts[0]}</p>
+                                  </div>
+                                  <button
+                                    onClick={() => copyToClipboard(parts[0])}
+                                    className="p-1.5 bg-zinc-700 hover:bg-zinc-600 rounded-lg"
+                                  >
+                                    <Copy className="w-3 h-3 text-zinc-400" />
+                                  </button>
+                                </div>
+                                
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <span className="text-xs font-medium text-zinc-500">Password</span>
+                                    <p className="text-sm font-medium text-zinc-100 break-all">{parts[1]}</p>
+                                  </div>
+                                  <button
+                                    onClick={() => copyToClipboard(parts[1])}
+                                    className="p-1.5 bg-zinc-700 hover:bg-zinc-600 rounded-lg"
+                                  >
+                                    <Copy className="w-3 h-3 text-zinc-400" />
+                                  </button>
+                                </div>
+                                
+                                {parts[2] && (
+                                  <div>
+                                    <span className="text-xs font-medium text-zinc-500">Additional Info</span>
+                                    <p className="text-sm text-zinc-300 break-all">{parts.slice(2).join(':')}</p>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between">
+                                <p className="text-sm font-medium text-zinc-100 break-all">{credStr}</p>
+                                <button
+                                  onClick={() => copyToClipboard(credStr)}
+                                  className="p-1.5 bg-zinc-700 hover:bg-zinc-600 rounded-lg flex-shrink-0"
+                                >
+                                  <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
