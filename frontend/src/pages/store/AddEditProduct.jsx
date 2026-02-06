@@ -781,7 +781,7 @@ const AddEditProduct = () => {
                     data-testid="add-stock-btn"
                   >
                     <Plus className="w-4 h-4" />
-                    Add to List
+                    Add Product
                   </button>
                 </div>
                 
