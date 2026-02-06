@@ -125,18 +125,59 @@ const SellerManagement = () => {
     }
   };
 
+  const handleUpdateReportStatus = async (reportId, status) => {
+    setProcessing(true);
+    try {
+      const formData = new URLSearchParams();
+      formData.append('status', status);
+      if (resolutionNote) formData.append('resolution_note', resolutionNote);
+      
+      await axios.put(`${API_URL}/api/admin/seller-reports/${reportId}/status`, formData);
+      toast.success(`Report marked as ${status}`);
+      loadData();
+      setSelectedReport(null);
+      setResolutionNote('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update report');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const getReasonLabel = (reason) => {
+    const labels = {
+      'invalid_credentials': 'Invalid credentials / Not working',
+      'already_used': 'Account already used',
+      'wrong_product': 'Wrong product delivered',
+      'not_delivered': 'Product not delivered',
+      'other': 'Other issue'
+    };
+    return labels[reason] || reason;
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-zinc-100">Seller Management</h1>
-          <p className="text-zinc-400 text-sm">Manage seller applications and stores</p>
+          <p className="text-zinc-400 text-sm">Manage seller applications, stores, and reports</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 p-1 bg-zinc-800/50 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-2 p-1 bg-zinc-800/50 rounded-xl w-fit">
         <button
           onClick={() => setActiveTab('applications')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
@@ -169,6 +210,20 @@ const SellerManagement = () => {
           data-testid="sellers-tab"
         >
           Active Sellers
+        </button>
+        <button
+          onClick={() => setActiveTab('reports')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'reports'
+              ? 'bg-red-600 text-white'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+          data-testid="reports-tab"
+        >
+          <span className="flex items-center gap-2">
+            <Flag className="w-4 h-4" />
+            Reports
+          </span>
         </button>
       </div>
 
