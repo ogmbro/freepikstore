@@ -423,7 +423,7 @@ const SellerManagement = () => {
         </>
       )}
 
-      {/* Reject Modal */}
+      {/* Reject Application Modal */}
       {selectedApplication && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <motion.div
@@ -456,6 +456,50 @@ const SellerManagement = () => {
               </button>
               <button
                 onClick={() => handleReject(selectedApplication.id)}
+                disabled={processing}
+                className="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Reject
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Reject Product Modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <h3 className="text-lg font-semibold text-zinc-100 mb-4">
+              Reject Product
+            </h3>
+            <p className="text-sm text-zinc-400 mb-4">
+              Rejecting "{selectedProduct.name}" by {selectedProduct.shop_name}
+            </p>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Reason for rejection (optional)"
+              rows={3}
+              className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+            />
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setSelectedProduct(null);
+                  setRejectReason('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleRejectProduct(selectedProduct.id)}
                 disabled={processing}
                 className="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
               >
