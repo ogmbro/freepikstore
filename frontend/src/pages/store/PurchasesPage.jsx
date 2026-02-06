@@ -317,6 +317,11 @@ const PurchasesPage = () => {
                             <h3 className={`font-semibold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
                               {purchase.product_name || purchase.plan || 'Product'}
                             </h3>
+                            {purchase.shop_name && (
+                              <p className={`text-sm truncate ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                from {purchase.shop_name}
+                              </p>
+                            )}
                             {purchase.account_email && (
                               <p className={`text-sm truncate ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
                                 {purchase.account_email}
