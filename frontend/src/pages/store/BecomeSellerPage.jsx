@@ -182,7 +182,7 @@ const BecomeSellerPage = () => {
                 Store Link:
               </p>
               <p className="text-emerald-500 font-mono text-sm mt-1 break-all">
-                {window.location.origin}/store/shop/{sellerInfo.shop_slug}
+                {window.location.origin}/s/{sellerInfo.shop_slug}
               </p>
             </div>
           </motion.div>
