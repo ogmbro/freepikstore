@@ -504,6 +504,62 @@ const PurchasesPage = () => {
                         </motion.div>
                       )}
                     </AnimatePresence>
+
+                    {/* Seller Purchase Credentials */}
+                    {purchase.source === 'seller' && purchase.purchased_items && purchase.purchased_items.length > 0 && (
+                      <div className={`mt-4 pt-3 border-t ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
+                        <p className={`text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                          Your Credentials:
+                        </p>
+                        <div className="space-y-2">
+                          {purchase.purchased_items.map((item, idx) => (
+                            <div 
+                              key={idx}
+                              className={`p-3 rounded-lg font-mono text-sm break-all flex items-center justify-between gap-2 ${
+                                isDark ? 'bg-zinc-800' : 'bg-slate-100'
+                              }`}
+                            >
+                              <span className={isDark ? 'text-zinc-200' : 'text-slate-800'}>
+                                {item.credentials}
+                              </span>
+                              <button
+                                onClick={() => copyToClipboard(item.credentials)}
+                                className={`p-1.5 rounded-lg flex-shrink-0 ${
+                                  isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'
+                                }`}
+                              >
+                                <Copy className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        {purchase.warranty_days > 0 && (
+                          <div className={`mt-3 flex items-center gap-2 text-sm ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                            <Shield className="h-4 w-4" />
+                            <span>{purchase.warranty_days} days warranty</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Manual Delivery Status for Seller Purchases */}
+                    {purchase.source === 'seller' && purchase.delivery_type === 'manual' && purchase.status === 'pending' && (
+                      <div className={`mt-4 pt-3 border-t ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
+                        <div className={`flex items-start gap-2 p-3 rounded-lg ${
+                          isDark ? 'bg-amber-500/10' : 'bg-amber-50'
+                        }`}>
+                          <Clock className={`h-4 w-4 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} />
+                          <div>
+                            <p className={`text-sm font-medium ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
+                              Awaiting Delivery
+                            </p>
+                            <p className={`text-xs ${isDark ? 'text-amber-400/70' : 'text-amber-600'}`}>
+                              The seller will deliver your product manually. Please wait.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               );
