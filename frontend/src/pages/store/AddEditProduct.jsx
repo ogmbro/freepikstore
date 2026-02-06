@@ -251,26 +251,44 @@ const AddEditProduct = () => {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         toast.success('Product updated!');
+        
+        // Add stock if any in list
+        if (stockList.length > 0 && formData.deliveryType === 'instant') {
+          const credentials = stockList.map(s => s.formatted).join('\n');
+          await axios.post(`${API_URL}/api/seller/products/${productId}/stock`, 
+            new URLSearchParams({
+              seller_id: seller.id,
+              credentials: credentials
+            })
+          );
+          toast.success(`${stockList.length} stock items added!`);
+        }
+        
+        navigate('/store/seller/dashboard');
       } else {
         const res = await axios.post(`${API_URL}/api/seller/products`, submitData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         productIdToUse = res.data.product.id;
-        toast.success('Product created!');
+        
+        // Add stock if any in list
+        if (stockList.length > 0 && formData.deliveryType === 'instant') {
+          const credentials = stockList.map(s => s.formatted).join('\n');
+          await axios.post(`${API_URL}/api/seller/products/${productIdToUse}/stock`, 
+            new URLSearchParams({
+              seller_id: seller.id,
+              credentials: credentials
+            })
+          );
+          toast.success(`${stockList.length} stock items added!`);
+        }
+        
+        // Show success state with Add More Stock option
+        setCreatedProductId(productIdToUse);
+        setProductCreated(true);
+        setStockList([]);
+        toast.success('Product created successfully!');
       }
-      
-      // Add stock if provided
-      if (stockItems.trim() && formData.deliveryType === 'instant') {
-        await axios.post(`${API_URL}/api/seller/products/${productIdToUse}/stock`, 
-          new URLSearchParams({
-            seller_id: seller.id,
-            credentials: stockItems
-          })
-        );
-        toast.success('Stock added!');
-      }
-      
-      navigate('/store/seller/dashboard');
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to save product');
     } finally {
