@@ -12642,11 +12642,14 @@ async def apply_as_seller(
 ):
     """User applies to become a seller"""
     try:
-        # Check if user exists
+        # Check if user exists in multiple collections
         user = await db.users.find_one({"id": user_id})
         if not user:
-            # Try finding by telegram_id
+            # Try finding by telegram_id in users collection
             user = await db.users.find_one({"telegram_id": user_id})
+        if not user:
+            # Try finding in store_users collection (website users)
+            user = await db.store_users.find_one({"id": user_id})
         
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
