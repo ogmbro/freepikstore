@@ -320,17 +320,17 @@ const SellerDashboard = () => {
                             <div className="flex items-center gap-1">
                               <Link
                                 to={`/store/seller/edit-product/${product.id}`}
-                                className={`p-2 rounded-lg ${theme === 'light' ? 'hover:bg-gray-100' : 'hover:bg-gray-800'}`}
+                                className={`p-2 rounded-lg ${theme === 'light' ? 'hover:bg-gray-100 text-gray-600' : 'hover:bg-gray-800 text-gray-400'}`}
                                 title="Edit product"
                               >
-                                <Edit className="w-4 h-4" />
+                                <Edit className="w-5 h-5" />
                               </Link>
                               <button
                                 onClick={() => deleteProduct(product.id)}
                                 className={`p-2 rounded-lg text-red-500 ${theme === 'light' ? 'hover:bg-red-50' : 'hover:bg-red-900/20'}`}
                                 title="Delete product"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-5 h-5" />
                               </button>
                             </div>
                           </div>
