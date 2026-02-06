@@ -12694,7 +12694,7 @@ async def apply_as_seller(
             "user_email": user.get("email"),
             "shop_name": shop_name,
             "shop_slug": shop_slug,
-            "shop_logo": f"/uploads/sellers/{logo_filename}",
+            "shop_logo": f"/api/uploads/sellers/{logo_filename}",
             "whatsapp_number": whatsapp_number,
             "telegram_username": telegram_username,
             "status": "pending",  # pending, approved, rejected
@@ -12807,7 +12807,7 @@ async def create_seller_product(
         with open(image_path, "wb") as f:
             content = await image.read()
             f.write(content)
-        image_url = f"/uploads/seller_products/{image_filename}"
+        image_url = f"/api/uploads/seller_products/{image_filename}"
     
     product_id = generate_id()
     product_data = {
@@ -12871,7 +12871,7 @@ async def update_seller_product(
         with open(image_path, "wb") as f:
             content = await image.read()
             f.write(content)
-        update_data["image_url"] = f"/uploads/seller_products/{image_filename}"
+        update_data["image_url"] = f"/api/uploads/seller_products/{image_filename}"
     
     await db.seller_products.update_one({"id": product_id}, {"$set": update_data})
     
