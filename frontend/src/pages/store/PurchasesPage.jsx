@@ -563,10 +563,6 @@ const PurchasesPage = () => {
                               </div>
                             );
                           })}
-                                <Copy className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
                         </div>
                         {purchase.warranty_days > 0 && (
                           <div className={`mt-3 flex items-center gap-2 text-sm ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
