@@ -139,6 +139,69 @@ const AddEditProduct = () => {
     }
   };
 
+  // Add stock item to list
+  const addStockToList = () => {
+    if (!stockInput.email.trim()) {
+      toast.error('Please enter email');
+      return;
+    }
+    if (!stockInput.password.trim()) {
+      toast.error('Please enter password');
+      return;
+    }
+    
+    // Format: email:password or email:password:description
+    let credential = `${stockInput.email}:${stockInput.password}`;
+    if (stockInput.description.trim()) {
+      credential += `:${stockInput.description}`;
+    }
+    
+    setStockList([...stockList, {
+      email: stockInput.email,
+      password: stockInput.password,
+      description: stockInput.description,
+      formatted: credential
+    }]);
+    
+    // Clear inputs
+    setStockInput({ email: '', password: '', description: '' });
+    toast.success('Stock added to list');
+  };
+
+  // Remove stock from list
+  const removeStockFromList = (index) => {
+    setStockList(stockList.filter((_, i) => i !== index));
+  };
+
+  // Add more stock to existing product
+  const handleAddMoreStock = async () => {
+    if (stockList.length === 0) {
+      toast.error('Please add at least one stock item');
+      return;
+    }
+
+    setAddingStock(true);
+    try {
+      const credentials = stockList.map(s => s.formatted).join('\n');
+      await axios.post(`${API_URL}/api/seller/products/${createdProductId}/stock`, 
+        new URLSearchParams({
+          seller_id: seller.id,
+          credentials: credentials
+        })
+      );
+      toast.success(`${stockList.length} stock items added!`);
+      setStockList([]);
+      
+      // Refresh existing stock
+      const stockRes = await axios.get(`${API_URL}/api/seller/products/${createdProductId}/stock?seller_id=${seller.id}`);
+      setExistingStock(stockRes.data.items || []);
+    } catch (error) {
+      toast.error('Failed to add stock');
+    } finally {
+      setAddingStock(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
