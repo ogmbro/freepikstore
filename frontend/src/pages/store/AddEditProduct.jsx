@@ -704,11 +704,11 @@ const AddEditProduct = () => {
             </div>
 
             {/* Structured Stock Input (for instant delivery) */}
-            {formData.deliveryType === 'instant' && !productCreated && (
+            {formData.deliveryType === 'instant' && (
               <div className={`p-4 rounded-xl border ${theme === 'light' ? 'border-gray-200 bg-gray-50' : 'border-gray-700 bg-gray-800/50'}`}>
                 <label className={`block text-sm font-medium mb-3 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
                   <Plus className="w-4 h-4 inline mr-1" />
-                  Add Product Credentials
+                  {isEditing ? 'Add More Stock' : 'Add Product Credentials'}
                 </label>
                 
                 <div className="space-y-3">
