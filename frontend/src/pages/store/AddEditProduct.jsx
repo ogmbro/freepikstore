@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
-  ChevronLeft, Upload, Package, Loader2, Plus, Trash2, AlertCircle
+  ChevronLeft, Upload, Package, Loader2, Plus, Trash2, AlertCircle, Tag
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -22,12 +22,16 @@ const AddEditProduct = () => {
   const [submitting, setSubmitting] = useState(false);
   const [seller, setSeller] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
   
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     price: '',
     category: '',
+    newCategory: '',
     deliveryType: 'instant',
     credentialType: 'email_password',
     warrantyDays: 0,
@@ -44,7 +48,17 @@ const AddEditProduct = () => {
       return;
     }
     loadSeller();
+    loadCategories();
   }, [isLoggedIn, navigate]);
+
+  const loadCategories = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/api/store/categories`);
+      setCategories(res.data.categories || []);
+    } catch (error) {
+      console.error('Error loading categories:', error);
+    }
+  };
 
   const loadSeller = async () => {
     try {
