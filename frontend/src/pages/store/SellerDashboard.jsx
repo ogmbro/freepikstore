@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { 
   ChevronLeft, Plus, Package, DollarSign, ShoppingCart, 
   TrendingUp, Store, ExternalLink, Edit, Trash2, Eye,
-  Loader2, AlertCircle, Copy, Check, MoreVertical
+  Loader2, AlertCircle, Copy, Check, MoreVertical, Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
