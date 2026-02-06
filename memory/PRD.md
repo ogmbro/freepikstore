@@ -176,6 +176,12 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - `GET /api/store/seller/{shop_slug}/product/{product_id}` - Get seller product
 - `POST /api/store/seller/checkout` - Purchase from seller store
 
+### Report Actions APIs
+- `POST /api/seller-reports/{id}/note` - Send note to user (admin/seller)
+- `POST /api/seller-reports/{id}/replacement` - Give replacement credentials
+- `POST /api/seller-reports/{id}/refund` - Process refund to user balance
+- `GET /api/seller/{seller_id}/reports` - Get reports for seller's products
+
 ## Database Collections (Seller System)
 - `seller_applications` - Pending, approved, rejected applications
 - `sellers` - Approved sellers with shop info
