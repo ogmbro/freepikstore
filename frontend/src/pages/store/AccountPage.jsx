@@ -7,7 +7,7 @@ import {
   ChevronLeft, Settings, Camera, ChevronRight,
   Heart, Download, Globe, MapPin, Monitor, 
   Smartphone, CreditCard, Trash2, Clock, LogOut,
-  ShoppingBag, Wallet, History, Send, User, Star, Crown
+  ShoppingBag, Wallet, History, Send, User, Star, Crown, Store
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -42,6 +42,7 @@ const AccountPage = () => {
         { icon: ShoppingBag, label: 'My Purchases', link: '/store/purchases', count: user?.purchases_count },
         { icon: Wallet, label: 'Wallet', link: '/store/wallet', badge: `৳${(user?.balance || 0).toFixed(0)}` },
         { icon: History, label: 'Transaction History', link: '/store/history' },
+        { icon: Store, label: user?.is_seller ? 'Seller Dashboard' : 'Become a Seller', link: user?.is_seller ? '/store/seller/dashboard' : '/store/become-seller', highlight: !user?.is_seller },
       ]
     },
     {
@@ -174,12 +175,16 @@ const AccountPage = () => {
                     <item.icon className={`h-5 w-5 ${
                       item.danger 
                         ? 'text-red-500' 
-                        : theme === 'light' ? 'text-gray-600' : 'text-gray-400'
+                        : item.highlight
+                          ? 'text-emerald-500'
+                          : theme === 'light' ? 'text-gray-600' : 'text-gray-400'
                     }`} />
                     <span className={`flex-1 text-left ${
                       item.danger 
                         ? 'text-red-500' 
-                        : theme === 'light' ? 'text-gray-800' : 'text-white'
+                        : item.highlight
+                          ? 'text-emerald-500 font-medium'
+                          : theme === 'light' ? 'text-gray-800' : 'text-white'
                     }`}>
                       {item.label}
                     </span>
