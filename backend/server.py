@@ -202,6 +202,27 @@ class PurchaseRecord(BaseModel):
     purchase_type: str
     created_at: str
 
+# ============== SELLER SYSTEM MODELS ==============
+
+class SellerApplicationCreate(BaseModel):
+    shop_name: str
+    whatsapp_number: str
+    telegram_username: Optional[str] = None
+
+class SellerProductCreate(BaseModel):
+    name: str
+    description: str
+    price: float
+    category: Optional[str] = None
+    image_url: Optional[str] = None
+    delivery_type: str = "instant"  # instant or manual
+    credential_type: Optional[str] = None  # email_password, cookie, license_key
+    warranty_days: int = 0
+
+class SellerProductStockCreate(BaseModel):
+    product_id: str
+    credentials: str  # The actual credential content
+
 # ============== HELPER FUNCTIONS ==============
 
 def format_credits(credits: int, show_total: int = None) -> str:
