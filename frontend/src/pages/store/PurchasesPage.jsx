@@ -38,6 +38,7 @@ const PurchasesPage = () => {
     
     try {
       let allPurchases = [];
+      const userId = user.id || user.telegram_id;
       
       // If user logged in via Telegram, fetch bot purchases
       if (user.telegram_id) {
@@ -52,7 +53,6 @@ const PurchasesPage = () => {
       }
       
       // Also fetch store purchases using user ID
-      const userId = user.id || user.telegram_id;
       if (userId) {
         try {
           const storeResponse = await axios.get(`${API_URL}/api/store/user/${userId}/purchases`);
@@ -61,6 +61,16 @@ const PurchasesPage = () => {
           }
         } catch (e) {
           console.log('No store purchases found');
+        }
+        
+        // Fetch seller store purchases
+        try {
+          const sellerResponse = await axios.get(`${API_URL}/api/store/user/${userId}/seller-purchases`);
+          if (sellerResponse.data.purchases) {
+            allPurchases = [...allPurchases, ...sellerResponse.data.purchases.map(p => ({...p, source: 'seller'}))];
+          }
+        } catch (e) {
+          console.log('No seller purchases found');
         }
       }
       
