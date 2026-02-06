@@ -13219,11 +13219,17 @@ async def approve_seller_application(application_id: str):
         }}
     )
     
-    # Update user's is_seller flag
-    await db.users.update_one(
+    # Update user's is_seller flag - check both collections
+    update_result = await db.users.update_one(
         {"$or": [{"id": application["user_id"]}, {"telegram_id": application["user_id"]}]},
         {"$set": {"is_seller": True, "seller_id": seller_id}}
     )
+    if update_result.modified_count == 0:
+        # Try store_users collection
+        await db.store_users.update_one(
+            {"id": application["user_id"]},
+            {"$set": {"is_seller": True, "seller_id": seller_id}}
+        )
     
     # Notify user
     try:
