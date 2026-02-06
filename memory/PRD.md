@@ -13,6 +13,7 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - **Shopping Cart**: Full cart and checkout flow
 - **Smooth Scrolling**: Lenis library integration
 - **Scroll-to-Top**: Navigation fix on route changes
+- **Seller System**: Multi-vendor marketplace with seller applications and mini stores
 
 ## Tech Stack
 - **Frontend**: React, Framer Motion, Tailwind CSS, Shadcn/UI
@@ -24,6 +25,7 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 ## What's Been Implemented
 
 ### ✅ Completed Features (Feb 2025)
+
 1. **Hero Slider System**
    - Auto-sliding banner on homepage
    - Admin panel at `/admin/sliders`
@@ -45,10 +47,26 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
    - Mobile responsiveness fixes
    - Larger product cards
 
-5. **My Purchases Page** (Feb 1, 2025)
+5. **My Purchases Page**
    - Route added at `/store/purchases`
    - Fetches from both bot and store purchases
    - Empty state and loading states
+
+6. **Multi-Delivery Product System**
+   - Instant and Manual delivery types
+   - Credential types: Email/Password, Cookie, License Key
+   - Warranty period support
+   - Manual Orders admin page
+
+7. **Seller System** (Feb 6, 2025) ✅ NEW
+   - User seller application with Shop Name, Logo, WhatsApp, Telegram
+   - Admin approval/rejection panel at `/admin/sellers`
+   - Seller dashboard with stats, products, and orders
+   - Mini store pages at `/store/shop/{shop-slug}`
+   - Seller product management (add, edit, delete, stock)
+   - Direct checkout from seller stores
+   - 100% earnings for sellers (no commission)
+   - Telegram notifications for sellers on new orders
 
 ### 🔄 In Progress
 - Membership expiration bug (0 days shows but not expired)
@@ -66,23 +84,34 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 ```
 /app/
 ├── backend/
-│   ├── server.py         # MONOLITH (11,000+ lines) - NEEDS REFACTOR
+│   ├── server.py         # Main server (includes seller APIs at lines 12631-13300)
 │   ├── .env
+│   ├── tests/
+│   │   └── test_seller_system.py
 │   └── uploads/
 │       ├── products/
-│       └── sliders/
+│       ├── sliders/
+│       ├── sellers/          # NEW - Seller logos
+│       └── seller_products/  # NEW - Seller product images
 ├── frontend/
 │   ├── src/
-│   │   ├── App.js
+│   │   ├── App.js           # Routes for seller pages added
 │   │   ├── pages/
 │   │   │   ├── store/
 │   │   │   │   ├── HomePage.jsx
 │   │   │   │   ├── AccountPage.jsx
 │   │   │   │   ├── PurchasesPage.jsx
-│   │   │   │   └── ProductDetailPage.jsx
+│   │   │   │   ├── ProductDetailPage.jsx
+│   │   │   │   ├── BecomeSellerPage.jsx    # NEW
+│   │   │   │   ├── SellerDashboard.jsx     # NEW
+│   │   │   │   ├── AddEditProduct.jsx      # NEW
+│   │   │   │   ├── SellerStorePage.jsx     # NEW
+│   │   │   │   └── SellerProductPage.jsx   # NEW
+│   │   │   ├── SellerManagement.jsx        # NEW - Admin page
 │   │   │   ├── SliderManagement.jsx
 │   │   │   └── CategoryManagement.jsx
 │   │   ├── components/
+│   │   │   ├── Layout.jsx   # Updated with Sellers nav item
 │   │   │   ├── ScrollToTop.jsx
 │   │   │   └── store/ProductCard.jsx
 │   │   └── context/
@@ -95,15 +124,50 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 ```
 
 ## API Endpoints
+
+### Store APIs
 - `GET /api/store/products` - List all products
 - `GET /api/store/user/{id}/purchases` - User store purchases
 - `GET /api/store/user/{id}/bot-purchases` - User bot purchases
+
+### Admin APIs
 - `GET /api/admin/sliders` - List sliders
 - `POST /api/admin/sliders` - Create slider
 - `GET /api/admin/categories` - List categories
 - `POST /api/admin/categories` - Create category
+- `GET /api/admin/seller-applications` - List seller applications
+- `GET /api/admin/seller-applications/count` - Pending applications count
+- `POST /api/admin/seller-applications/{id}/approve` - Approve seller
+- `POST /api/admin/seller-applications/{id}/reject` - Reject seller
+- `GET /api/admin/sellers` - List active sellers
+- `PUT /api/admin/sellers/{id}/toggle` - Toggle seller status
+
+### Seller APIs
+- `POST /api/seller/apply` - Submit seller application
+- `GET /api/seller/application-status/{user_id}` - Check application status
+- `GET /api/seller/my-store/{user_id}` - Get seller's store info
+- `GET /api/seller/products/{seller_id}` - List seller's products
+- `POST /api/seller/products` - Create seller product
+- `PUT /api/seller/products/{product_id}` - Update seller product
+- `DELETE /api/seller/products/{product_id}` - Delete seller product
+- `POST /api/seller/products/{product_id}/stock` - Add stock to product
+- `GET /api/seller/orders/{seller_id}` - Get seller's orders
+- `GET /api/seller/stats/{seller_id}` - Get seller stats
+
+### Public Seller Store APIs
+- `GET /api/store/seller/{shop_slug}` - Get public seller store
+- `GET /api/store/seller/{shop_slug}/product/{product_id}` - Get seller product
+- `POST /api/store/seller/checkout` - Purchase from seller store
+
+## Database Collections (Seller System)
+- `seller_applications` - Pending, approved, rejected applications
+- `sellers` - Approved sellers with shop info
+- `seller_products` - Products listed by sellers
+- `seller_product_stock` - Stock items for seller products
+- `seller_orders` - Orders from seller stores
 
 ## Future Roadmap
+
 ### P0 (Critical)
 - Refactor `server.py` into modular structure
 
@@ -117,3 +181,5 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - Referral System
 - User Review System
 - Restock Notifications
+- Flash Sales Timer
+- Deposit Bonus
