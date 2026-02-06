@@ -321,12 +321,14 @@ const SellerDashboard = () => {
                               <Link
                                 to={`/store/seller/edit-product/${product.id}`}
                                 className={`p-2 rounded-lg ${theme === 'light' ? 'hover:bg-gray-100' : 'hover:bg-gray-800'}`}
+                                title="Edit product"
                               >
                                 <Edit className="w-4 h-4" />
                               </Link>
                               <button
                                 onClick={() => deleteProduct(product.id)}
                                 className={`p-2 rounded-lg text-red-500 ${theme === 'light' ? 'hover:bg-red-50' : 'hover:bg-red-900/20'}`}
+                                title="Delete product"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
