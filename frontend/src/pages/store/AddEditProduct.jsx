@@ -830,32 +830,45 @@ const AddEditProduct = () => {
             {isEditing && existingStock.length > 0 && (
               <div>
                 <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
-                  Existing Stock ({existingStock.filter(s => !s.is_sold).length} available)
+                  Existing Stock ({existingStock.filter(s => !s.is_sold).length} available, {existingStock.filter(s => s.is_sold).length} sold)
                 </label>
-                <div className={`max-h-40 overflow-y-auto rounded-xl border ${
+                <div className={`max-h-48 overflow-y-auto rounded-xl border ${
                   theme === 'light' ? 'border-gray-200' : 'border-gray-700'
                 }`}>
-                  {existingStock.filter(s => !s.is_sold).map((stock) => (
-                    <div 
-                      key={stock.id}
-                      className={`flex items-center justify-between px-3 py-2 border-b last:border-b-0 ${
-                        theme === 'light' ? 'border-gray-100' : 'border-gray-800'
-                      }`}
-                    >
-                      <span className={`font-mono text-xs truncate flex-1 ${
-                        theme === 'light' ? 'text-gray-600' : 'text-gray-400'
-                      }`}>
-                        {stock.credentials.substring(0, 30)}...
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => deleteStock(stock.id)}
-                        className="p-1 text-red-500 hover:bg-red-500/10 rounded"
+                  {existingStock.filter(s => !s.is_sold).map((stock) => {
+                    const parts = stock.credentials.split(':');
+                    const email = parts[0] || '';
+                    const password = parts[1] || '';
+                    const desc = parts.slice(2).join(':') || '';
+                    
+                    return (
+                      <div 
+                        key={stock.id}
+                        className={`flex items-center justify-between px-3 py-2 border-b last:border-b-0 ${
+                          theme === 'light' ? 'border-gray-100' : 'border-gray-800'
+                        }`}
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm truncate ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                            {email}
+                          </p>
+                          {desc && (
+                            <p className={`text-xs truncate ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                              {desc}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteStock(stock.id)}
+                          className="p-1.5 text-red-500 hover:bg-red-500/10 rounded ml-2"
+                          title="Delete stock"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
