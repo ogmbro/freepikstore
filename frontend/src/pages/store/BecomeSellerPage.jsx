@@ -165,7 +165,7 @@ const BecomeSellerPage = () => {
               </Link>
               
               <Link
-                to={`/store/shop/${sellerInfo.shop_slug}`}
+                to={`/s/${sellerInfo.shop_slug}`}
                 className={`block w-full py-3 px-4 text-center font-medium rounded-xl transition-colors ${
                   theme === 'light' 
                     ? 'bg-gray-100 hover:bg-gray-200 text-gray-800' 
