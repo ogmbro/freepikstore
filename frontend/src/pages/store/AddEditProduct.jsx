@@ -769,7 +769,7 @@ const AddEditProduct = () => {
                     />
                   </div>
                   
-                  {/* Add to List Button */}
+                  {/* Add Product Button */}
                   <button
                     type="button"
                     onClick={addStockToList}
