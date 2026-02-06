@@ -24,8 +24,20 @@ const SellerDashboard = () => {
   const [stats, setStats] = useState(null);
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [reports, setReports] = useState([]);
   const [activeTab, setActiveTab] = useState('products');
   const [copied, setCopied] = useState(false);
+  
+  // Report action states
+  const [noteModal, setNoteModal] = useState(null);
+  const [noteText, setNoteText] = useState('');
+  const [replacementModal, setReplacementModal] = useState(null);
+  const [replacementCredentials, setReplacementCredentials] = useState('');
+  const [replacementNote, setReplacementNote] = useState('');
+  const [refundModal, setRefundModal] = useState(null);
+  const [refundNote, setRefundNote] = useState('');
+  const [showCredentials, setShowCredentials] = useState({});
+  const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn) {
