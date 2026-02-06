@@ -485,6 +485,178 @@ const SellerManagement = () => {
         </>
       )}
 
+      {/* Reports Tab */}
+      {activeTab === 'reports' && (
+        <>
+          {/* Report Status Filter */}
+          <div className="flex gap-2">
+            {['pending', 'resolved', 'refunded'].map((status) => (
+              <button
+                key={status}
+                onClick={() => setReportStatusFilter(status)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  reportStatusFilter === status
+                    ? status === 'pending' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
+                      status === 'resolved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                      'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-white'
+                }`}
+                data-testid={`report-filter-${status}`}
+              >
+                {status.charAt(0).toUpperCase() + status.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {/* Reports List */}
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : reports.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <Flag className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+              <p className="text-zinc-400">No {reportStatusFilter} reports</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {reports.map((report) => (
+                <motion.div
+                  key={report.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-zinc-900/50 rounded-xl border border-zinc-800 p-5"
+                >
+                  {/* Report Header */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                        <Flag className="w-5 h-5 text-red-400" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-zinc-100">{report.product_name}</h3>
+                        <p className="text-sm text-zinc-400">
+                          ৳{report.product_price || 'N/A'} • {formatDate(report.created_at)}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      report.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
+                      report.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-400' :
+                      'bg-blue-500/20 text-blue-400'
+                    }`}>
+                      {report.status.charAt(0).toUpperCase() + report.status.slice(1)}
+                    </span>
+                  </div>
+
+                  {/* Issue Details */}
+                  <div className="mb-4 p-3 bg-red-500/10 rounded-lg border border-red-500/20">
+                    <p className="text-sm font-medium text-red-400 mb-1">
+                      Issue: {getReasonLabel(report.reason)}
+                    </p>
+                    <p className="text-sm text-zinc-300">{report.description}</p>
+                  </div>
+
+                  {/* Contact Info Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {/* Seller Info */}
+                    <div className="p-3 bg-zinc-800/50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Store className="w-4 h-4 text-indigo-400" />
+                        <span className="text-sm font-medium text-zinc-300">Seller</span>
+                      </div>
+                      <p className="text-zinc-100 font-medium">{report.shop_name}</p>
+                      {report.seller_whatsapp && (
+                        <a 
+                          href={`https://wa.me/${report.seller_whatsapp.replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 text-sm text-emerald-400 hover:text-emerald-300 mt-1"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          {report.seller_whatsapp}
+                        </a>
+                      )}
+                      {report.seller_telegram && (
+                        <a 
+                          href={`https://t.me/${report.seller_telegram.replace('@', '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300 mt-1"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          @{report.seller_telegram.replace('@', '')}
+                        </a>
+                      )}
+                    </div>
+
+                    {/* Buyer Info */}
+                    <div className="p-3 bg-zinc-800/50 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="w-4 h-4 text-amber-400" />
+                        <span className="text-sm font-medium text-zinc-300">Buyer</span>
+                      </div>
+                      <p className="text-zinc-100 font-medium">{report.user_name || 'Customer'}</p>
+                      {report.user_whatsapp && (
+                        <a 
+                          href={`https://wa.me/${report.user_whatsapp.replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1.5 text-sm text-emerald-400 hover:text-emerald-300 mt-1"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          {report.user_whatsapp}
+                        </a>
+                      )}
+                      {report.user_email && (
+                        <a 
+                          href={`mailto:${report.user_email}`}
+                          className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-300 mt-1"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          {report.user_email}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  {report.status === 'pending' && (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setSelectedReport(report)}
+                        className="flex-1 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                        data-testid={`resolve-report-${report.id}`}
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        Mark Resolved
+                      </button>
+                      <button
+                        onClick={() => handleUpdateReportStatus(report.id, 'refunded')}
+                        disabled={processing}
+                        className="flex-1 py-2.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                        data-testid={`refund-report-${report.id}`}
+                      >
+                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                        Mark Refunded
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Resolution Note if resolved */}
+                  {report.resolution_note && (
+                    <div className="mt-3 p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
+                      <p className="text-xs text-emerald-400 mb-1">Resolution Note:</p>
+                      <p className="text-sm text-zinc-300">{report.resolution_note}</p>
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
       {/* Reject Application Modal */}
       {selectedApplication && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
