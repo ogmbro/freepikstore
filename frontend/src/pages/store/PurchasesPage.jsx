@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { 
   ChevronLeft, ShoppingBag, Package, Calendar, 
   Eye, EyeOff, Star, CheckCircle, Clock, XCircle,
-  Copy, RefreshCw, AlertTriangle, Shield, Loader2
+  Copy, RefreshCw, AlertTriangle, Shield, Loader2, Flag, MessageSquare
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -23,6 +23,10 @@ const PurchasesPage = () => {
   const [purchaseDetails, setPurchaseDetails] = useState({});
   const [validating, setValidating] = useState({});
   const [refunding, setRefunding] = useState({});
+  const [reportModal, setReportModal] = useState(null);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
   const isDark = theme === 'dark';
 
   useEffect(() => {
