@@ -12076,8 +12076,12 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
     if not user_info:
         user_info = await db.users.find_one({"id": report.user_id})
     user_email = user_info.get("email") if user_info else None
+    user_telegram_id = user_info.get("telegram_id") if user_info else None
     
-    # Create problem report with all contact info
+    # Get the purchased credentials from the order
+    purchased_credentials = order.get("purchased_items", [])
+    
+    # Create problem report with all contact info and credentials
     report_id = generate_id()
     report_data = {
         "id": report_id,
@@ -12086,6 +12090,7 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
         "user_name": order.get("user_name"),
         "user_email": user_email,
         "user_whatsapp": report.user_whatsapp,
+        "user_telegram_id": user_telegram_id,
         "seller_id": order.get("seller_id"),
         "shop_name": order.get("shop_name"),
         "seller_whatsapp": seller_whatsapp,
@@ -12093,9 +12098,11 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
         "product_id": order.get("product_id"),
         "product_name": order.get("product_name"),
         "product_price": order.get("product_price") or order.get("total_amount"),
+        "purchased_credentials": purchased_credentials,  # Include credentials for verification
         "reason": report.reason,
         "description": report.description,
-        "status": "pending",  # pending, resolved, refunded
+        "status": "pending",  # pending, in_review, resolved, replaced, refunded
+        "notes": [],  # Notes/messages between admin/seller and user
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
