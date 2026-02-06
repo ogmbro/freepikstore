@@ -12050,6 +12050,7 @@ class SellerPurchaseReport(BaseModel):
     user_id: str
     reason: str
     description: str
+    user_whatsapp: Optional[str] = None  # User's WhatsApp for contact
 
 @api_router.post("/store/seller-purchase/report")
 async def report_seller_purchase_problem(report: SellerPurchaseReport):
