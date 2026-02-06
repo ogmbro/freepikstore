@@ -219,7 +219,7 @@ const BecomeSellerPage = () => {
                   Application Pending
                 </h2>
                 <p className={`text-sm mt-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                  Your application for "{applicationStatus.shop_name}" is under review. We'll notify you once it's approved.
+                  Your application for &quot;{applicationStatus.shop_name}&quot; is under review. We&apos;ll notify you once it&apos;s approved.
                 </p>
               </div>
             )}
@@ -258,7 +258,7 @@ const BecomeSellerPage = () => {
                   Application Approved!
                 </h2>
                 <p className={`text-sm mt-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                  Congratulations! Your store "{applicationStatus.shop_name}" is now active.
+                  Congratulations! Your store &quot;{applicationStatus.shop_name}&quot; is now active.
                 </p>
                 <Link
                   to="/store/seller/dashboard"
