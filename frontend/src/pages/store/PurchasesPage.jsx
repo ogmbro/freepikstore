@@ -179,6 +179,39 @@ const PurchasesPage = () => {
     toast.success('Copied to clipboard!');
   };
 
+  // Submit problem report for seller purchases
+  const handleSubmitReport = async () => {
+    if (!reportReason) {
+      toast.error('Please select a reason');
+      return;
+    }
+    if (!reportDescription.trim()) {
+      toast.error('Please describe the problem');
+      return;
+    }
+
+    setSubmittingReport(true);
+    try {
+      const userId = user?.id || user?.telegram_id;
+      await axios.post(`${API_URL}/api/store/seller-purchase/report`, {
+        order_id: reportModal.id,
+        user_id: userId,
+        reason: reportReason,
+        description: reportDescription
+      });
+      
+      toast.success('Problem reported successfully! The seller will be notified.');
+      setReportModal(null);
+      setReportReason('');
+      setReportDescription('');
+      fetchPurchases(); // Refresh to show updated status
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to submit report');
+    } finally {
+      setSubmittingReport(false);
+    }
+  };
+
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     const date = new Date(dateString);
