@@ -571,25 +571,126 @@ const AddEditProduct = () => {
               />
             </div>
 
-            {/* Stock Items (for instant delivery) */}
-            {formData.deliveryType === 'instant' && (
-              <div>
-                <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+            {/* Structured Stock Input (for instant delivery) */}
+            {formData.deliveryType === 'instant' && !productCreated && (
+              <div className={`p-4 rounded-xl border ${theme === 'light' ? 'border-gray-200 bg-gray-50' : 'border-gray-700 bg-gray-800/50'}`}>
+                <label className={`block text-sm font-medium mb-3 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
                   <Plus className="w-4 h-4 inline mr-1" />
-                  Add Stock (one per line)
+                  Add Product Credentials
                 </label>
-                <textarea
-                  value={stockItems}
-                  onChange={(e) => setStockItems(e.target.value)}
-                  placeholder="email@example.com:password&#10;user@domain.com:pass123"
-                  rows={4}
-                  className={`w-full px-4 py-3 rounded-xl border transition-colors resize-none font-mono text-sm ${
-                    theme === 'light'
-                      ? 'bg-gray-50 border-gray-200 text-gray-900 focus:border-emerald-500'
-                      : 'bg-gray-800 border-gray-700 text-white focus:border-emerald-500'
-                  } focus:outline-none`}
-                  data-testid="stock-items-input"
-                />
+                
+                <div className="space-y-3">
+                  {/* Email Input */}
+                  <div>
+                    <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      value={stockInput.email}
+                      onChange={(e) => setStockInput({ ...stockInput, email: e.target.value })}
+                      placeholder="email@example.com"
+                      className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                        theme === 'light'
+                          ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                          : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                      } focus:outline-none`}
+                      data-testid="stock-email-input"
+                    />
+                  </div>
+                  
+                  {/* Password Input */}
+                  <div>
+                    <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                      Password *
+                    </label>
+                    <input
+                      type="text"
+                      value={stockInput.password}
+                      onChange={(e) => setStockInput({ ...stockInput, password: e.target.value })}
+                      placeholder="Enter password"
+                      className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                        theme === 'light'
+                          ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                          : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                      } focus:outline-none`}
+                      data-testid="stock-password-input"
+                    />
+                  </div>
+                  
+                  {/* Description Input */}
+                  <div>
+                    <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                      Description (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={stockInput.description}
+                      onChange={(e) => setStockInput({ ...stockInput, description: e.target.value })}
+                      placeholder="e.g., Premium account, expires Dec 2025"
+                      className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                        theme === 'light'
+                          ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                          : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                      } focus:outline-none`}
+                      data-testid="stock-description-input"
+                    />
+                  </div>
+                  
+                  {/* Add to List Button */}
+                  <button
+                    type="button"
+                    onClick={addStockToList}
+                    className={`w-full py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 ${
+                      theme === 'light'
+                        ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700'
+                        : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400'
+                    }`}
+                    data-testid="add-stock-btn"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add to List
+                  </button>
+                </div>
+                
+                {/* Stock List Preview */}
+                {stockList.length > 0 && (
+                  <div className="mt-4">
+                    <p className={`text-xs font-medium mb-2 ${theme === 'light' ? 'text-gray-600' : 'text-gray-400'}`}>
+                      Stock to be added ({stockList.length}):
+                    </p>
+                    <div className={`max-h-32 overflow-y-auto rounded-lg border ${
+                      theme === 'light' ? 'border-gray-200' : 'border-gray-600'
+                    }`}>
+                      {stockList.map((stock, index) => (
+                        <div 
+                          key={index}
+                          className={`flex items-center justify-between px-3 py-2 border-b last:border-b-0 ${
+                            theme === 'light' ? 'border-gray-100 bg-white' : 'border-gray-700 bg-gray-900'
+                          }`}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-sm truncate ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                              {stock.email}
+                            </p>
+                            {stock.description && (
+                              <p className={`text-xs truncate ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                {stock.description}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeStockFromList(index)}
+                            className="p-1 text-red-500 hover:bg-red-500/10 rounded ml-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
