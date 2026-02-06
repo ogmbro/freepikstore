@@ -9215,6 +9215,28 @@ async def handle_admin_text_input(update, context, text, telegram_id):
     context.user_data.pop('admin_action', None)
     
     try:
+        # Handle seller product rejection with reason
+        if action == 'reject_seller_product':
+            product_id = context.user_data.pop('reject_product_id', None)
+            if product_id:
+                product = await db.seller_products.find_one({"id": product_id})
+                if product:
+                    success = await handle_product_rejection_telegram(product_id, text)
+                    if success:
+                        await update.message.reply_text(
+                            f"❌ *Product Rejected*\n\n"
+                            f"📦 {product['name']}\n"
+                            f"🏪 Seller: {product['shop_name']}\n"
+                            f"📝 Reason: {text}\n\n"
+                            f"_Seller has been notified._",
+                            parse_mode='Markdown'
+                        )
+                    else:
+                        await update.message.reply_text("❌ Failed to reject product.")
+                else:
+                    await update.message.reply_text("❌ Product not found or already processed.")
+            return True
+        
         # Handle reseller rejection with reason
         if action == 'reject_reseller':
             applicant_id = context.user_data.pop('reject_reseller_id', None)
