@@ -68,13 +68,18 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
    - 100% earnings for sellers (no commission)
    - Telegram notifications for sellers on new orders
 
-8. **Enhanced Report System** (Feb 6, 2025) ✅ NEW
+8. **Enhanced Report System** (Feb 6, 2025) ✅ COMPLETE
    - User "Report a Problem" requires WhatsApp number for contact
-   - Admin Reports tab in Seller Management with status filters (Pending/Resolved/Refunded)
-   - Report cards display: product details, seller contact (WhatsApp, Telegram), buyer contact (WhatsApp, email)
-   - Mark Resolved with optional resolution note
-   - Mark Refunded button for quick status update
-   - Telegram notifications to admin include full contact details
+   - Reports include purchased credentials for verification
+   - Admin Reports tab with status filters: Pending, In Review, Resolved, Replaced, Refunded
+   - Report cards display: product details, purchased credentials (collapsible), seller contact, buyer contact
+   - **Actions for both Admin & Seller:**
+     - Send Note to user (with Telegram notification)
+     - Give Replacement (new credentials sent via Telegram)
+     - Give Refund (adds to user balance, Telegram notification)
+     - Mark Resolved (for no-action-needed cases)
+   - Seller Dashboard has Reports tab with same actions
+   - All parties (admin, seller, user) receive Telegram notifications on actions
    - WhatsApp numbers are clickable links (wa.me)
 
 ### 🔄 In Progress
