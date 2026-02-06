@@ -165,7 +165,7 @@ const SellerStorePage = () => {
                   transition={{ delay: index * 0.05 }}
                 >
                   <Link
-                    to={`/store/shop/${shopSlug}/product/${product.id}`}
+                    to={`/s/${shopSlug}/${product.id}`}
                     className={`block rounded-2xl overflow-hidden ${theme === 'light' ? 'bg-white' : 'bg-gray-900'}`}
                     data-testid={`product-card-${product.id}`}
                   >
