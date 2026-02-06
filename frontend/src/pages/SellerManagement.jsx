@@ -155,6 +155,86 @@ const SellerManagement = () => {
     }
   };
 
+  // Send note to user
+  const handleSendNote = async () => {
+    if (!noteText.trim()) {
+      toast.error('Please enter a note');
+      return;
+    }
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${noteModal.id}/note`, {
+        note: noteText,
+        sender_type: 'admin',
+        sender_name: 'Admin'
+      });
+      toast.success('Note sent to user!');
+      loadData();
+      setNoteModal(null);
+      setNoteText('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to send note');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Give replacement
+  const handleGiveReplacement = async () => {
+    if (!replacementCredentials.trim()) {
+      toast.error('Please enter replacement credentials');
+      return;
+    }
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${replacementModal.id}/replacement`, {
+        new_credentials: replacementCredentials,
+        note: replacementNote,
+        actor_type: 'admin'
+      });
+      toast.success('Replacement given successfully!');
+      loadData();
+      setReplacementModal(null);
+      setReplacementCredentials('');
+      setReplacementNote('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to give replacement');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  // Give refund
+  const handleGiveRefund = async () => {
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${refundModal.id}/refund`, {
+        note: refundNote,
+        actor_type: 'admin'
+      });
+      toast.success('Refund processed successfully!');
+      loadData();
+      setRefundModal(null);
+      setRefundNote('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to process refund');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Copied to clipboard!');
+  };
+
+  const toggleCredentialsView = (reportId) => {
+    setShowCredentials(prev => ({
+      ...prev,
+      [reportId]: !prev[reportId]
+    }));
+  };
+
   const getReasonLabel = (reason) => {
     const labels = {
       'invalid_credentials': 'Invalid credentials / Not working',
