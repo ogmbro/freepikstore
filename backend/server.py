@@ -12066,17 +12066,33 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
     if order.get("status") == "refunded":
         raise HTTPException(status_code=400, detail="This order has already been refunded")
     
-    # Create problem report
+    # Get seller info for the report
+    seller = await db.sellers.find_one({"id": order.get("seller_id")})
+    seller_whatsapp = seller.get("whatsapp_number") if seller else None
+    seller_telegram = seller.get("telegram_username") if seller else None
+    
+    # Get user info (email) from store_users or users
+    user_info = await db.store_users.find_one({"id": report.user_id})
+    if not user_info:
+        user_info = await db.users.find_one({"id": report.user_id})
+    user_email = user_info.get("email") if user_info else None
+    
+    # Create problem report with all contact info
     report_id = generate_id()
     report_data = {
         "id": report_id,
         "order_id": report.order_id,
         "user_id": report.user_id,
         "user_name": order.get("user_name"),
+        "user_email": user_email,
+        "user_whatsapp": report.user_whatsapp,
         "seller_id": order.get("seller_id"),
         "shop_name": order.get("shop_name"),
+        "seller_whatsapp": seller_whatsapp,
+        "seller_telegram": seller_telegram,
         "product_id": order.get("product_id"),
         "product_name": order.get("product_name"),
+        "product_price": order.get("product_price") or order.get("total_amount"),
         "reason": report.reason,
         "description": report.description,
         "status": "pending",  # pending, resolved, refunded
