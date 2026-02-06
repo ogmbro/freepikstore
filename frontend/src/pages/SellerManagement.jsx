@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Store, Users, CheckCircle, XCircle, Clock, Eye, 
-  ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag, Flag, Phone, Mail, MessageSquare
+  ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag, Flag, Phone, Mail, MessageSquare,
+  RefreshCw, DollarSign, Send, Key, Copy
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -24,6 +25,16 @@ const SellerManagement = () => {
   const [rejectReason, setRejectReason] = useState('');
   const [resolutionNote, setResolutionNote] = useState('');
   const [processing, setProcessing] = useState(false);
+  
+  // New states for report actions
+  const [noteModal, setNoteModal] = useState(null);
+  const [noteText, setNoteText] = useState('');
+  const [replacementModal, setReplacementModal] = useState(null);
+  const [replacementCredentials, setReplacementCredentials] = useState('');
+  const [replacementNote, setReplacementNote] = useState('');
+  const [refundModal, setRefundModal] = useState(null);
+  const [refundNote, setRefundNote] = useState('');
+  const [showCredentials, setShowCredentials] = useState({});
 
   useEffect(() => {
     loadData();
