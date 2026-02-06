@@ -11843,6 +11843,37 @@ async def get_user_purchases(user_id: str):
     
     return {"purchases": purchases}
 
+# Get seller store purchases
+@api_router.get("/store/user/{user_id}/seller-purchases")
+async def get_user_seller_purchases(user_id: str):
+    """Get purchases made from seller mini stores"""
+    purchases = await db.seller_orders.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    # Format for frontend consistency
+    formatted = []
+    for p in purchases:
+        formatted.append({
+            "id": p.get("id"),
+            "product_name": p.get("product_name"),
+            "shop_name": p.get("shop_name"),
+            "quantity": p.get("quantity", 1),
+            "price": p.get("total_price"),
+            "unit_price": p.get("unit_price"),
+            "delivery_type": p.get("delivery_type"),
+            "status": p.get("status"),
+            "purchased_at": p.get("created_at"),
+            "warranty_days": p.get("warranty_days"),
+            "warranty_expires": p.get("warranty_expires"),
+            "has_credentials": bool(p.get("purchased_items")),
+            "purchased_items": p.get("purchased_items", []),
+            "is_seller_purchase": True
+        })
+    
+    return {"purchases": formatted}
+
 # Get single purchase with full credentials
 @api_router.get("/store/user/{user_id}/purchases/{purchase_id}")
 async def get_purchase_details(user_id: str, purchase_id: str):
