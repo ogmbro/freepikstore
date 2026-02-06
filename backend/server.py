@@ -12044,6 +12044,121 @@ async def request_refund(user_id: str, purchase_id: str, refund_data: RefundRequ
         "message": f"Refund of ৳{refund_amount} processed successfully"
     }
 
+# Report problem for seller store purchase
+class SellerPurchaseReport(BaseModel):
+    order_id: str
+    user_id: str
+    reason: str
+    description: str
+
+@api_router.post("/store/seller-purchase/report")
+async def report_seller_purchase_problem(report: SellerPurchaseReport):
+    """Report a problem with a seller store purchase"""
+    # Find the order
+    order = await db.seller_orders.find_one({"id": report.order_id, "user_id": report.user_id})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order.get("status") == "reported":
+        raise HTTPException(status_code=400, detail="Problem already reported for this order")
+    
+    if order.get("status") == "refunded":
+        raise HTTPException(status_code=400, detail="This order has already been refunded")
+    
+    # Create problem report
+    report_id = generate_id()
+    report_data = {
+        "id": report_id,
+        "order_id": report.order_id,
+        "user_id": report.user_id,
+        "user_name": order.get("user_name"),
+        "seller_id": order.get("seller_id"),
+        "shop_name": order.get("shop_name"),
+        "product_id": order.get("product_id"),
+        "product_name": order.get("product_name"),
+        "reason": report.reason,
+        "description": report.description,
+        "status": "pending",  # pending, resolved, refunded
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.seller_purchase_reports.insert_one(report_data)
+    
+    # Update order status
+    await db.seller_orders.update_one(
+        {"id": report.order_id},
+        {"$set": {
+            "status": "reported",
+            "report_id": report_id,
+            "reported_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Notify seller via Telegram
+    try:
+        seller = await db.sellers.find_one({"id": order.get("seller_id")})
+        if seller:
+            seller_user = await db.users.find_one({"id": seller.get("user_id")})
+            if not seller_user:
+                seller_user = await db.store_users.find_one({"id": seller.get("user_id")})
+            
+            if seller_user and seller_user.get("telegram_id"):
+                admin_bot = get_bot()
+                if admin_bot:
+                    reason_labels = {
+                        "invalid_credentials": "Invalid credentials / Not working",
+                        "already_used": "Account already used",
+                        "wrong_product": "Wrong product delivered",
+                        "not_delivered": "Product not delivered",
+                        "other": "Other issue"
+                    }
+                    await admin_bot.send_message(
+                        chat_id=seller_user["telegram_id"],
+                        text=f"⚠️ *Problem Reported*\n\n"
+                             f"📦 Product: {order.get('product_name')}\n"
+                             f"👤 Buyer: {order.get('user_name', 'Customer')}\n"
+                             f"❌ Issue: {reason_labels.get(report.reason, report.reason)}\n"
+                             f"📝 Details: {report.description}\n\n"
+                             f"Please review and resolve this issue.",
+                        parse_mode="Markdown"
+                    )
+    except Exception as e:
+        logger.error(f"Failed to notify seller: {e}")
+    
+    # Also notify admin
+    try:
+        admin_bot = get_bot()
+        if admin_bot and ADMIN_TELEGRAM_ID:
+            await admin_bot.send_message(
+                chat_id=ADMIN_TELEGRAM_ID,
+                text=f"⚠️ *Seller Purchase Problem*\n\n"
+                     f"🏪 Seller: {order.get('shop_name')}\n"
+                     f"📦 Product: {order.get('product_name')}\n"
+                     f"👤 Buyer: {order.get('user_name', 'Customer')}\n"
+                     f"❌ Reason: {report.reason}\n"
+                     f"📝 Details: {report.description}",
+                parse_mode="Markdown"
+            )
+    except Exception as e:
+        logger.error(f"Failed to notify admin: {e}")
+    
+    return {
+        "success": True,
+        "report_id": report_id,
+        "message": "Problem reported successfully. Seller has been notified."
+    }
+
+# Get seller purchase reports (for admin)
+@api_router.get("/admin/seller-reports")
+async def get_seller_purchase_reports(status: str = None):
+    """Get all seller purchase problem reports"""
+    query = {}
+    if status:
+        query["status"] = status
+    
+    reports = await db.seller_purchase_reports.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"reports": reports}
+
 # User Transactions
 @api_router.get("/store/user/{user_id}/transactions")
 async def get_user_transactions(user_id: str):
