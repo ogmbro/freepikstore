@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Store, Users, CheckCircle, XCircle, Clock, Eye, 
-  ChevronRight, Search, Filter, Loader2, AlertCircle
+  ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -13,9 +13,11 @@ const SellerManagement = () => {
   const [activeTab, setActiveTab] = useState('applications');
   const [applications, setApplications] = useState([]);
   const [sellers, setSellers] = useState([]);
+  const [pendingProducts, setPendingProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [processing, setProcessing] = useState(false);
 
@@ -29,15 +31,48 @@ const SellerManagement = () => {
       if (activeTab === 'applications') {
         const res = await axios.get(`${API_URL}/api/admin/seller-applications?status=${statusFilter}`);
         setApplications(res.data.applications || []);
-      } else {
+      } else if (activeTab === 'sellers') {
         const res = await axios.get(`${API_URL}/api/admin/sellers`);
         setSellers(res.data.sellers || []);
+      } else if (activeTab === 'products') {
+        const res = await axios.get(`${API_URL}/api/admin/pending-products`);
+        setPendingProducts(res.data.products || []);
       }
     } catch (error) {
       console.error('Error loading data:', error);
       toast.error('Failed to load data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleApproveProduct = async (productId) => {
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/admin/products/${productId}/approve`);
+      toast.success('Product approved!');
+      loadData();
+    } catch (error) {
+      toast.error('Failed to approve product');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleRejectProduct = async (productId) => {
+    setProcessing(true);
+    try {
+      const formData = new URLSearchParams();
+      if (rejectReason) formData.append('reason', rejectReason);
+      await axios.post(`${API_URL}/api/admin/products/${productId}/reject`, formData);
+      toast.success('Product rejected');
+      loadData();
+      setSelectedProduct(null);
+      setRejectReason('');
+    } catch (error) {
+      toast.error('Failed to reject product');
+    } finally {
+      setProcessing(false);
     }
   };
 
