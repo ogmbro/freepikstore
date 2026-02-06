@@ -1,0 +1,348 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  Store, Users, CheckCircle, XCircle, Clock, Eye, 
+  ChevronRight, Search, Filter, Loader2, AlertCircle
+} from 'lucide-react';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+const SellerManagement = () => {
+  const [activeTab, setActiveTab] = useState('applications');
+  const [applications, setApplications] = useState([]);
+  const [sellers, setSellers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('pending');
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, [activeTab, statusFilter]);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'applications') {
+        const res = await axios.get(`${API_URL}/api/admin/seller-applications?status=${statusFilter}`);
+        setApplications(res.data.applications || []);
+      } else {
+        const res = await axios.get(`${API_URL}/api/admin/sellers`);
+        setSellers(res.data.sellers || []);
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast.error('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprove = async (applicationId) => {
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/admin/seller-applications/${applicationId}/approve`);
+      toast.success('Seller approved successfully!');
+      loadData();
+      setSelectedApplication(null);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to approve');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleReject = async (applicationId) => {
+    setProcessing(true);
+    try {
+      const formData = new URLSearchParams();
+      if (rejectReason) formData.append('reason', rejectReason);
+      
+      await axios.post(`${API_URL}/api/admin/seller-applications/${applicationId}/reject`, formData);
+      toast.success('Application rejected');
+      loadData();
+      setSelectedApplication(null);
+      setRejectReason('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to reject');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const toggleSellerStatus = async (sellerId) => {
+    try {
+      const res = await axios.put(`${API_URL}/api/admin/sellers/${sellerId}/toggle`);
+      toast.success(res.data.is_active ? 'Seller activated' : 'Seller deactivated');
+      loadData();
+    } catch (error) {
+      toast.error('Failed to update seller status');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-100">Seller Management</h1>
+          <p className="text-zinc-400 text-sm">Manage seller applications and stores</p>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 p-1 bg-zinc-800/50 rounded-xl w-fit">
+        <button
+          onClick={() => setActiveTab('applications')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'applications'
+              ? 'bg-indigo-600 text-white'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+          data-testid="applications-tab"
+        >
+          Applications
+        </button>
+        <button
+          onClick={() => setActiveTab('sellers')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'sellers'
+              ? 'bg-indigo-600 text-white'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+          data-testid="sellers-tab"
+        >
+          Active Sellers
+        </button>
+      </div>
+
+      {/* Applications Tab */}
+      {activeTab === 'applications' && (
+        <>
+          {/* Status Filter */}
+          <div className="flex gap-2">
+            {['pending', 'approved', 'rejected'].map((status) => (
+              <button
+                key={status}
+                onClick={() => setStatusFilter(status)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  statusFilter === status
+                    ? status === 'pending' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
+                      status === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                      'bg-red-500/20 text-red-400 border border-red-500/30'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-white'
+                }`}
+              >
+                {status.charAt(0).toUpperCase() + status.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {/* Applications List */}
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : applications.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <Store className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+              <p className="text-zinc-400">No {statusFilter} applications</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {applications.map((app) => (
+                <motion.div
+                  key={app.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-zinc-900/50 rounded-xl border border-zinc-800 p-4"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800 flex-shrink-0">
+                      {app.shop_logo ? (
+                        <img 
+                          src={`${API_URL}${app.shop_logo}`}
+                          alt={app.shop_name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-8 h-8 m-4 text-zinc-600" />
+                      )}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <h3 className="font-semibold text-zinc-100">{app.shop_name}</h3>
+                          <p className="text-sm text-zinc-400">{app.user_name}</p>
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          app.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
+                          app.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' :
+                          'bg-red-500/20 text-red-400'
+                        }`}>
+                          {app.status}
+                        </span>
+                      </div>
+                      
+                      <div className="mt-2 flex items-center gap-4 text-sm text-zinc-500">
+                        <span>WhatsApp: {app.whatsapp_number}</span>
+                        {app.telegram_username && (
+                          <span>Telegram: @{app.telegram_username}</span>
+                        )}
+                      </div>
+                      
+                      <p className="text-xs text-zinc-600 mt-2">
+                        Applied: {new Date(app.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    {app.status === 'pending' && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleApprove(app.id)}
+                          disabled={processing}
+                          className="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 rounded-lg font-medium transition-colors"
+                          data-testid={`approve-${app.id}`}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => setSelectedApplication(app)}
+                          className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg font-medium transition-colors"
+                          data-testid={`reject-${app.id}`}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Sellers Tab */}
+      {activeTab === 'sellers' && (
+        <>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : sellers.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <Users className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+              <p className="text-zinc-400">No sellers yet</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sellers.map((seller) => (
+                <motion.div
+                  key={seller.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-zinc-900/50 rounded-xl border border-zinc-800 p-4"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-zinc-800 flex-shrink-0">
+                      {seller.shop_logo ? (
+                        <img 
+                          src={`${API_URL}${seller.shop_logo}`}
+                          alt={seller.shop_name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-6 h-6 m-4 text-zinc-600" />
+                      )}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-zinc-100">{seller.shop_name}</h3>
+                        <span className={`w-2 h-2 rounded-full ${seller.is_active ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                      </div>
+                      <p className="text-sm text-zinc-400">
+                        /store/shop/{seller.shop_slug}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-lg font-semibold text-zinc-100">
+                        {seller.product_count || 0} products
+                      </p>
+                      <p className="text-sm text-zinc-400">
+                        ৳{seller.total_earnings || 0} earned
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => toggleSellerStatus(seller.id)}
+                      className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                        seller.is_active
+                          ? 'bg-red-500/20 hover:bg-red-500/30 text-red-400'
+                          : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400'
+                      }`}
+                    >
+                      {seller.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Reject Modal */}
+      {selectedApplication && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <h3 className="text-lg font-semibold text-zinc-100 mb-4">
+              Reject Application
+            </h3>
+            <p className="text-sm text-zinc-400 mb-4">
+              Rejecting application for "{selectedApplication.shop_name}"
+            </p>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Reason for rejection (optional)"
+              rows={3}
+              className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+            />
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setSelectedApplication(null);
+                  setRejectReason('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleReject(selectedApplication.id)}
+                disabled={processing}
+                className="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Reject
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SellerManagement;
