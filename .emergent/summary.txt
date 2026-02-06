@@ -1,188 +1,150 @@
 <analysis>**original_problem_statement:**
-The user initially wanted a Telegram e-commerce bot for selling Freepik accounts. The project has since evolved into building a full-fledged public e-commerce website named AI Bazaar to serve as a marketplace for a wide range of digital products (AI Tools, Streaming, Software, Gaming, VPNs), while retaining the original Telegram bot and a web-based admin panel for management.
+The user's goal is to build a professional e-commerce website, AI Bazaar, as a public-facing marketplace for various digital products (e.g., AI tools, software, Freepik accounts). This is an evolution from an initial Telegram-based e-commerce bot. The system includes a web-based admin panel for comprehensive management.
 
 **PRODUCT REQUIREMENTS:**
-
-*   **Public Website (AI Bazaar):**
-    *   A full marketplace for digital goods with a professional design.
-    *   Light theme by default, with a user-toggleable dark mode.
-    *   Core Features: Homepage, product catalog with search/filter, user accounts (login/register with Email, Google, and Telegram), purchase history, shopping cart, and checkout.
-*   **Admin Panel (Web UI):**
-    *   Full control over the bot and website.
-    *   User management.
-    *   A new comprehensive Product Management system to add, edit, and manage various digital products, including features for image uploads, CSV bulk import, and product variants (e.g., different subscription durations).
-*   **Telegram Bot (User-facing):**
-    *   Continue selling products.
-    *   Sync user data (balance, purchase history) with the public website account when a user logs in via their Telegram ID.
-    *   Existing payment methods (Manual, CryptoPay) and the new ZiniPay integration.
+*   **Public Website:** A clean, professional, and responsive marketplace with a hero slider, dynamic product categories, a product folder system (where one product card can lead to a detailed view of multiple stock items), user accounts, and a shopping cart.
+*   **Admin Panel:** Full control over the website content, including a hero slider manager, a dynamic category manager, and a product management system that supports multiple delivery types (instant and manual) and warranties.
+*   **Backend & Data:** The system should handle different product types. Specifically, a Freepik product folder must be created to aggregate all Freepik accounts from the existing bot's database ( collection) and keep them automatically synced. Other products should be managed in a separate collection.
+*   **UX Improvements:** Implement smooth scrolling, fix navigation issues like ensuring pages scroll to the top upon route changes, and ensure mobile UI is responsive and user-friendly.
+*   **Purchase Flow:** Users should be able to view their purchased credentials, request refunds/replacements, and the system must validate stock before delivery.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a monolithic FastAPI backend (), a React frontend, and a MongoDB database. The frontend contains both the original admin panel and the newly built AI Bazaar public website. A comprehensive product management system has been integrated into the admin panel. The public website supports user authentication via email/password, Google, and a custom Telegram ID-based login that syncs data from the existing bot's database. The UI for the homepage and user account page has been recently redesigned based on user feedback.
+A full-stack application with a FastAPI backend and React frontend. The agent has successfully implemented several major features:
+*   A homepage with an admin-managed hero slider and dynamic categories.
+*   A Freepik product folder that syncs with the legacy bot's  database, replicating the bot's exact display logic, including dynamic pricing, account types (Team Owner, Premium, etc.), and plan-based filtering. All 140+ accounts are now visible and scrollable.
+*   A comprehensive multi-delivery system in the admin panel for creating products. Admins can choose between 'Instant' and 'Manual' delivery, set a warranty period, and add specific credentials (Email/Password, Cookie, License Key) for instant delivery products.
+*   A Manual Orders page in the admin panel for staff to manage and fulfill manual purchases.
+*   A differentiated product detail page that shows a complex, filterable view for Freepik products and a simpler list view for standard products (e.g., CapCut).
+*   A complete user purchase flow where users can view purchased credentials and request refunds. The checkout process was enhanced to auto-swap invalid accounts and was fixed to support purchasing both Freepik and standard products.
+*   The My Purchases page bug was fixed.
+*   Significant UI/UX improvements, including smooth scrolling, scroll-to-top on navigation, and multiple mobile layout fixes for the product detail page and homepage product cards.
 
 **Last working item**:
-*   **Last item agent was working**: Redesigning the main public homepage () to have a Clean, Stylish and Professional look as requested by the user. The agent implemented the new design for the desktop view, fixed a JavaScript error (), and resolved a layout issue with a double header. The agent was about to verify the mobile responsiveness of the new design.
-*   **Status**: IN PROGRESS
-*   **Agent Testing Done**: N (Only partial verification via screenshot for desktop view)
-*   **Which testing method agent to use?**: frontend testing agent
+*   **Last item agent was working**: The user reported a critical error during checkout for non-Freepik products. The agent identified that the checkout logic only queried the legacy  collection (for Freepik) and ignored the  collection used for all other products. A fix was implemented in the  endpoint in  to handle both stock sources correctly.
+*   **Status**: USER VERIFICATION PENDING
+*   **Agent Testing Done**: N
+*   **Which testing method agent to use?**: both
 *   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-*   **Issue 1**: Finalize and verify the new homepage redesign. (P0)
-*   **Issue 2**: ZiniPay payment integration is blocked due to a  error. (P0)
-*   **Issue 3**: The feature to capture the Freepik team members count is incomplete and always shows 0 members. (P1)
-*   **Issue 4**: The  command results in a Purchase Not Found error. (P2)
-*   **Issue 5**: Bot responsiveness may degrade under load due to synchronous code. (P3)
+*   **Issue 1**: Verify the fix for the checkout process for non-Freepik products. (P0)
+*   **Issue 2**: The membership expiration logic is flawed. Subscriptions show 0 days left but don't expire, and users can still access benefits. (P0 - Critical Revenue Leak)
+*   **Issue 3**: ZiniPay payment integration is blocked due to a  error. (P0 - User Blocker)
+*   **Issue 4**: The  command in the bot results in a Purchase Not Found error. (P2)
 
 **Issues Detail**:
-*   **Issue 1: Finalize and verify the new homepage redesign**
-    *   **Description**: The agent implemented a new homepage design but was interrupted before verifying its mobile responsiveness. The desktop view is complete, but the mobile view is untested.
+*   **Issue 1: Checkout fails for non-Freepik products**
+    *   **Attempted fixes**: The agent modified the  endpoint in  to correctly locate and update stock items from the  collection for normal products, in addition to the existing logic for the legacy  collection.
     *   **Next debug checklist**:
-        1.  Take a screenshot of the homepage () in mobile view to check for layout issues.
-        2.  Fix any styling problems (e.g., overlapping elements, incorrect scaling, broken navigation).
-        3.  Ensure the redesigned  component is also fully responsive.
-    *   **Why fix this issue and what will be achieved with the fix?**: This will complete the user's latest request and ensure the new professional design provides a consistent, high-quality experience on all devices.
-    *   **Status**: IN PROGRESS
+        1.  In the admin panel, create a normal product (e.g., CapCut) with Instant delivery.
+        2.  Add a stock item with credentials to this new product.
+        3.  As a user, navigate to the product page on the website.
+        4.  Add the item to the cart and proceed to checkout, completing the purchase with wallet balance.
+        5.  Verify the purchase is successful and the item appears correctly in the My Purchases page.
+        6.  Confirm the product's stock count has decreased in the admin panel.
+    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical bug blocking the sale of all newly created products on the website.
+    *   **Status**: USER VERIFICATION PENDING
     *   **Is recurring issue?**: N
-    *   **Should Test frontend/backend/both after fix?**: frontend
+    *   **Should Test frontend/backend/both after fix?**: both
     *   **Blocked on other issue**: None
 
-*   **Issue 2: ZiniPay payment integration is blocked**
-    *   **Description**: When a user tries to pay, ZiniPay throws a  error. This is because the redirect URL sent in the API call does not match the website URL registered in the user's ZiniPay brand dashboard.
-    *   **Attempted fixes**: The agent identified the cause but is waiting on the user.
+*   **Issue 2: Membership system is broken**
+    *   **Attempted fixes**: The agent identified the root cause: there is no background task to deactivate expired memberships. The user was informed but then prioritized website features.
     *   **Next debug checklist**:
-        1.  Ask the user for the exact website URL they have configured in their ZiniPay dashboard.
-        2.  Update the  function in  to use the correct domain for the  and .
-    *   **Why fix this issue and what will be achieved with the fix?**: This is a blocker for the primary automated local payment method (bKash/Nagad) in Bangladesh.
-    *   **Status**: BLOCKED (waiting for user input)
+        1.  Propose implementing a background scheduler (e.g., ) on server startup.
+        2.  The job should periodically query for memberships where  has passed and  is still .
+        3.  For each expired membership, set  to  and send an expiration notification to the user via the bot.
+    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical revenue-leakage bug allowing users to get free access after their subscription ends.
+    *   **Status**: NOT STARTED
+    *   **Is recurring issue?**: Y
+    *   **Should Test frontend/backend/both after fix?**: backend
+    *   **Blocked on other issue**: None
+
+*   **Issue 3: ZiniPay payment integration is blocked**
+    *   **Attempted fixes**: The cause (incorrect redirect URL) was identified in a previous session.
+    *   **Next debug checklist**: Politely ask the user for the exact website domain configured in their ZiniPay brand dashboard and update the  function in .
+    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical blocker preventing the use of a primary local payment method.
+    *   **Status**: BLOCKED (waiting on user input)
     *   **Is recurring issue?**: N
     *   **Should Test frontend/backend/both after fix?**: backend
     *   **Blocked on other issue**: None
 
 **In progress Task List**:
-*   **Task 1: Build the AI Bazaar public website**
-    *   **Where to resume**: The immediate task is to finalize the homepage redesign by testing and fixing its mobile view. After that, the core website build can be considered complete, pending user review.
-    *   **What will be achieved with this?**: A fully functional, professionally designed, and responsive e-commerce website.
+*   **Task 1: Complete the Multi-Delivery Product System**
+    *   **Where to resume**: The core logic for creating and displaying different product types is complete. The immediate next step is to test and verify the checkout process for these new normal product types (Issue 1).
+    *   **What will be achieved with this?**: A fully functional and flexible e-commerce system that can sell various digital products with different delivery mechanisms.
     *   **Status**: IN PROGRESS
     *   **Should Test frontend/backend/both after fix?**: both
-    *   **Blocked on something**: Finalizing the homepage mobile view.
+    *   **Blocked on something**: Finishing Issue 1.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks**:
-    *   **Refactor  (P0)**: This is the highest priority technical debt. The monolithic file is now over 11,000 lines, making it extremely difficult to maintain. It must be broken down into a modular structure (e.g., , , , ).
-    *   **Unify Product/Stock System (P1)**: The backend currently queries two separate collections ( for cookies,  for marketplace items). This should be consolidated for simpler management.
-    *   **Sales Analytics Dashboard (P1)**: Implement a visual dashboard in the admin panel.
+    *   **Refactor  (P0)**: This monolithic file is now over 12,000 lines. It is a major stability risk and must be broken down into a modular structure (e.g., , , , ).
+    *   **Implement a high-priority feature (P1)**: Ask the user to choose the next feature from the list previously presented: **Promo Codes**, **Referral System**, **Sales Dashboard**, or **Deposit Bonus**.
+    *   **Unify Product/Stock System (P1)**: To improve maintainability, plan a migration to move all products from the old  collection into the new  and  collections, eliminating the hardcoded legacy sync for the Freepik folder.
 *   **Future Tasks**:
-    *   Promo Codes & Discounts System (P2)
-    *   Referral System (P2)
-    *   User Review System (P2)
-    *   Restock Notifications (P2)
+    *   Flash Sales Timer
+    *   Bulk Purchase Discount
+    *   Loyalty Points & Wishlist
+    *   Restock Notifications
+    *   User Review System
+    *   Live Chat Support
 
 **Completed work in this session**
-*   **Built AI Bazaar Public Website**: Created and connected all necessary pages (Homepage, Shop, Cart, Checkout, Login, Account) with backend APIs.
-*   **Implemented Full Product Management**: Created a new admin page () to manage marketplace products with features for **Image Upload**, **CSV Bulk Import**, and **Product Variants**.
-*   **Implemented Advanced Authentication**: Added **Google Login** and **Telegram Login**, which syncs user data (balance, purchase history) from the existing bot database.
-*   **Added Custom Logo**: The user's logo has been integrated into the store's navbar and login page.
-*   **Fixed Admin Panel Navigation**: Resolved an issue where admin sidebar links were incorrectly redirecting to the public store. All admin routes are now correctly prefixed with .
-*   **Redesigned Core UI**: The **Account Page** and **Homepage** were redesigned to match a cleaner, more professional aesthetic based on user feedback and reference images.
-*   **Installed Framer Motion** for smoother UI animations.
+*   **My Purchases Page Fix:** Fixed the broken link and implemented the page to fetch and display both bot and web purchases with credentials and a refund button.
+*   **Multi-Delivery System:** Implemented a full-featured system in the admin panel to create products with 'Instant' or 'Manual' delivery, settable warranty periods, and specific credential types (Email/Pass, Cookie, etc.). This included a new Manual Orders page for admins.
+*   **Differentiated Product Display:** The product detail page now correctly renders a complex view for the Freepik folder (with credit-based pricing, plans, and filters) and a simple list view for all other standard products.
+*   **Checkout Flow for All Products:** Fixed a critical bug that prevented the purchase of non-Freepik products by updating the checkout logic to handle two different stock database collections ( and ).
+*   **Freepik Folder Parity:** Replicated the Telegram bot's exact display logic on the website for the Freepik folder, including dynamic pricing,  filter, account type badges (e.g., Team Owner), and making all 140+ accounts visible in a scrollable list.
+*   **UI/UX Enhancements:** Fixed multiple mobile layout issues on the product detail and product card components, ensuring images fit correctly and the layout is responsive.
 
 **Earlier issues found/mentioned but not fixed**
-*   **ZiniPay  error**: A high-priority blocker that has been carried over and remains unresolved pending user input.
-*   ** command Purchase Not Found error**: A lower-priority bug from a previous session that has not been addressed.
-
-**Known issue recurrence from previous fork**
-*   None.
+*   ** command Purchase Not Found error**: A lower-priority bot command bug that has not been addressed.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-*   **Backend**: FastAPI, , Motor (async MongoDB).
-*   **Frontend**: React, TailwindCSS, Shadcn/UI, Framer Motion.
-*   **Database**: MongoDB.
-*   **Authentication**: Multi-provider system supporting JWT (email/pass), Google OAuth, and a custom Telegram ID-based login.
-*   **File Handling**: Backend endpoints for image uploads and CSV parsing.
-
-**key DB schema**
-*   ** (New Collection)**: Stores general marketplace products with fields for , , , , , , , etc.
-*   ** (New Collection)**: Stores users registered on the website via email or Google.
-*   ** (Existing Collection)**: Stores Telegram bot users, now used for website login via .
-
-**changes in tech stack**
-*   **framer-motion**: Added to the frontend for UI animations.
+*   **Conditional Rendering:** The  uses the  flag to render two different UIs for Freepik-style vs. standard products.
+*   **Flexible Product Schema:** The  MongoDB model was extended with , ,  to support diverse product offerings from a single admin interface.
+*   **State-driven UI:** The admin product form () dynamically shows/hides the Product Credentials section based on the selected .
+*   **Multi-Collection Logic:** The checkout endpoint in  was refactored to query and update two different stock collections ( and ) based on the product being purchased.
 
 **All files of reference**
-*   : Heavily modified with new APIs for products, auth, and file handling.
-*   : Routing logic updated to separate admin () and public store () routes.
-*   : Overwritten with a new professional design.
-*   : Overwritten with a new design matching user's reference.
-*   : Overwritten to match the new homepage design.
-*   : New admin page for managing store products.
-*   : Updated to handle multiple authentication providers.
-*   : New store logo file.
+*   
+*   
+*   
+*   
+*   
+*   
+*   
+*   
 
 **Areas that need refactoring**:
-*   : **CRITICAL PRIORITY.** This file's size and complexity are unsustainable and pose a significant risk to future development. It must be broken down into a modular structure.
-*   **Product Data Fetching**: The API  currently combines data from two different MongoDB collections ( and ). This logic should be simplified by migrating all product data into a single, unified structure.
-
-**key api endpoints**
-*   : Create a new marketplace product.
-*   : Upload an image for a product.
-*   : Bulk import products from a CSV.
-*   : Get all products for the public shop.
-*   : Backend handler for Google OAuth.
-*   : Custom login handler for Telegram users.
-*   : Get bot purchase history for a logged-in Telegram user.
+*   : **CRITICAL PRIORITY.** This monolithic file is extremely large and complex, making it difficult to maintain and prone to bugs. It must be broken down into a proper project structure with routers, services, and models.
+*   : This file contains complex conditional logic for rendering two different product types. It should be refactored into smaller, more focused components (e.g., , ).
+*   : The product creation/edit form is very large and could be broken down into smaller components.
 
 **Critical Info for New Agent**
-*   **Immediate Task**: Your first priority is to complete the homepage redesign by verifying and fixing its mobile responsiveness. The user is highly focused on the UI/UX.
-*   **Propose  Refactor**: After the UI work is approved, you must propose refactoring the  monolith. Explain that this is crucial for the app's stability and future scalability.
-*   **ZiniPay is Blocked**: Remember the ZiniPay  error. It's a critical payment blocker. Periodically remind the user that you are waiting for their input (the correct domain name) to resolve it.
-*   **Authentication Complexity**: The application now supports three distinct login methods. Be mindful of how user data is stored and accessed across different collections ( for web-native users,  for bot users).
-
-**documents and test reports created in this job**
-*   
-*   
+*   **Immediate Task:** Your first priority is to test the checkout fix for non-Freepik products. This is a critical bug blocking sales. Follow the test plan outlined in Issues Detail for Issue #1.
+*   **Address Critical Bugs:** After verifying the checkout fix, you must bring two critical issues to the user's attention: the **broken membership expiration logic** (a revenue leak) and the **blocked ZiniPay integration**.
+*   **Propose Next Feature:** Once blockers are addressed, ask the user to choose the next major feature to implement from the list provided (Promo Codes, Referral System, etc.).
+*   **Strongly Advocate for Refactoring:** Continue to emphasize the urgent need to refactor  to ensure the long-term stability and scalability of the application.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Request:** Now make our main FrontPage Like this Clean Stylish and Profsonal (In Progress)
-2.  **Image Provided:** User shared a reference image for the new homepage design.
-3.  **Feedback:** User rejected a Deep Obsidian Tech design concept proposed by the agent.
-4.  **Query:** Are you able to show me image of ui design of the example.?
-5.  **Feedback:** User expressed dissatisfaction with the initial website design, calling it very cheap.
-6.  **Image Provided:** User shared an image of their desired logo.
-7.  **Request:** Add Google and Telegram login, and use the existing bot database for Telegram users. (Done)
-8.  **Request:** Add image upload, CSV import, and product variants to product management. (Done)
-9.  **Confirmation:** User confirmed they want a full product management system.
-10. **Issue Report:** User reported that admin panel links were redirecting to the public website. (Fixed)
-
-**Project Health Check:**
-*   **Broken**:
-    *   **ZiniPay Payment Gateway**: Non-functional due to the  error.
-    *   **Freepik Team Members Count Feature**: Incorrectly displays 0.
-*   **Mocked**: None.
-
-**3rd Party Integrations**
-*   **python-telegram-bot**: Core library for the Telegram bot.
-*   **crypto-pay-api-sdk**: For handling cryptocurrency payments.
-*   **rarfile**: For extracting RAR archives.
-*   **ZiniPay**: (New) REST API integration for mobile payments (bKash, Nagad, etc.).
-*   **framer-motion**: (New) For frontend animations.
-*   **Emergent-managed Google Auth**: (New) For Login with Google functionality.
-
-**Testing status**
-*   **Testing agent used after significant changes**: YES (Once, on the initial website build).
-*   **Troubleshoot agent used after agent stuck in loop**: NO
-*   **Test files created**: None
-*   **Known regressions**: The Reseller panel stuck issue was never fully re-verified.
-
-**Credentials to test flow:**
-*   **Admin Panel Login**: username , password .
-*   **Telegram Bot Admin**: User ID .
+1.  **Request:** Fix the checkout error for non-Freepik products. (In Progress)
+2.  **Issue:** All products (e.g., CapCut) are displayed like Freepik. They should show as simple stock items. (Fixed)
+3.  **Request:** In the admin panel, show a box to add credentials for instant products and make the warranty a manual input. (Fixed)
+4.  **Request:** Add 'Instant'/'Manual' delivery options, admin notifications, and a warranty field when creating products. (Fixed)
+5.  **Request:** Handle different product delivery types (e.g., Instant Credentials for Capcut, Manual for ChatGPT). (Implemented)
+6.  **Issue:** The image on the homepage product card is not full-width. (Fixed)
+7.  **Request:** Add a Team Owner filter and fix the product image fit on the detail page. (Fixed)
+8.  **Request:** Add back the plan category selection filter on the Freepik page. (Fixed)
+9.  **Issue:** Website stock count (147) doesn't match the bot (140), Team Owner accounts aren't showing, and users can't scroll to see all stock. (Fixed)
+10. **Issue:** Bot stock is not showing on the website. (Fixed)
 
 **What agent forgot to execute**
-*   The agent has not followed up on the **ZiniPay  blocker**. This is a critical, unresolved issue from the previous session.
-*   The agent has not addressed older, unresolved user-reported issues like the  bug.
-*   The crucial task of refactoring  has been repeatedly postponed and is now more urgent than ever.</analysis>
+*   The agent did not perform an end-to-end test to verify the fix for the non-Freepik product checkout flow.
+*   The agent has not followed up on the critical membership expiration bug or the ZiniPay payment blocker after the user pivoted back to website features.</analysis>
