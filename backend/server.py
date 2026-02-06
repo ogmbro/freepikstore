@@ -13315,6 +13315,13 @@ async def toggle_seller_status(seller_id: str):
 # Include router
 app.include_router(api_router)
 
+# Mount static files for uploads
+uploads_dir = Path(__file__).parent / "uploads"
+uploads_dir.mkdir(exist_ok=True)
+(uploads_dir / "sellers").mkdir(exist_ok=True)
+(uploads_dir / "seller_products").mkdir(exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
