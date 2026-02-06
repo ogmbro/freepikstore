@@ -13366,6 +13366,107 @@ async def toggle_seller_status(seller_id: str):
     
     return {"success": True, "is_active": new_status}
 
+# ============== PRODUCT APPROVAL APIs ==============
+
+@api_router.get("/admin/pending-products")
+async def get_pending_products():
+    """Get all products pending approval"""
+    products = await db.seller_products.find(
+        {"approval_status": "pending"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return {"products": products}
+
+@api_router.get("/admin/pending-products/count")
+async def get_pending_products_count():
+    """Get count of pending products"""
+    count = await db.seller_products.count_documents({"approval_status": "pending"})
+    return {"count": count}
+
+@api_router.post("/admin/products/{product_id}/approve")
+async def approve_seller_product(product_id: str):
+    """Approve a seller's product"""
+    product = await db.seller_products.find_one({"id": product_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Approve the product
+    await db.seller_products.update_one(
+        {"id": product_id},
+        {"$set": {
+            "is_active": True,
+            "approval_status": "approved",
+            "approved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # If there's a pending category, approve it
+    if product.get("pending_category"):
+        # Check if category already exists
+        existing = await db.store_categories.find_one({
+            "name": {"$regex": f"^{product['pending_category']}$", "$options": "i"}
+        })
+        if not existing:
+            # Create the new category
+            cat_id = generate_id()
+            slug = re.sub(r'[^a-zA-Z0-9]+', '-', product['pending_category'].lower()).strip('-')
+            await db.store_categories.insert_one({
+                "id": cat_id,
+                "name": product['pending_category'],
+                "slug": slug,
+                "description": f"Category suggested by {product.get('shop_name', 'seller')}",
+                "icon": "tag",
+                "color": "emerald",
+                "is_active": True,
+                "order": 99,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+        
+        # Update pending category status
+        await db.pending_categories.update_one(
+            {"name": product['pending_category'], "status": "pending"},
+            {"$set": {"status": "approved", "approved_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    return {"success": True, "message": "Product approved"}
+
+@api_router.post("/admin/products/{product_id}/reject")
+async def reject_seller_product(product_id: str, reason: str = Form(None)):
+    """Reject a seller's product"""
+    product = await db.seller_products.find_one({"id": product_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    await db.seller_products.update_one(
+        {"id": product_id},
+        {"$set": {
+            "is_active": False,
+            "approval_status": "rejected",
+            "rejection_reason": reason,
+            "rejected_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Reject the pending category too
+    if product.get("pending_category"):
+        await db.pending_categories.update_one(
+            {"name": product['pending_category'], "status": "pending"},
+            {"$set": {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    return {"success": True, "message": "Product rejected"}
+
+@api_router.get("/admin/pending-categories")
+async def get_pending_categories():
+    """Get all pending category suggestions"""
+    categories = await db.pending_categories.find(
+        {"status": "pending"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return {"categories": categories}
+
 # Include router
 app.include_router(api_router)
 
