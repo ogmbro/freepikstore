@@ -693,7 +693,7 @@ const PurchasesPage = () => {
               {/* Reason Selection */}
               <div className="mb-4">
                 <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
-                  What's the problem?
+                  What&apos;s the problem?
                 </label>
                 <div className="space-y-2">
                   {[
