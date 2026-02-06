@@ -409,7 +409,7 @@ const BecomeSellerPage = () => {
                 <AlertCircle className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className={`text-sm ${theme === 'light' ? 'text-blue-800' : 'text-blue-300'}`}>
-                    After approval, you'll get:
+                    After approval, you&apos;ll get:
                   </p>
                   <ul className={`text-sm mt-2 space-y-1 ${theme === 'light' ? 'text-blue-700' : 'text-blue-400'}`}>
                     <li>• Your own store link to share</li>
