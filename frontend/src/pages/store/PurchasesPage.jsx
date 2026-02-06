@@ -367,7 +367,7 @@ const PurchasesPage = () => {
                       </div>
                     </div>
 
-                    {/* Action Buttons */}
+                    {/* Action Buttons for Store Purchases */}
                     {purchase.source === 'store' && purchase.has_credentials && purchase.status !== 'refunded' && (
                       <div className={`mt-4 pt-3 border-t flex gap-2 ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
                         <button
