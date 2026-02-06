@@ -17,7 +17,8 @@ import {
   Images,
   FolderOpen,
   Tags,
-  Truck
+  Truck,
+  UserCheck
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState, useEffect } from "react";
@@ -32,6 +33,7 @@ const navItems = [
   { path: "/admin/categories", label: "Categories", icon: Tags },
   { path: "/admin/store-products", label: "Products", icon: FolderOpen },
   { path: "/admin/manual-orders", label: "Manual Orders", icon: Truck, showBadge: true },
+  { path: "/admin/sellers", label: "Sellers", icon: UserCheck, showSellerBadge: true },
   { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
   { path: "/admin/bases", label: "Base Management", icon: Hash },
