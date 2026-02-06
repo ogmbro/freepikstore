@@ -113,7 +113,7 @@ const SellerDashboard = () => {
             </div>
           </div>
           <Link
-            to={`/store/shop/${seller?.shop_slug}`}
+            to={`/s/${seller?.shop_slug}`}
             className="p-2 text-emerald-500"
             data-testid="view-store-btn"
           >
