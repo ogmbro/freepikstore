@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
-  ChevronLeft, Upload, Package, Loader2, Plus, Trash2, AlertCircle, Tag
+  ChevronLeft, Upload, Package, Loader2, Plus, Trash2, AlertCircle, Tag, Check
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -25,6 +25,9 @@ const AddEditProduct = () => {
   const [categories, setCategories] = useState([]);
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [productCreated, setProductCreated] = useState(false);
+  const [createdProductId, setCreatedProductId] = useState(null);
+  const [addingStock, setAddingStock] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -39,7 +42,13 @@ const AddEditProduct = () => {
     isActive: true
   });
   
-  const [stockItems, setStockItems] = useState('');
+  // Structured stock input
+  const [stockInput, setStockInput] = useState({
+    email: '',
+    password: '',
+    description: ''
+  });
+  const [stockList, setStockList] = useState([]);
   const [existingStock, setExistingStock] = useState([]);
 
   useEffect(() => {
