@@ -61,16 +61,18 @@ const SellerDashboard = () => {
       
       const sellerId = sellerRes.data.seller.id;
       
-      // Load stats, products, and orders in parallel
-      const [statsRes, productsRes, ordersRes] = await Promise.all([
+      // Load stats, products, orders, and reports in parallel
+      const [statsRes, productsRes, ordersRes, reportsRes] = await Promise.all([
         axios.get(`${API_URL}/api/seller/stats/${sellerId}`),
         axios.get(`${API_URL}/api/seller/products/${sellerId}`),
-        axios.get(`${API_URL}/api/seller/orders/${sellerId}`)
+        axios.get(`${API_URL}/api/seller/orders/${sellerId}`),
+        axios.get(`${API_URL}/api/seller/${sellerId}/reports`)
       ]);
       
       setStats(statsRes.data);
       setProducts(productsRes.data.products || []);
       setOrders(ordersRes.data.orders || []);
+      setReports(reportsRes.data.reports || []);
     } catch (error) {
       console.error('Error loading dashboard:', error);
       toast.error('Failed to load dashboard');
