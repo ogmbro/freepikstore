@@ -335,11 +335,19 @@ const SellerDashboard = () => {
                           
                           <div className="flex items-center gap-4 mt-2">
                             <span className={`text-xs px-2 py-1 rounded-full ${
-                              product.is_active
-                                ? 'bg-emerald-500/20 text-emerald-500'
-                                : 'bg-red-500/20 text-red-500'
+                              product.approval_status === 'pending'
+                                ? 'bg-amber-500/20 text-amber-500'
+                                : product.approval_status === 'rejected'
+                                  ? 'bg-red-500/20 text-red-500'
+                                  : product.is_active
+                                    ? 'bg-emerald-500/20 text-emerald-500'
+                                    : 'bg-gray-500/20 text-gray-500'
                             }`}>
-                              {product.is_active ? 'Active' : 'Inactive'}
+                              {product.approval_status === 'pending' 
+                                ? 'Pending Approval' 
+                                : product.approval_status === 'rejected'
+                                  ? 'Rejected'
+                                  : product.is_active ? 'Active' : 'Inactive'}
                             </span>
                             <span className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
                               Stock: {product.stock_count || 0}
