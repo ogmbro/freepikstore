@@ -112,32 +112,14 @@ const SellerStorePage = () => {
               </div>
             </div>
             
-            {/* Contact Buttons */}
-            <div className="flex gap-3 mt-4">
-              {seller.whatsapp_number && (
-                <a
-                  href={`https://wa.me/${seller.whatsapp_number.replace(/[^0-9]/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-xl transition-colors"
-                  data-testid="whatsapp-btn"
-                >
-                  <Phone className="w-4 h-4" />
-                  WhatsApp
-                </a>
-              )}
-              {seller.telegram_username && (
-                <a
-                  href={`https://t.me/${seller.telegram_username}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-xl transition-colors"
-                  data-testid="telegram-btn"
-                >
-                  <Send className="w-4 h-4" />
-                  Telegram
-                </a>
-              )}
+            {/* Shop Name Banner */}
+            <div className={`mt-4 py-3 px-4 rounded-xl text-center ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-800/50'}`}>
+              <p className={`text-lg font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
+                {seller.shop_name}
+              </p>
+              <p className={`text-xs mt-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                Welcome to our store
+              </p>
             </div>
           </div>
         </motion.div>
