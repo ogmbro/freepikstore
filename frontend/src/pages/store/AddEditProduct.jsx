@@ -141,6 +141,10 @@ const AddEditProduct = () => {
       toast.error('Please enter a valid price');
       return;
     }
+    if (!formData.category && !formData.newCategory) {
+      toast.error('Please select or enter a category');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -149,7 +153,16 @@ const AddEditProduct = () => {
       submitData.append('name', formData.name);
       submitData.append('description', formData.description);
       submitData.append('price', parseFloat(formData.price));
-      submitData.append('category', formData.category);
+      
+      // Handle category - either existing or new
+      if (formData.newCategory) {
+        submitData.append('new_category', formData.newCategory);
+        submitData.append('category', '');
+      } else {
+        submitData.append('category', formData.category);
+        submitData.append('new_category', '');
+      }
+      
       submitData.append('delivery_type', formData.deliveryType);
       submitData.append('credential_type', formData.credentialType);
       submitData.append('warranty_days', formData.warrantyDays);
