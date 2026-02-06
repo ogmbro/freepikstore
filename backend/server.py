@@ -12113,7 +12113,6 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
     
     # Notify seller via Telegram
     try:
-        seller = await db.sellers.find_one({"id": order.get("seller_id")})
         if seller:
             seller_user = await db.users.find_one({"id": seller.get("user_id")})
             if not seller_user:
@@ -12129,11 +12128,18 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
                         "not_delivered": "Product not delivered",
                         "other": "Other issue"
                     }
+                    # Include buyer contact info for seller
+                    buyer_contact = ""
+                    if report.user_whatsapp:
+                        buyer_contact = f"\n📱 Buyer WhatsApp: {report.user_whatsapp}"
+                    if user_email:
+                        buyer_contact += f"\n📧 Buyer Email: {user_email}"
+                    
                     await admin_bot.send_message(
                         chat_id=seller_user["telegram_id"],
                         text=f"⚠️ *Problem Reported*\n\n"
                              f"📦 Product: {order.get('product_name')}\n"
-                             f"👤 Buyer: {order.get('user_name', 'Customer')}\n"
+                             f"👤 Buyer: {order.get('user_name', 'Customer')}{buyer_contact}\n"
                              f"❌ Issue: {reason_labels.get(report.reason, report.reason)}\n"
                              f"📝 Details: {report.description}\n\n"
                              f"Please review and resolve this issue.",
@@ -12142,18 +12148,47 @@ async def report_seller_purchase_problem(report: SellerPurchaseReport):
     except Exception as e:
         logger.error(f"Failed to notify seller: {e}")
     
-    # Also notify admin
+    # Also notify admin with full details
     try:
         admin_bot = get_bot()
         if admin_bot and ADMIN_TELEGRAM_ID:
+            reason_labels = {
+                "invalid_credentials": "Invalid credentials / Not working",
+                "already_used": "Account already used",
+                "wrong_product": "Wrong product delivered",
+                "not_delivered": "Product not delivered",
+                "other": "Other issue"
+            }
+            
+            # Build seller contact info
+            seller_contact = ""
+            if seller_whatsapp:
+                seller_contact = f"\n📱 Seller WhatsApp: {seller_whatsapp}"
+            if seller_telegram:
+                seller_contact += f"\n💬 Seller Telegram: @{seller_telegram.replace('@', '')}"
+            
+            # Build buyer contact info
+            buyer_contact = ""
+            if report.user_whatsapp:
+                buyer_contact = f"\n📱 Buyer WhatsApp: {report.user_whatsapp}"
+            if user_email:
+                buyer_contact += f"\n📧 Buyer Email: {user_email}"
+            
             await admin_bot.send_message(
                 chat_id=ADMIN_TELEGRAM_ID,
-                text=f"⚠️ *Seller Purchase Problem*\n\n"
-                     f"🏪 Seller: {order.get('shop_name')}\n"
-                     f"📦 Product: {order.get('product_name')}\n"
-                     f"👤 Buyer: {order.get('user_name', 'Customer')}\n"
-                     f"❌ Reason: {report.reason}\n"
-                     f"📝 Details: {report.description}",
+                text=f"🚨 *New Product Report*\n\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"📦 *Product:* {order.get('product_name')}\n"
+                     f"💰 Price: ৳{order.get('product_price') or order.get('total_amount', 'N/A')}\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"🏪 *Seller:* {order.get('shop_name')}{seller_contact}\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"👤 *Buyer:* {order.get('user_name', 'Customer')}{buyer_contact}\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"❌ *Issue:* {reason_labels.get(report.reason, report.reason)}\n"
+                     f"📝 *Details:* {report.description}\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"🆔 Report ID: `{report_id}`",
                 parse_mode="Markdown"
             )
     except Exception as e:
