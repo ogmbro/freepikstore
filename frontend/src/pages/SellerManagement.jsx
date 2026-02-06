@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Store, Users, CheckCircle, XCircle, Clock, Eye, 
-  ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag
+  ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag, Flag, Phone, Mail, MessageSquare
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -14,11 +14,15 @@ const SellerManagement = () => {
   const [applications, setApplications] = useState([]);
   const [sellers, setSellers] = useState([]);
   const [pendingProducts, setPendingProducts] = useState([]);
+  const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
+  const [reportStatusFilter, setReportStatusFilter] = useState('pending');
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedReport, setSelectedReport] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [resolutionNote, setResolutionNote] = useState('');
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
