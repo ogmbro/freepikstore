@@ -967,6 +967,173 @@ const SellerManagement = () => {
           </motion.div>
         </div>
       )}
+
+      {/* Send Note Modal */}
+      {noteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                <Send className="w-5 h-5 text-indigo-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-zinc-100">Send Note to User</h3>
+                <p className="text-sm text-zinc-400">{noteModal.product_name} - {noteModal.user_name}</p>
+              </div>
+            </div>
+            <textarea
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="Enter your message to the user..."
+              rows={4}
+              className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+              data-testid="note-text-input"
+            />
+            <p className="text-xs text-zinc-500 mt-2">This message will be sent to the user via Telegram</p>
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setNoteModal(null);
+                  setNoteText('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSendNote}
+                disabled={processing || !noteText.trim()}
+                className="flex-1 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                Send Note
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Give Replacement Modal */}
+      {replacementModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+                <RefreshCw className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-zinc-100">Give Replacement</h3>
+                <p className="text-sm text-zinc-400">{replacementModal.product_name}</p>
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-zinc-300 mb-2">New Credentials *</label>
+              <textarea
+                value={replacementCredentials}
+                onChange={(e) => setReplacementCredentials(e.target.value)}
+                placeholder="Enter replacement credentials..."
+                rows={3}
+                className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-cyan-500 resize-none font-mono text-sm"
+                data-testid="replacement-credentials-input"
+              />
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-zinc-300 mb-2">Note (optional)</label>
+              <input
+                type="text"
+                value={replacementNote}
+                onChange={(e) => setReplacementNote(e.target.value)}
+                placeholder="Add a note..."
+                className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <p className="text-xs text-zinc-500 mb-4">The user will receive the replacement via Telegram</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setReplacementModal(null);
+                  setReplacementCredentials('');
+                  setReplacementNote('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGiveReplacement}
+                disabled={processing || !replacementCredentials.trim()}
+                className="flex-1 py-2 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                Give Replacement
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Give Refund Modal */}
+      {refundModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-zinc-100">Give Refund</h3>
+                <p className="text-sm text-zinc-400">{refundModal.product_name}</p>
+              </div>
+            </div>
+            <div className="p-4 bg-amber-500/10 rounded-xl border border-amber-500/20 mb-4">
+              <p className="text-amber-400 font-medium">Refund Amount: ৳{refundModal.product_price}</p>
+              <p className="text-xs text-zinc-400 mt-1">This amount will be added to the user&apos;s balance</p>
+            </div>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-zinc-300 mb-2">Note (optional)</label>
+              <input
+                type="text"
+                value={refundNote}
+                onChange={(e) => setRefundNote(e.target.value)}
+                placeholder="Add a note..."
+                className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <p className="text-xs text-zinc-500 mb-4">The user will be notified via Telegram</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setRefundModal(null);
+                  setRefundNote('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGiveRefund}
+                disabled={processing}
+                className="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
+                Process Refund
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };
