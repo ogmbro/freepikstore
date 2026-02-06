@@ -150,6 +150,9 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - `POST /api/admin/seller-applications/{id}/reject` - Reject seller
 - `GET /api/admin/sellers` - List active sellers
 - `PUT /api/admin/sellers/{id}/toggle` - Toggle seller status
+- `GET /api/admin/seller-reports` - List seller purchase reports
+- `GET /api/admin/seller-reports/count` - Pending reports count
+- `PUT /api/admin/seller-reports/{id}/status` - Update report status (resolved/refunded)
 
 ### Seller APIs
 - `POST /api/seller/apply` - Submit seller application
