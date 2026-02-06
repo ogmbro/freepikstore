@@ -511,23 +511,58 @@ const PurchasesPage = () => {
                         <p className={`text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
                           Your Credentials:
                         </p>
-                        <div className="space-y-2">
-                          {purchase.purchased_items.map((item, idx) => (
-                            <div 
-                              key={idx}
-                              className={`p-3 rounded-lg font-mono text-sm break-all flex items-center justify-between gap-2 ${
-                                isDark ? 'bg-zinc-800' : 'bg-slate-100'
-                              }`}
-                            >
-                              <span className={isDark ? 'text-zinc-200' : 'text-slate-800'}>
-                                {item.credentials}
-                              </span>
-                              <button
-                                onClick={() => copyToClipboard(item.credentials)}
-                                className={`p-1.5 rounded-lg flex-shrink-0 ${
-                                  isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'
-                                }`}
+                        <div className="space-y-3">
+                          {purchase.purchased_items.map((item, idx) => {
+                            // Parse credentials: email:password or email:password:description
+                            const parts = item.credentials.split(':');
+                            const email = parts[0] || '';
+                            const password = parts[1] || '';
+                            const description = parts.slice(2).join(':') || '';
+                            
+                            return (
+                              <div 
+                                key={idx}
+                                className={`p-3 rounded-lg ${isDark ? 'bg-zinc-800' : 'bg-slate-100'}`}
                               >
+                                <div className="space-y-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex items-start gap-2 flex-1">
+                                      <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                        Email:
+                                      </span>
+                                      <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                        {email}
+                                      </span>
+                                    </div>
+                                    <button
+                                      onClick={() => copyToClipboard(item.credentials)}
+                                      className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                    >
+                                      <Copy className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                  <div className="flex items-start gap-2">
+                                    <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                      Password:
+                                    </span>
+                                    <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                      {password}
+                                    </span>
+                                  </div>
+                                  {description && (
+                                    <div className="flex items-start gap-2">
+                                      <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                        Note:
+                                      </span>
+                                      <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+                                        {description}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
                                 <Copy className="h-4 w-4" />
                               </button>
                             </div>
