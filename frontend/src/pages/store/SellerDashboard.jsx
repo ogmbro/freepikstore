@@ -133,7 +133,7 @@ const SellerDashboard = () => {
                 Your Store Link
               </p>
               <p className="text-emerald-500 font-mono text-sm truncate mt-1">
-                {window.location.origin}/store/shop/{seller?.shop_slug}
+                {window.location.origin}/s/{seller?.shop_slug}
               </p>
             </div>
             <button
