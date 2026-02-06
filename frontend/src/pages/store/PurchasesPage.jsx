@@ -658,6 +658,128 @@ const PurchasesPage = () => {
           </div>
         )}
       </main>
+
+      {/* Report Problem Modal */}
+      <AnimatePresence>
+        {reportModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+            onClick={() => setReportModal(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className={`w-full max-w-md rounded-2xl p-6 ${isDark ? 'bg-zinc-900' : 'bg-white'}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isDark ? 'bg-red-500/20' : 'bg-red-100'}`}>
+                  <Flag className={`w-5 h-5 ${isDark ? 'text-red-400' : 'text-red-600'}`} />
+                </div>
+                <div>
+                  <h3 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    Report a Problem
+                  </h3>
+                  <p className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                    {reportModal.product_name}
+                  </p>
+                </div>
+              </div>
+
+              {/* Reason Selection */}
+              <div className="mb-4">
+                <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                  What's the problem?
+                </label>
+                <div className="space-y-2">
+                  {[
+                    { value: 'invalid_credentials', label: 'Invalid credentials / Not working' },
+                    { value: 'already_used', label: 'Account already used by someone' },
+                    { value: 'wrong_product', label: 'Wrong product delivered' },
+                    { value: 'not_delivered', label: 'Product not delivered' },
+                    { value: 'other', label: 'Other issue' }
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setReportReason(option.value)}
+                      className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
+                        reportReason === option.value
+                          ? isDark
+                            ? 'border-red-500 bg-red-500/10 text-red-400'
+                            : 'border-red-500 bg-red-50 text-red-700'
+                          : isDark
+                            ? 'border-zinc-700 text-zinc-300 hover:border-zinc-600'
+                            : 'border-slate-200 text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="mb-4">
+                <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                  Describe the problem
+                </label>
+                <textarea
+                  value={reportDescription}
+                  onChange={(e) => setReportDescription(e.target.value)}
+                  placeholder="Please provide details about the issue..."
+                  rows={3}
+                  className={`w-full px-4 py-3 rounded-xl border resize-none ${
+                    isDark 
+                      ? 'bg-zinc-800 border-zinc-700 text-white placeholder-zinc-500' 
+                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                  } focus:outline-none focus:border-red-500`}
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setReportModal(null);
+                    setReportReason('');
+                    setReportDescription('');
+                  }}
+                  className={`flex-1 py-3 rounded-xl font-medium transition-colors ${
+                    isDark 
+                      ? 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700' 
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmitReport}
+                  disabled={submittingReport || !reportReason || !reportDescription.trim()}
+                  className={`flex-1 py-3 rounded-xl font-medium transition-colors flex items-center justify-center gap-2 ${
+                    isDark 
+                      ? 'bg-red-500 text-white hover:bg-red-600 disabled:bg-red-500/50' 
+                      : 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300'
+                  }`}
+                >
+                  {submittingReport ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    'Submit Report'
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
