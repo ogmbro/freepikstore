@@ -12229,7 +12229,7 @@ async def get_seller_reports_count():
 @api_router.put("/admin/seller-reports/{report_id}/status")
 async def update_seller_report_status(report_id: str, status: str = Form(...), resolution_note: str = Form(None)):
     """Update the status of a seller report"""
-    if status not in ["pending", "resolved", "refunded"]:
+    if status not in ["pending", "in_review", "resolved", "replaced", "refunded"]:
         raise HTTPException(status_code=400, detail="Invalid status")
     
     report = await db.seller_purchase_reports.find_one({"id": report_id})
@@ -12248,7 +12248,7 @@ async def update_seller_report_status(report_id: str, status: str = Form(...), r
         {"$set": update_data}
     )
     
-    # Also update the order status if refunded
+    # Also update the order status
     if status == "refunded":
         await db.seller_orders.update_one(
             {"id": report.get("order_id")},
@@ -12259,8 +12259,322 @@ async def update_seller_report_status(report_id: str, status: str = Form(...), r
             {"id": report.get("order_id")},
             {"$set": {"status": "resolved", "resolved_at": datetime.now(timezone.utc).isoformat()}}
         )
+    elif status == "replaced":
+        await db.seller_orders.update_one(
+            {"id": report.get("order_id")},
+            {"$set": {"status": "replaced", "replaced_at": datetime.now(timezone.utc).isoformat()}}
+        )
     
     return {"success": True, "message": f"Report status updated to {status}"}
+
+# Send note to user on a report (can be used by admin or seller)
+class ReportNoteRequest(BaseModel):
+    note: str
+    sender_type: str  # "admin" or "seller"
+    sender_name: Optional[str] = None
+
+@api_router.post("/seller-reports/{report_id}/note")
+async def add_report_note(report_id: str, request: ReportNoteRequest):
+    """Add a note to a report - notifies user via Telegram"""
+    report = await db.seller_purchase_reports.find_one({"id": report_id})
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    note_data = {
+        "id": generate_id(),
+        "note": request.note,
+        "sender_type": request.sender_type,
+        "sender_name": request.sender_name or ("Admin" if request.sender_type == "admin" else report.get("shop_name")),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Add note to report
+    await db.seller_purchase_reports.update_one(
+        {"id": report_id},
+        {"$push": {"notes": note_data}}
+    )
+    
+    # Notify user via Telegram if they have telegram_id
+    try:
+        user_telegram_id = report.get("user_telegram_id")
+        if user_telegram_id:
+            admin_bot = get_bot()
+            if admin_bot:
+                sender = note_data["sender_name"]
+                await admin_bot.send_message(
+                    chat_id=user_telegram_id,
+                    text=f"📝 *New Message About Your Report*\n\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 From: {sender}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"💬 {request.note}",
+                    parse_mode="Markdown"
+                )
+    except Exception as e:
+        logger.error(f"Failed to notify user: {e}")
+    
+    # Also notify the other party (if seller sent, notify admin; if admin sent, notify seller)
+    try:
+        admin_bot = get_bot()
+        if admin_bot:
+            if request.sender_type == "seller":
+                # Notify admin
+                await admin_bot.send_message(
+                    chat_id=ADMIN_TELEGRAM_ID,
+                    text=f"📝 *Seller Added Note to Report*\n\n"
+                         f"🏪 Seller: {report.get('shop_name')}\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 Buyer: {report.get('user_name')}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"💬 {request.note}",
+                    parse_mode="Markdown"
+                )
+            else:
+                # Notify seller
+                seller = await db.sellers.find_one({"id": report.get("seller_id")})
+                if seller:
+                    seller_user = await db.users.find_one({"id": seller.get("user_id")})
+                    if not seller_user:
+                        seller_user = await db.store_users.find_one({"id": seller.get("user_id")})
+                    if seller_user and seller_user.get("telegram_id"):
+                        await admin_bot.send_message(
+                            chat_id=seller_user["telegram_id"],
+                            text=f"📝 *Admin Added Note to Report*\n\n"
+                                 f"📦 Product: {report.get('product_name')}\n"
+                                 f"👤 Buyer: {report.get('user_name')}\n"
+                                 f"━━━━━━━━━━━━━━━━━━━━\n"
+                                 f"💬 {request.note}",
+                            parse_mode="Markdown"
+                        )
+    except Exception as e:
+        logger.error(f"Failed to notify other party: {e}")
+    
+    return {"success": True, "note": note_data}
+
+# Give replacement for a reported product
+class ReplacementRequest(BaseModel):
+    new_credentials: str  # The new credential to give as replacement
+    note: Optional[str] = None
+    actor_type: str  # "admin" or "seller"
+
+@api_router.post("/seller-reports/{report_id}/replacement")
+async def give_replacement(report_id: str, request: ReplacementRequest):
+    """Give replacement credentials for a reported product"""
+    report = await db.seller_purchase_reports.find_one({"id": report_id})
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    if report.get("status") in ["replaced", "refunded"]:
+        raise HTTPException(status_code=400, detail="Report already resolved")
+    
+    # Update report with replacement info
+    replacement_data = {
+        "replacement_credentials": request.new_credentials,
+        "replacement_by": request.actor_type,
+        "replacement_note": request.note,
+        "replaced_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.seller_purchase_reports.update_one(
+        {"id": report_id},
+        {"$set": {
+            "status": "replaced",
+            **replacement_data
+        }}
+    )
+    
+    # Update order status
+    await db.seller_orders.update_one(
+        {"id": report.get("order_id")},
+        {"$set": {
+            "status": "replaced",
+            "replaced_at": datetime.now(timezone.utc).isoformat(),
+            "replacement_credentials": request.new_credentials
+        }}
+    )
+    
+    # Notify user via Telegram
+    try:
+        user_telegram_id = report.get("user_telegram_id")
+        if user_telegram_id:
+            admin_bot = get_bot()
+            if admin_bot:
+                actor = "Admin" if request.actor_type == "admin" else report.get("shop_name")
+                note_text = f"\n📝 Note: {request.note}" if request.note else ""
+                await admin_bot.send_message(
+                    chat_id=user_telegram_id,
+                    text=f"🔄 *Replacement Provided!*\n\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 From: {actor}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"🔑 *New Credentials:*\n`{request.new_credentials}`{note_text}\n\n"
+                         f"Your issue has been resolved with a replacement.",
+                    parse_mode="Markdown"
+                )
+    except Exception as e:
+        logger.error(f"Failed to notify user about replacement: {e}")
+    
+    # Notify both admin and seller
+    try:
+        admin_bot = get_bot()
+        if admin_bot:
+            # Always notify admin
+            if request.actor_type == "seller":
+                await admin_bot.send_message(
+                    chat_id=ADMIN_TELEGRAM_ID,
+                    text=f"🔄 *Seller Gave Replacement*\n\n"
+                         f"🏪 Seller: {report.get('shop_name')}\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 Buyer: {report.get('user_name')}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"Report #{report_id[:8]} resolved with replacement.",
+                    parse_mode="Markdown"
+                )
+            else:
+                # Notify seller that admin gave replacement
+                seller = await db.sellers.find_one({"id": report.get("seller_id")})
+                if seller:
+                    seller_user = await db.users.find_one({"id": seller.get("user_id")})
+                    if not seller_user:
+                        seller_user = await db.store_users.find_one({"id": seller.get("user_id")})
+                    if seller_user and seller_user.get("telegram_id"):
+                        await admin_bot.send_message(
+                            chat_id=seller_user["telegram_id"],
+                            text=f"🔄 *Admin Gave Replacement*\n\n"
+                                 f"📦 Product: {report.get('product_name')}\n"
+                                 f"👤 Buyer: {report.get('user_name')}\n"
+                                 f"━━━━━━━━━━━━━━━━━━━━\n"
+                                 f"Report resolved with replacement by admin.",
+                            parse_mode="Markdown"
+                        )
+    except Exception as e:
+        logger.error(f"Failed to notify about replacement: {e}")
+    
+    return {"success": True, "message": "Replacement given successfully"}
+
+# Give refund for a reported product
+class RefundRequest(BaseModel):
+    note: Optional[str] = None
+    actor_type: str  # "admin" or "seller"
+
+@api_router.post("/seller-reports/{report_id}/refund")
+async def give_refund(report_id: str, request: RefundRequest):
+    """Give refund for a reported product"""
+    report = await db.seller_purchase_reports.find_one({"id": report_id})
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    if report.get("status") in ["replaced", "refunded"]:
+        raise HTTPException(status_code=400, detail="Report already resolved")
+    
+    refund_amount = report.get("product_price", 0)
+    
+    # Update user balance
+    user_id = report.get("user_id")
+    user = await db.store_users.find_one({"id": user_id})
+    if not user:
+        user = await db.users.find_one({"id": user_id})
+    
+    if user:
+        new_balance = user.get("balance", 0) + refund_amount
+        collection = db.store_users if await db.store_users.find_one({"id": user_id}) else db.users
+        await collection.update_one(
+            {"id": user_id},
+            {"$set": {"balance": new_balance}}
+        )
+    
+    # Update report status
+    await db.seller_purchase_reports.update_one(
+        {"id": report_id},
+        {"$set": {
+            "status": "refunded",
+            "refund_amount": refund_amount,
+            "refunded_by": request.actor_type,
+            "refund_note": request.note,
+            "refunded_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update order status
+    await db.seller_orders.update_one(
+        {"id": report.get("order_id")},
+        {"$set": {
+            "status": "refunded",
+            "refunded_at": datetime.now(timezone.utc).isoformat(),
+            "refund_amount": refund_amount
+        }}
+    )
+    
+    # Notify user via Telegram
+    try:
+        user_telegram_id = report.get("user_telegram_id")
+        if user_telegram_id:
+            admin_bot = get_bot()
+            if admin_bot:
+                actor = "Admin" if request.actor_type == "admin" else report.get("shop_name")
+                note_text = f"\n📝 Note: {request.note}" if request.note else ""
+                await admin_bot.send_message(
+                    chat_id=user_telegram_id,
+                    text=f"💰 *Refund Processed!*\n\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 From: {actor}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"💵 Refund Amount: ৳{refund_amount}\n"
+                         f"💰 Added to your balance{note_text}\n\n"
+                         f"Your issue has been resolved with a refund.",
+                    parse_mode="Markdown"
+                )
+    except Exception as e:
+        logger.error(f"Failed to notify user about refund: {e}")
+    
+    # Notify both admin and seller
+    try:
+        admin_bot = get_bot()
+        if admin_bot:
+            if request.actor_type == "seller":
+                await admin_bot.send_message(
+                    chat_id=ADMIN_TELEGRAM_ID,
+                    text=f"💰 *Seller Gave Refund*\n\n"
+                         f"🏪 Seller: {report.get('shop_name')}\n"
+                         f"📦 Product: {report.get('product_name')}\n"
+                         f"👤 Buyer: {report.get('user_name')}\n"
+                         f"💵 Amount: ৳{refund_amount}\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"Report #{report_id[:8]} resolved with refund.",
+                    parse_mode="Markdown"
+                )
+            else:
+                seller = await db.sellers.find_one({"id": report.get("seller_id")})
+                if seller:
+                    seller_user = await db.users.find_one({"id": seller.get("user_id")})
+                    if not seller_user:
+                        seller_user = await db.store_users.find_one({"id": seller.get("user_id")})
+                    if seller_user and seller_user.get("telegram_id"):
+                        await admin_bot.send_message(
+                            chat_id=seller_user["telegram_id"],
+                            text=f"💰 *Admin Gave Refund*\n\n"
+                                 f"📦 Product: {report.get('product_name')}\n"
+                                 f"👤 Buyer: {report.get('user_name')}\n"
+                                 f"💵 Amount: ৳{refund_amount}\n"
+                                 f"━━━━━━━━━━━━━━━━━━━━\n"
+                                 f"Report resolved with refund by admin.",
+                            parse_mode="Markdown"
+                        )
+    except Exception as e:
+        logger.error(f"Failed to notify about refund: {e}")
+    
+    return {"success": True, "message": f"Refund of ৳{refund_amount} processed successfully"}
+
+# Get reports for a specific seller (for seller dashboard)
+@api_router.get("/seller/{seller_id}/reports")
+async def get_seller_reports(seller_id: str, status: str = None):
+    """Get reports for a specific seller's products"""
+    query = {"seller_id": seller_id}
+    if status:
+        query["status"] = status
+    
+    reports = await db.seller_purchase_reports.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"reports": reports}
 
 # User Transactions
 @api_router.get("/store/user/{user_id}/transactions")
