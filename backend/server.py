@@ -12786,6 +12786,7 @@ async def create_seller_product(
     description: str = Form(...),
     price: float = Form(...),
     category: str = Form(None),
+    new_category: str = Form(None),
     delivery_type: str = Form("instant"),
     credential_type: str = Form(None),
     warranty_days: int = Form(0),
@@ -12796,6 +12797,34 @@ async def create_seller_product(
     seller = await db.sellers.find_one({"id": seller_id, "is_active": True})
     if not seller:
         raise HTTPException(status_code=403, detail="Seller not found or inactive")
+    
+    # Handle new category suggestion
+    pending_category = None
+    final_category = category
+    needs_approval = False
+    
+    if new_category and new_category.strip():
+        # Check if category already exists
+        existing_cat = await db.store_categories.find_one({
+            "name": {"$regex": f"^{new_category.strip()}$", "$options": "i"}
+        })
+        if existing_cat:
+            final_category = existing_cat["name"]
+        else:
+            # Create pending category suggestion
+            pending_category = new_category.strip()
+            final_category = pending_category
+            needs_approval = True
+            
+            # Save to pending categories
+            await db.pending_categories.insert_one({
+                "id": generate_id(),
+                "name": pending_category,
+                "suggested_by": seller_id,
+                "seller_name": seller["shop_name"],
+                "status": "pending",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
     
     # Save image if provided
     image_url = None
@@ -12818,19 +12847,44 @@ async def create_seller_product(
         "name": name,
         "description": description,
         "price": price,
-        "category": category,
+        "category": final_category,
+        "pending_category": pending_category,
         "image_url": image_url,
         "delivery_type": delivery_type,
         "credential_type": credential_type,
         "warranty_days": warranty_days,
-        "is_active": True,
+        "is_active": not needs_approval,  # Pending approval if new category
+        "approval_status": "pending" if needs_approval else "approved",
         "total_sold": 0,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.seller_products.insert_one(product_data)
     
-    return {"success": True, "product": {k: v for k, v in product_data.items() if k != "_id"}}
+    # Notify admin if needs approval
+    if needs_approval:
+        try:
+            admin_bot = get_bot()
+            if admin_bot and ADMIN_TELEGRAM_ID:
+                await admin_bot.send_message(
+                    chat_id=ADMIN_TELEGRAM_ID,
+                    text=f"📦 *New Product Pending Approval*\n\n"
+                         f"🏪 Seller: {seller['shop_name']}\n"
+                         f"📦 Product: {name}\n"
+                         f"🏷️ New Category: {pending_category}\n"
+                         f"💰 Price: ৳{price}\n\n"
+                         f"Review in admin panel",
+                    parse_mode="Markdown"
+                )
+        except Exception as e:
+            logger.error(f"Failed to notify admin: {e}")
+    
+    return {
+        "success": True, 
+        "product": {k: v for k, v in product_data.items() if k != "_id"},
+        "needs_approval": needs_approval,
+        "message": "Product created! Awaiting admin approval." if needs_approval else "Product created successfully!"
+    }
 
 @api_router.put("/seller/products/{product_id}")
 async def update_seller_product(
