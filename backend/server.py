@@ -13047,8 +13047,12 @@ async def checkout_seller_product(
     if not seller:
         raise HTTPException(status_code=404, detail="Seller not found")
     
-    # Get user
+    # Get user - check both collections
     user = await db.users.find_one({"$or": [{"id": user_id}, {"telegram_id": user_id}]})
+    user_collection = "users"
+    if not user:
+        user = await db.store_users.find_one({"id": user_id})
+        user_collection = "store_users"
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -13083,11 +13087,17 @@ async def checkout_seller_product(
             "credentials": stock_item["credentials"]
         })
     
-    # Deduct from user balance
-    await db.users.update_one(
-        {"$or": [{"id": user_id}, {"telegram_id": user_id}]},
-        {"$inc": {"balance": -total_price}}
-    )
+    # Deduct from user balance - use correct collection
+    if user_collection == "users":
+        await db.users.update_one(
+            {"$or": [{"id": user_id}, {"telegram_id": user_id}]},
+            {"$inc": {"balance": -total_price}}
+        )
+    else:
+        await db.store_users.update_one(
+            {"id": user_id},
+            {"$inc": {"balance": -total_price}}
+        )
     
     # Create order record
     order_id = generate_id()
