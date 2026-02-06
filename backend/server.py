@@ -3648,6 +3648,26 @@ _Example: 15, 20, 50, 100_
             parse_mode='Markdown'
         )
     
+    # Seller product approval callbacks
+    elif data.startswith("approve_product:"):
+        if telegram_id != ADMIN_TELEGRAM_ID:
+            await query.answer("❌ Access denied!", show_alert=True)
+            return
+        product_id = data.split(":")[1]
+        await handle_product_approval_telegram(query, product_id, approved=True)
+    
+    elif data.startswith("reject_product:"):
+        if telegram_id != ADMIN_TELEGRAM_ID:
+            await query.answer("❌ Access denied!", show_alert=True)
+            return
+        product_id = data.split(":")[1]
+        context.user_data['admin_action'] = 'reject_seller_product'
+        context.user_data['reject_product_id'] = product_id
+        await query.message.reply_text(
+            "📝 *Rejection Reason*\n\nPlease enter the reason for rejecting this product:\n\n_(This will be saved and shown to the seller)_",
+            parse_mode='Markdown'
+        )
+    
     elif data.startswith("reseller_reject_noreason_"):
         # Reject without reason (fallback)
         await handle_reseller_approval(query, data.replace("_noreason", ""), approved=False, context=context)
