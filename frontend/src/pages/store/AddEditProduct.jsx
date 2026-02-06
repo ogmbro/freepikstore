@@ -336,6 +336,70 @@ const AddEditProduct = () => {
               />
             </div>
 
+            {/* Category Selection */}
+            <div>
+              <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                <Tag className="w-4 h-4 inline mr-1" />
+                Category *
+              </label>
+              
+              {!showNewCategory ? (
+                <>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => {
+                      if (e.target.value === '__new__') {
+                        setShowNewCategory(true);
+                        setFormData({ ...formData, category: '', newCategory: '' });
+                      } else {
+                        setFormData({ ...formData, category: e.target.value, newCategory: '' });
+                      }
+                    }}
+                    className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                      theme === 'light'
+                        ? 'bg-gray-50 border-gray-200 text-gray-900'
+                        : 'bg-gray-800 border-gray-700 text-white'
+                    } focus:outline-none focus:border-emerald-500`}
+                    data-testid="category-select"
+                  >
+                    <option value="">Select a category</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>{cat.name}</option>
+                    ))}
+                    <option value="__new__">+ Add New Category</option>
+                  </select>
+                </>
+              ) : (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={formData.newCategory}
+                    onChange={(e) => setFormData({ ...formData, newCategory: e.target.value })}
+                    placeholder="Enter new category name"
+                    className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                      theme === 'light'
+                        ? 'bg-gray-50 border-gray-200 text-gray-900 focus:border-emerald-500'
+                        : 'bg-gray-800 border-gray-700 text-white focus:border-emerald-500'
+                    } focus:outline-none`}
+                    data-testid="new-category-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowNewCategory(false);
+                      setFormData({ ...formData, newCategory: '' });
+                    }}
+                    className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'} hover:text-emerald-500`}
+                  >
+                    ← Select existing category
+                  </button>
+                  <p className={`text-xs ${theme === 'light' ? 'text-amber-600' : 'text-amber-400'}`}>
+                    New categories need admin approval before your product becomes visible.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Delivery Type */}
             <div>
               <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
