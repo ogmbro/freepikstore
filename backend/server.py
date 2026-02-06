@@ -8238,6 +8238,147 @@ _Please try the cookie manually. It may work with manual login._
         await query.answer(f"❌ Error: {str(e)[:50]}", show_alert=True)
 
 
+# ============== SELLER PRODUCT APPROVAL HANDLERS ==============
+
+async def handle_product_approval_telegram(query, product_id: str, approved: bool):
+    """Handle product approval/rejection from Telegram"""
+    try:
+        product = await db.seller_products.find_one({"id": product_id})
+        if not product:
+            await query.answer("❌ Product not found!", show_alert=True)
+            return
+        
+        if product.get("approval_status") != "pending":
+            await query.answer("⚠️ Product already processed!", show_alert=True)
+            return
+        
+        if approved:
+            # Approve the product
+            await db.seller_products.update_one(
+                {"id": product_id},
+                {"$set": {
+                    "is_active": True,
+                    "approval_status": "approved",
+                    "approved_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # If there's a pending category, approve it
+            if product.get("pending_category"):
+                existing = await db.store_categories.find_one({
+                    "name": {"$regex": f"^{product['pending_category']}$", "$options": "i"}
+                })
+                if not existing:
+                    cat_id = generate_id()
+                    slug = re.sub(r'[^a-zA-Z0-9]+', '-', product['pending_category'].lower()).strip('-')
+                    await db.store_categories.insert_one({
+                        "id": cat_id,
+                        "name": product['pending_category'],
+                        "slug": slug,
+                        "description": f"Category suggested by {product.get('shop_name', 'seller')}",
+                        "icon": "tag",
+                        "color": "emerald",
+                        "is_active": True,
+                        "order": 99,
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    })
+                
+                await db.pending_categories.update_one(
+                    {"name": product['pending_category'], "status": "pending"},
+                    {"$set": {"status": "approved", "approved_at": datetime.now(timezone.utc).isoformat()}}
+                )
+            
+            # Update the message
+            await query.message.edit_text(
+                f"✅ *Product Approved!*\n\n"
+                f"📦 {product['name']}\n"
+                f"🏪 Seller: {product['shop_name']}\n"
+                f"💰 Price: ৳{product['price']}\n\n"
+                f"_Product is now live on the store._",
+                parse_mode='Markdown'
+            )
+            
+            # Notify seller if they have telegram
+            try:
+                seller = await db.sellers.find_one({"id": product['seller_id']})
+                if seller:
+                    seller_user = await db.users.find_one({"id": seller['user_id']})
+                    if not seller_user:
+                        seller_user = await db.store_users.find_one({"id": seller['user_id']})
+                    
+                    if seller_user and seller_user.get('telegram_id'):
+                        admin_bot = get_bot()
+                        if admin_bot:
+                            await admin_bot.send_message(
+                                chat_id=seller_user['telegram_id'],
+                                text=f"✅ *Product Approved!*\n\n"
+                                     f"Your product *{product['name']}* has been approved and is now live!\n\n"
+                                     f"🔗 Store: /s/{seller['shop_slug']}",
+                                parse_mode='Markdown'
+                            )
+            except Exception as e:
+                logger.error(f"Failed to notify seller: {e}")
+            
+            await query.answer("✅ Product approved!", show_alert=True)
+        
+    except Exception as e:
+        logger.error(f"Error approving product: {e}")
+        await query.answer(f"❌ Error: {str(e)[:50]}", show_alert=True)
+
+
+async def handle_product_rejection_telegram(product_id: str, reason: str, query=None):
+    """Handle product rejection from Telegram"""
+    try:
+        product = await db.seller_products.find_one({"id": product_id})
+        if not product:
+            return False
+        
+        await db.seller_products.update_one(
+            {"id": product_id},
+            {"$set": {
+                "is_active": False,
+                "approval_status": "rejected",
+                "rejection_reason": reason,
+                "rejected_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        # Reject the pending category too
+        if product.get("pending_category"):
+            await db.pending_categories.update_one(
+                {"name": product['pending_category'], "status": "pending"},
+                {"$set": {"status": "rejected", "rejected_at": datetime.now(timezone.utc).isoformat()}}
+            )
+        
+        # Notify seller if they have telegram
+        try:
+            seller = await db.sellers.find_one({"id": product['seller_id']})
+            if seller:
+                seller_user = await db.users.find_one({"id": seller['user_id']})
+                if not seller_user:
+                    seller_user = await db.store_users.find_one({"id": seller['user_id']})
+                
+                if seller_user and seller_user.get('telegram_id'):
+                    admin_bot = get_bot()
+                    if admin_bot:
+                        reason_text = f"\n\n📝 Reason: {reason}" if reason else ""
+                        await admin_bot.send_message(
+                            chat_id=seller_user['telegram_id'],
+                            text=f"❌ *Product Rejected*\n\n"
+                                 f"Your product *{product['name']}* was not approved.{reason_text}\n\n"
+                                 f"Please review and resubmit if needed.",
+                            parse_mode='Markdown'
+                        )
+        except Exception as e:
+            logger.error(f"Failed to notify seller: {e}")
+        
+        return True
+        
+    except Exception as e:
+        logger.error(f"Error rejecting product: {e}")
+        return False
+
+
 # ============== ADMIN BOT PANEL HANDLERS ==============
 
 async def handle_admin_callback(query, telegram_id, data, context):
