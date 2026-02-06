@@ -12630,6 +12630,668 @@ async def get_featured_products_new():
     
     return {"products": products}
 
+# ============== SELLER SYSTEM APIs ==============
+
+@api_router.post("/seller/apply")
+async def apply_as_seller(
+    shop_name: str = Form(...),
+    whatsapp_number: str = Form(...),
+    telegram_username: str = Form(None),
+    shop_logo: UploadFile = File(...),
+    user_id: str = Form(...)
+):
+    """User applies to become a seller"""
+    try:
+        # Check if user exists
+        user = await db.users.find_one({"id": user_id})
+        if not user:
+            # Try finding by telegram_id
+            user = await db.users.find_one({"telegram_id": user_id})
+        
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check if user already has a pending or approved application
+        existing = await db.seller_applications.find_one({
+            "user_id": user.get("id", user.get("telegram_id")),
+            "status": {"$in": ["pending", "approved"]}
+        })
+        if existing:
+            if existing["status"] == "approved":
+                raise HTTPException(status_code=400, detail="You are already an approved seller")
+            raise HTTPException(status_code=400, detail="You already have a pending application")
+        
+        # Check if shop name is unique
+        existing_shop = await db.sellers.find_one({"shop_name": {"$regex": f"^{shop_name}$", "$options": "i"}})
+        if existing_shop:
+            raise HTTPException(status_code=400, detail="Shop name already taken")
+        
+        # Generate slug from shop name
+        shop_slug = re.sub(r'[^a-zA-Z0-9]+', '-', shop_name.lower()).strip('-')
+        existing_slug = await db.sellers.find_one({"shop_slug": shop_slug})
+        if existing_slug:
+            shop_slug = f"{shop_slug}-{secrets.token_hex(3)}"
+        
+        # Save shop logo
+        logo_filename = f"seller_{generate_id()}_{shop_logo.filename}"
+        logo_path = f"/app/backend/uploads/sellers/{logo_filename}"
+        os.makedirs("/app/backend/uploads/sellers", exist_ok=True)
+        
+        with open(logo_path, "wb") as f:
+            content = await shop_logo.read()
+            f.write(content)
+        
+        # Create application
+        application_id = generate_id()
+        application_data = {
+            "id": application_id,
+            "user_id": user.get("id", user.get("telegram_id")),
+            "user_name": user.get("name", user.get("username", "Unknown")),
+            "user_email": user.get("email"),
+            "shop_name": shop_name,
+            "shop_slug": shop_slug,
+            "shop_logo": f"/uploads/sellers/{logo_filename}",
+            "whatsapp_number": whatsapp_number,
+            "telegram_username": telegram_username,
+            "status": "pending",  # pending, approved, rejected
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "reviewed_at": None,
+            "reviewed_by": None,
+            "rejection_reason": None
+        }
+        
+        await db.seller_applications.insert_one(application_data)
+        
+        # Notify admin
+        try:
+            admin_bot = get_bot()
+            if admin_bot and ADMIN_TELEGRAM_ID:
+                await admin_bot.send_message(
+                    chat_id=ADMIN_TELEGRAM_ID,
+                    text=f"🏪 *New Seller Application*\n\n"
+                         f"👤 User: {user.get('name', user.get('username', 'Unknown'))}\n"
+                         f"🏷️ Shop Name: {shop_name}\n"
+                         f"📱 WhatsApp: {whatsapp_number}\n"
+                         f"✈️ Telegram: @{telegram_username or 'Not provided'}\n\n"
+                         f"Review in admin panel: /admin/sellers",
+                    parse_mode="Markdown"
+                )
+        except Exception as e:
+            logger.error(f"Failed to notify admin: {e}")
+        
+        return {
+            "success": True,
+            "message": "Application submitted successfully! We will review it soon.",
+            "application_id": application_id
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in seller application: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/seller/application-status/{user_id}")
+async def get_seller_application_status(user_id: str):
+    """Get seller application status for a user"""
+    application = await db.seller_applications.find_one(
+        {"user_id": user_id},
+        {"_id": 0},
+        sort=[("created_at", -1)]
+    )
+    
+    if not application:
+        return {"has_application": False}
+    
+    return {
+        "has_application": True,
+        "application": application
+    }
+
+@api_router.get("/seller/my-store/{user_id}")
+async def get_seller_store(user_id: str):
+    """Get seller's store info if approved"""
+    seller = await db.sellers.find_one({"user_id": user_id}, {"_id": 0})
+    if not seller:
+        return {"is_seller": False}
+    
+    return {"is_seller": True, "seller": seller}
+
+@api_router.get("/seller/products/{seller_id}")
+async def get_seller_products(seller_id: str):
+    """Get all products for a seller"""
+    products = await db.seller_products.find(
+        {"seller_id": seller_id},
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Add stock count for each product
+    for product in products:
+        stock_count = await db.seller_product_stock.count_documents({
+            "product_id": product["id"],
+            "is_sold": False
+        })
+        product["stock_count"] = stock_count
+    
+    return {"products": products}
+
+@api_router.post("/seller/products")
+async def create_seller_product(
+    seller_id: str = Form(...),
+    name: str = Form(...),
+    description: str = Form(...),
+    price: float = Form(...),
+    category: str = Form(None),
+    delivery_type: str = Form("instant"),
+    credential_type: str = Form(None),
+    warranty_days: int = Form(0),
+    image: UploadFile = File(None)
+):
+    """Create a new product for seller"""
+    # Verify seller exists and is active
+    seller = await db.sellers.find_one({"id": seller_id, "is_active": True})
+    if not seller:
+        raise HTTPException(status_code=403, detail="Seller not found or inactive")
+    
+    # Save image if provided
+    image_url = None
+    if image:
+        image_filename = f"seller_product_{generate_id()}_{image.filename}"
+        image_path = f"/app/backend/uploads/seller_products/{image_filename}"
+        os.makedirs("/app/backend/uploads/seller_products", exist_ok=True)
+        
+        with open(image_path, "wb") as f:
+            content = await image.read()
+            f.write(content)
+        image_url = f"/uploads/seller_products/{image_filename}"
+    
+    product_id = generate_id()
+    product_data = {
+        "id": product_id,
+        "seller_id": seller_id,
+        "shop_name": seller["shop_name"],
+        "shop_slug": seller["shop_slug"],
+        "name": name,
+        "description": description,
+        "price": price,
+        "category": category,
+        "image_url": image_url,
+        "delivery_type": delivery_type,
+        "credential_type": credential_type,
+        "warranty_days": warranty_days,
+        "is_active": True,
+        "total_sold": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.seller_products.insert_one(product_data)
+    
+    return {"success": True, "product": {k: v for k, v in product_data.items() if k != "_id"}}
+
+@api_router.put("/seller/products/{product_id}")
+async def update_seller_product(
+    product_id: str,
+    seller_id: str = Form(...),
+    name: str = Form(...),
+    description: str = Form(...),
+    price: float = Form(...),
+    category: str = Form(None),
+    delivery_type: str = Form("instant"),
+    credential_type: str = Form(None),
+    warranty_days: int = Form(0),
+    is_active: bool = Form(True),
+    image: UploadFile = File(None)
+):
+    """Update a seller's product"""
+    product = await db.seller_products.find_one({"id": product_id, "seller_id": seller_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    update_data = {
+        "name": name,
+        "description": description,
+        "price": price,
+        "category": category,
+        "delivery_type": delivery_type,
+        "credential_type": credential_type,
+        "warranty_days": warranty_days,
+        "is_active": is_active,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if image:
+        image_filename = f"seller_product_{generate_id()}_{image.filename}"
+        image_path = f"/app/backend/uploads/seller_products/{image_filename}"
+        os.makedirs("/app/backend/uploads/seller_products", exist_ok=True)
+        
+        with open(image_path, "wb") as f:
+            content = await image.read()
+            f.write(content)
+        update_data["image_url"] = f"/uploads/seller_products/{image_filename}"
+    
+    await db.seller_products.update_one({"id": product_id}, {"$set": update_data})
+    
+    return {"success": True, "message": "Product updated"}
+
+@api_router.delete("/seller/products/{product_id}")
+async def delete_seller_product(product_id: str, seller_id: str):
+    """Delete a seller's product"""
+    result = await db.seller_products.delete_one({"id": product_id, "seller_id": seller_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Delete associated stock
+    await db.seller_product_stock.delete_many({"product_id": product_id})
+    
+    return {"success": True, "message": "Product deleted"}
+
+@api_router.post("/seller/products/{product_id}/stock")
+async def add_seller_product_stock(product_id: str, seller_id: str = Form(...), credentials: str = Form(...)):
+    """Add stock to a seller's product"""
+    product = await db.seller_products.find_one({"id": product_id, "seller_id": seller_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Parse credentials (one per line)
+    cred_lines = [c.strip() for c in credentials.strip().split('\n') if c.strip()]
+    
+    added_count = 0
+    for cred in cred_lines:
+        stock_item = {
+            "id": generate_id(),
+            "product_id": product_id,
+            "seller_id": seller_id,
+            "credentials": cred,
+            "is_sold": False,
+            "sold_to": None,
+            "sold_at": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.seller_product_stock.insert_one(stock_item)
+        added_count += 1
+    
+    return {"success": True, "added_count": added_count}
+
+@api_router.get("/seller/products/{product_id}/stock")
+async def get_seller_product_stock(product_id: str, seller_id: str):
+    """Get stock items for a seller's product"""
+    items = await db.seller_product_stock.find(
+        {"product_id": product_id, "seller_id": seller_id},
+        {"_id": 0}
+    ).to_list(500)
+    
+    return {"items": items}
+
+@api_router.delete("/seller/stock/{stock_id}")
+async def delete_seller_stock(stock_id: str, seller_id: str):
+    """Delete a stock item"""
+    result = await db.seller_product_stock.delete_one({"id": stock_id, "seller_id": seller_id, "is_sold": False})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Stock item not found or already sold")
+    
+    return {"success": True}
+
+@api_router.get("/seller/orders/{seller_id}")
+async def get_seller_orders(seller_id: str):
+    """Get all orders for a seller's products"""
+    orders = await db.seller_orders.find(
+        {"seller_id": seller_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return {"orders": orders}
+
+@api_router.get("/seller/stats/{seller_id}")
+async def get_seller_stats(seller_id: str):
+    """Get seller statistics"""
+    seller = await db.sellers.find_one({"id": seller_id}, {"_id": 0})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    
+    total_products = await db.seller_products.count_documents({"seller_id": seller_id})
+    active_products = await db.seller_products.count_documents({"seller_id": seller_id, "is_active": True})
+    total_stock = await db.seller_product_stock.count_documents({"seller_id": seller_id, "is_sold": False})
+    total_sold = await db.seller_product_stock.count_documents({"seller_id": seller_id, "is_sold": True})
+    
+    # Calculate earnings
+    orders = await db.seller_orders.find({"seller_id": seller_id, "status": "completed"}).to_list(1000)
+    total_earnings = sum(order.get("seller_amount", 0) for order in orders)
+    
+    return {
+        "total_products": total_products,
+        "active_products": active_products,
+        "total_stock": total_stock,
+        "total_sold": total_sold,
+        "total_earnings": total_earnings,
+        "shop_name": seller["shop_name"],
+        "shop_slug": seller["shop_slug"],
+        "created_at": seller.get("created_at")
+    }
+
+# ============== PUBLIC SELLER STORE APIs ==============
+
+@api_router.get("/store/seller/{shop_slug}")
+async def get_seller_public_store(shop_slug: str):
+    """Get public seller store by slug"""
+    seller = await db.sellers.find_one({"shop_slug": shop_slug, "is_active": True}, {"_id": 0})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Store not found")
+    
+    # Get seller's active products with stock count
+    products = await db.seller_products.find(
+        {"seller_id": seller["id"], "is_active": True},
+        {"_id": 0}
+    ).to_list(100)
+    
+    for product in products:
+        stock_count = await db.seller_product_stock.count_documents({
+            "product_id": product["id"],
+            "is_sold": False
+        })
+        product["stock_count"] = stock_count
+    
+    # Remove sensitive seller info
+    public_seller = {
+        "id": seller["id"],
+        "shop_name": seller["shop_name"],
+        "shop_slug": seller["shop_slug"],
+        "shop_logo": seller.get("shop_logo"),
+        "whatsapp_number": seller.get("whatsapp_number"),
+        "telegram_username": seller.get("telegram_username"),
+        "total_sold": seller.get("total_sold", 0),
+        "created_at": seller.get("created_at")
+    }
+    
+    return {"seller": public_seller, "products": products}
+
+@api_router.get("/store/seller/{shop_slug}/product/{product_id}")
+async def get_seller_product_detail(shop_slug: str, product_id: str):
+    """Get seller product details for purchase"""
+    seller = await db.sellers.find_one({"shop_slug": shop_slug, "is_active": True}, {"_id": 0})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Store not found")
+    
+    product = await db.seller_products.find_one(
+        {"id": product_id, "seller_id": seller["id"], "is_active": True},
+        {"_id": 0}
+    )
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    stock_count = await db.seller_product_stock.count_documents({
+        "product_id": product_id,
+        "is_sold": False
+    })
+    product["stock_count"] = stock_count
+    
+    return {"seller": {"shop_name": seller["shop_name"], "shop_slug": seller["shop_slug"]}, "product": product}
+
+@api_router.post("/store/seller/checkout")
+async def checkout_seller_product(
+    product_id: str = Form(...),
+    seller_id: str = Form(...),
+    user_id: str = Form(...),
+    quantity: int = Form(1)
+):
+    """Purchase from a seller's store"""
+    # Get product
+    product = await db.seller_products.find_one({"id": product_id, "seller_id": seller_id, "is_active": True})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Get seller
+    seller = await db.sellers.find_one({"id": seller_id, "is_active": True})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    
+    # Get user
+    user = await db.users.find_one({"$or": [{"id": user_id}, {"telegram_id": user_id}]})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check stock availability
+    available_stock = await db.seller_product_stock.find(
+        {"product_id": product_id, "is_sold": False}
+    ).to_list(quantity)
+    
+    if len(available_stock) < quantity:
+        raise HTTPException(status_code=400, detail=f"Only {len(available_stock)} items in stock")
+    
+    total_price = product["price"] * quantity
+    
+    # Check user balance
+    if user.get("balance", 0) < total_price:
+        raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    # Process purchase
+    purchased_items = []
+    for stock_item in available_stock[:quantity]:
+        # Mark as sold
+        await db.seller_product_stock.update_one(
+            {"id": stock_item["id"]},
+            {"$set": {
+                "is_sold": True,
+                "sold_to": user_id,
+                "sold_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        purchased_items.append({
+            "stock_id": stock_item["id"],
+            "credentials": stock_item["credentials"]
+        })
+    
+    # Deduct from user balance
+    await db.users.update_one(
+        {"$or": [{"id": user_id}, {"telegram_id": user_id}]},
+        {"$inc": {"balance": -total_price}}
+    )
+    
+    # Create order record
+    order_id = generate_id()
+    order_data = {
+        "id": order_id,
+        "user_id": user_id,
+        "user_name": user.get("name", user.get("username")),
+        "seller_id": seller_id,
+        "shop_name": seller["shop_name"],
+        "product_id": product_id,
+        "product_name": product["name"],
+        "quantity": quantity,
+        "unit_price": product["price"],
+        "total_price": total_price,
+        "seller_amount": total_price,  # Full amount goes to seller (no commission)
+        "delivery_type": product.get("delivery_type", "instant"),
+        "warranty_days": product.get("warranty_days", 0),
+        "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=product.get("warranty_days", 0))).isoformat() if product.get("warranty_days", 0) > 0 else None,
+        "purchased_items": purchased_items if product.get("delivery_type") == "instant" else [],
+        "status": "completed" if product.get("delivery_type") == "instant" else "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.seller_orders.insert_one(order_data)
+    
+    # Update seller total sold
+    await db.sellers.update_one(
+        {"id": seller_id},
+        {"$inc": {"total_sold": quantity, "total_earnings": total_price}}
+    )
+    
+    # Update product total sold
+    await db.seller_products.update_one(
+        {"id": product_id},
+        {"$inc": {"total_sold": quantity}}
+    )
+    
+    # Notify seller if manual delivery
+    if product.get("delivery_type") == "manual":
+        try:
+            seller_user = await db.users.find_one({"id": seller["user_id"]})
+            if seller_user and seller_user.get("telegram_id"):
+                admin_bot = get_bot()
+                if admin_bot:
+                    await admin_bot.send_message(
+                        chat_id=seller_user["telegram_id"],
+                        text=f"🛒 *New Order!*\n\n"
+                             f"📦 Product: {product['name']}\n"
+                             f"👤 Buyer: {user.get('name', 'User')}\n"
+                             f"💰 Amount: ৳{total_price}\n"
+                             f"📋 Quantity: {quantity}\n\n"
+                             f"Please deliver the product manually.",
+                        parse_mode="Markdown"
+                    )
+        except Exception as e:
+            logger.error(f"Failed to notify seller: {e}")
+    
+    return {
+        "success": True,
+        "order_id": order_id,
+        "message": "Purchase successful!",
+        "credentials": purchased_items if product.get("delivery_type") == "instant" else None,
+        "is_manual": product.get("delivery_type") == "manual"
+    }
+
+# ============== ADMIN SELLER MANAGEMENT APIs ==============
+
+@api_router.get("/admin/seller-applications")
+async def get_seller_applications(status: str = None):
+    """Get all seller applications for admin"""
+    query = {}
+    if status:
+        query["status"] = status
+    
+    applications = await db.seller_applications.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"applications": applications}
+
+@api_router.get("/admin/seller-applications/count")
+async def get_pending_applications_count():
+    """Get count of pending seller applications"""
+    count = await db.seller_applications.count_documents({"status": "pending"})
+    return {"count": count}
+
+@api_router.post("/admin/seller-applications/{application_id}/approve")
+async def approve_seller_application(application_id: str):
+    """Approve a seller application"""
+    application = await db.seller_applications.find_one({"id": application_id})
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    if application["status"] != "pending":
+        raise HTTPException(status_code=400, detail="Application already processed")
+    
+    # Create seller record
+    seller_id = generate_id()
+    seller_data = {
+        "id": seller_id,
+        "user_id": application["user_id"],
+        "shop_name": application["shop_name"],
+        "shop_slug": application["shop_slug"],
+        "shop_logo": application.get("shop_logo"),
+        "whatsapp_number": application["whatsapp_number"],
+        "telegram_username": application.get("telegram_username"),
+        "is_active": True,
+        "total_sold": 0,
+        "total_earnings": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.sellers.insert_one(seller_data)
+    
+    # Update application status
+    await db.seller_applications.update_one(
+        {"id": application_id},
+        {"$set": {
+            "status": "approved",
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "seller_id": seller_id
+        }}
+    )
+    
+    # Update user's is_seller flag
+    await db.users.update_one(
+        {"$or": [{"id": application["user_id"]}, {"telegram_id": application["user_id"]}]},
+        {"$set": {"is_seller": True, "seller_id": seller_id}}
+    )
+    
+    # Notify user
+    try:
+        user = await db.users.find_one({"$or": [{"id": application["user_id"]}, {"telegram_id": application["user_id"]}]})
+        if user and user.get("telegram_id"):
+            admin_bot = get_bot()
+            if admin_bot:
+                await admin_bot.send_message(
+                    chat_id=user["telegram_id"],
+                    text=f"🎉 *Congratulations!*\n\n"
+                         f"Your seller application for *{application['shop_name']}* has been approved!\n\n"
+                         f"🔗 Your store link: /store/{application['shop_slug']}\n\n"
+                         f"You can now start listing products in your dashboard.",
+                    parse_mode="Markdown"
+                )
+    except Exception as e:
+        logger.error(f"Failed to notify user: {e}")
+    
+    return {"success": True, "message": "Seller approved successfully", "seller_id": seller_id}
+
+@api_router.post("/admin/seller-applications/{application_id}/reject")
+async def reject_seller_application(application_id: str, reason: str = Form(None)):
+    """Reject a seller application"""
+    application = await db.seller_applications.find_one({"id": application_id})
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    if application["status"] != "pending":
+        raise HTTPException(status_code=400, detail="Application already processed")
+    
+    await db.seller_applications.update_one(
+        {"id": application_id},
+        {"$set": {
+            "status": "rejected",
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "rejection_reason": reason
+        }}
+    )
+    
+    # Notify user
+    try:
+        user = await db.users.find_one({"$or": [{"id": application["user_id"]}, {"telegram_id": application["user_id"]}]})
+        if user and user.get("telegram_id"):
+            admin_bot = get_bot()
+            if admin_bot:
+                rejection_msg = f"\n\nReason: {reason}" if reason else ""
+                await admin_bot.send_message(
+                    chat_id=user["telegram_id"],
+                    text=f"❌ *Seller Application Rejected*\n\n"
+                         f"Your application for *{application['shop_name']}* was not approved.{rejection_msg}\n\n"
+                         f"You can apply again with updated information.",
+                    parse_mode="Markdown"
+                )
+    except Exception as e:
+        logger.error(f"Failed to notify user: {e}")
+    
+    return {"success": True, "message": "Application rejected"}
+
+@api_router.get("/admin/sellers")
+async def get_all_sellers():
+    """Get all approved sellers"""
+    sellers = await db.sellers.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    for seller in sellers:
+        product_count = await db.seller_products.count_documents({"seller_id": seller["id"]})
+        seller["product_count"] = product_count
+    
+    return {"sellers": sellers}
+
+@api_router.put("/admin/sellers/{seller_id}/toggle")
+async def toggle_seller_status(seller_id: str):
+    """Toggle seller active status"""
+    seller = await db.sellers.find_one({"id": seller_id})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    
+    new_status = not seller.get("is_active", True)
+    await db.sellers.update_one({"id": seller_id}, {"$set": {"is_active": new_status}})
+    
+    return {"success": True, "is_active": new_status}
+
 # Include router
 app.include_router(api_router)
 
