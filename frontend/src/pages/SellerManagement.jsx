@@ -41,6 +41,9 @@ const SellerManagement = () => {
       } else if (activeTab === 'products') {
         const res = await axios.get(`${API_URL}/api/admin/pending-products`);
         setPendingProducts(res.data.products || []);
+      } else if (activeTab === 'reports') {
+        const res = await axios.get(`${API_URL}/api/admin/seller-reports?status=${reportStatusFilter}`);
+        setReports(res.data.reports || []);
       }
     } catch (error) {
       console.error('Error loading data:', error);
