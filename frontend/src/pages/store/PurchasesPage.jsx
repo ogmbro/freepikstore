@@ -26,6 +26,7 @@ const PurchasesPage = () => {
   const [reportModal, setReportModal] = useState(null);
   const [reportReason, setReportReason] = useState('');
   const [reportDescription, setReportDescription] = useState('');
+  const [reportWhatsApp, setReportWhatsApp] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
   const isDark = theme === 'dark';
 
