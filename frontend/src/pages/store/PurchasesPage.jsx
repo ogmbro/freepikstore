@@ -607,6 +607,29 @@ const PurchasesPage = () => {
                             <span>{purchase.warranty_days} days warranty</span>
                           </div>
                         )}
+                        
+                        {/* Report Problem Button */}
+                        {purchase.status !== 'reported' && purchase.status !== 'refunded' && (
+                          <button
+                            onClick={() => setReportModal(purchase)}
+                            className={`mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                              isDark 
+                                ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' 
+                                : 'bg-red-50 text-red-600 hover:bg-red-100'
+                            }`}
+                            data-testid={`report-problem-${purchase.id}`}
+                          >
+                            <Flag className="h-4 w-4" />
+                            Report a Problem
+                          </button>
+                        )}
+                        
+                        {purchase.status === 'reported' && (
+                          <div className={`mt-3 flex items-center gap-2 text-sm ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                            <AlertTriangle className="h-4 w-4" />
+                            <span>Problem reported - Seller notified</span>
+                          </div>
+                        )}
                       </div>
                     )}
 
