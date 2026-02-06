@@ -101,6 +101,108 @@ const SellerDashboard = () => {
     }
   };
 
+  // Report action handlers
+  const handleSendNote = async () => {
+    if (!noteText.trim()) {
+      toast.error('Please enter a note');
+      return;
+    }
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${noteModal.id}/note`, {
+        note: noteText,
+        sender_type: 'seller',
+        sender_name: seller?.shop_name
+      });
+      toast.success('Note sent to user!');
+      loadDashboard();
+      setNoteModal(null);
+      setNoteText('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to send note');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleGiveReplacement = async () => {
+    if (!replacementCredentials.trim()) {
+      toast.error('Please enter replacement credentials');
+      return;
+    }
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${replacementModal.id}/replacement`, {
+        new_credentials: replacementCredentials,
+        note: replacementNote,
+        actor_type: 'seller'
+      });
+      toast.success('Replacement given successfully!');
+      loadDashboard();
+      setReplacementModal(null);
+      setReplacementCredentials('');
+      setReplacementNote('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to give replacement');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleGiveRefund = async () => {
+    setProcessing(true);
+    try {
+      await axios.post(`${API_URL}/api/seller-reports/${refundModal.id}/refund`, {
+        note: refundNote,
+        actor_type: 'seller'
+      });
+      toast.success('Refund processed successfully!');
+      loadDashboard();
+      setRefundModal(null);
+      setRefundNote('');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to process refund');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Copied!');
+  };
+
+  const toggleCredentialsView = (reportId) => {
+    setShowCredentials(prev => ({
+      ...prev,
+      [reportId]: !prev[reportId]
+    }));
+  };
+
+  const getReasonLabel = (reason) => {
+    const labels = {
+      'invalid_credentials': 'Invalid credentials / Not working',
+      'already_used': 'Account already used',
+      'wrong_product': 'Wrong product delivered',
+      'not_delivered': 'Product not delivered',
+      'other': 'Other issue'
+    };
+    return labels[reason] || reason;
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const pendingReportsCount = reports.filter(r => r.status === 'pending' || r.status === 'in_review').length;
+
   if (loading) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
