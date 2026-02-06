@@ -12853,37 +12853,50 @@ async def create_seller_product(
         "delivery_type": delivery_type,
         "credential_type": credential_type,
         "warranty_days": warranty_days,
-        "is_active": not needs_approval,  # Pending approval if new category
-        "approval_status": "pending" if needs_approval else "approved",
+        "is_active": False,  # Always pending until admin approval
+        "approval_status": "pending",
         "total_sold": 0,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.seller_products.insert_one(product_data)
     
-    # Notify admin if needs approval
-    if needs_approval:
-        try:
-            admin_bot = get_bot()
-            if admin_bot and ADMIN_TELEGRAM_ID:
-                await admin_bot.send_message(
-                    chat_id=ADMIN_TELEGRAM_ID,
-                    text=f"📦 *New Product Pending Approval*\n\n"
-                         f"🏪 Seller: {seller['shop_name']}\n"
-                         f"📦 Product: {name}\n"
-                         f"🏷️ New Category: {pending_category}\n"
-                         f"💰 Price: ৳{price}\n\n"
-                         f"Review in admin panel",
-                    parse_mode="Markdown"
-                )
-        except Exception as e:
-            logger.error(f"Failed to notify admin: {e}")
+    # Always notify admin for new products
+    try:
+        admin_bot = get_bot()
+        if admin_bot and ADMIN_TELEGRAM_ID:
+            category_text = f"🏷️ New Category: {pending_category}" if pending_category else f"🏷️ Category: {final_category or 'None'}"
+            
+            # Create inline keyboard for approve/reject
+            from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+            keyboard = [
+                [
+                    InlineKeyboardButton("✅ Approve", callback_data=f"approve_product:{product_id}"),
+                    InlineKeyboardButton("❌ Reject", callback_data=f"reject_product:{product_id}")
+                ]
+            ]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            
+            await admin_bot.send_message(
+                chat_id=ADMIN_TELEGRAM_ID,
+                text=f"📦 *New Product Pending Approval*\n\n"
+                     f"🏪 Seller: {seller['shop_name']}\n"
+                     f"📦 Product: {name}\n"
+                     f"{category_text}\n"
+                     f"💰 Price: ৳{price}\n"
+                     f"📝 Description: {description[:100]}{'...' if len(description) > 100 else ''}\n\n"
+                     f"Use buttons below or review in admin panel",
+                parse_mode="Markdown",
+                reply_markup=reply_markup
+            )
+    except Exception as e:
+        logger.error(f"Failed to notify admin: {e}")
     
     return {
         "success": True, 
         "product": {k: v for k, v in product_data.items() if k != "_id"},
-        "needs_approval": needs_approval,
-        "message": "Product created! Awaiting admin approval." if needs_approval else "Product created successfully!"
+        "needs_approval": True,
+        "message": "Product submitted! Awaiting admin approval."
     }
 
 @api_router.put("/seller/products/{product_id}")
