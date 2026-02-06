@@ -744,6 +744,54 @@ const SellerManagement = () => {
           </motion.div>
         </div>
       )}
+
+      {/* Resolution Note Modal */}
+      {selectedReport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="w-full max-w-md bg-zinc-900 rounded-2xl p-6 border border-zinc-800"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-zinc-100">Resolve Report</h3>
+                <p className="text-sm text-zinc-400">{selectedReport.product_name}</p>
+              </div>
+            </div>
+            <textarea
+              value={resolutionNote}
+              onChange={(e) => setResolutionNote(e.target.value)}
+              placeholder="Add a resolution note (optional)"
+              rows={3}
+              className="w-full px-4 py-3 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 resize-none"
+              data-testid="resolution-note-input"
+            />
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setSelectedReport(null);
+                  setResolutionNote('');
+                }}
+                className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleUpdateReportStatus(selectedReport.id, 'resolved')}
+                disabled={processing}
+                className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
+              >
+                {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Mark Resolved
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };
