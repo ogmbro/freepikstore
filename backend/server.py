@@ -12211,6 +12211,50 @@ async def get_seller_purchase_reports(status: str = None):
     reports = await db.seller_purchase_reports.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
     return {"reports": reports}
 
+# Get count of pending seller reports (for admin badge)
+@api_router.get("/admin/seller-reports/count")
+async def get_seller_reports_count():
+    """Get count of pending seller reports"""
+    count = await db.seller_purchase_reports.count_documents({"status": "pending"})
+    return {"count": count}
+
+# Update seller report status
+@api_router.put("/admin/seller-reports/{report_id}/status")
+async def update_seller_report_status(report_id: str, status: str = Form(...), resolution_note: str = Form(None)):
+    """Update the status of a seller report"""
+    if status not in ["pending", "resolved", "refunded"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    report = await db.seller_purchase_reports.find_one({"id": report_id})
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    update_data = {
+        "status": status,
+        "resolved_at": datetime.now(timezone.utc).isoformat()
+    }
+    if resolution_note:
+        update_data["resolution_note"] = resolution_note
+    
+    await db.seller_purchase_reports.update_one(
+        {"id": report_id},
+        {"$set": update_data}
+    )
+    
+    # Also update the order status if refunded
+    if status == "refunded":
+        await db.seller_orders.update_one(
+            {"id": report.get("order_id")},
+            {"$set": {"status": "refunded", "refunded_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    elif status == "resolved":
+        await db.seller_orders.update_one(
+            {"id": report.get("order_id")},
+            {"$set": {"status": "resolved", "resolved_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    return {"success": True, "message": f"Report status updated to {status}"}
+
 # User Transactions
 @api_router.get("/store/user/{user_id}/transactions")
 async def get_user_transactions(user_id: str):
