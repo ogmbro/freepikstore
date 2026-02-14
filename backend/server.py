@@ -13090,6 +13090,7 @@ async def start_bot():
         telegram_app.add_handler(CommandHandler("addcloudc", add_cloud_with_check_command))
         telegram_app.add_handler(CommandHandler("rmcloud", remove_cloud_command))
         telegram_app.add_handler(CommandHandler("gethits", get_hits_command))
+        telegram_app.add_handler(CommandHandler("setproxy", set_proxy_command))
         telegram_app.add_handler(CallbackQueryHandler(handle_callback))
         telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
         telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
