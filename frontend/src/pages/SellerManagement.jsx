@@ -547,6 +547,83 @@ const SellerManagement = () => {
         </>
       )}
 
+      {/* Approved/Featured Products Tab */}
+      {activeTab === 'approved' && (
+        <>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            </div>
+          ) : approvedProducts.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 rounded-xl border border-zinc-800">
+              <Package className="w-12 h-12 mx-auto mb-4 text-zinc-600" />
+              <p className="text-zinc-400">No approved products yet</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-zinc-500 mb-4">Mark products as featured to display them on the homepage</p>
+              {approvedProducts.map((product) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`bg-zinc-900/50 rounded-xl border p-4 ${product.is_featured ? 'border-amber-500/30' : 'border-zinc-800'}`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800 flex-shrink-0">
+                      {product.image_url || product.images?.[0] ? (
+                        <img 
+                          src={`${API_URL}${product.image_url || product.images?.[0]}`}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package className="w-6 h-6 m-5 text-zinc-600" />
+                      )}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-zinc-100">{product.name}</h3>
+                        {product.is_featured && (
+                          <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-400">⭐ Featured</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-zinc-400">by {product.shop_name}</p>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-emerald-400 font-medium">৳{product.price}</span>
+                        <span className="text-xs text-zinc-500">{product.delivery_type === 'instant' ? 'Instant' : 'Manual'}</span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={async () => {
+                        try {
+                          const formData = new URLSearchParams();
+                          formData.append('featured', !product.is_featured);
+                          await axios.put(`${API_URL}/api/admin/seller-products/${product.id}/feature`, formData);
+                          toast.success(product.is_featured ? 'Removed from featured' : 'Added to featured');
+                          loadData();
+                        } catch (error) {
+                          toast.error('Failed to update featured status');
+                        }
+                      }}
+                      className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                        product.is_featured 
+                          ? 'bg-amber-500 text-white hover:bg-amber-600' 
+                          : 'bg-zinc-700 text-zinc-300 hover:bg-zinc-600'
+                      }`}
+                    >
+                      {product.is_featured ? 'Unfeature' : 'Feature'}
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
       {/* Sellers Tab */}
       {activeTab === 'sellers' && (
         <>
