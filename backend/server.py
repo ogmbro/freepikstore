@@ -14944,6 +14944,8 @@ app.include_router(api_router)
 # Static files directory setup
 uploads_dir = Path(__file__).parent / "uploads"
 uploads_dir.mkdir(exist_ok=True)
+(uploads_dir / "products").mkdir(exist_ok=True)
+(uploads_dir / "sliders").mkdir(exist_ok=True)
 (uploads_dir / "sellers").mkdir(exist_ok=True)
 (uploads_dir / "seller_products").mkdir(exist_ok=True)
 
