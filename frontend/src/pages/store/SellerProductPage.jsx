@@ -261,6 +261,108 @@ const SellerProductPage = () => {
           </motion.div>
         )}
 
+        {/* Manual Order Contact Form Modal */}
+        {showContactForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className={`w-full max-w-md rounded-2xl p-6 ${theme === 'light' ? 'bg-white' : 'bg-gray-900'}`}
+            >
+              <div className="text-center mb-4">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <Clock className="w-8 h-8 text-amber-500" />
+                </div>
+                <h3 className={`text-xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                  Contact Information Required
+                </h3>
+                <p className={`text-sm mt-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                  Please provide your contact details so our team can connect you with the seller for delivery.
+                </p>
+              </div>
+
+              <div className="space-y-4 mt-6">
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                    WhatsApp Number *
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="e.g., 01712345678"
+                    value={contactForm.whatsapp}
+                    onChange={(e) => setContactForm(prev => ({ ...prev, whatsapp: e.target.value }))}
+                    className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                      theme === 'light' 
+                        ? 'bg-gray-50 border-gray-200 focus:border-emerald-500' 
+                        : 'bg-gray-800 border-gray-700 focus:border-emerald-500 text-white'
+                    } outline-none`}
+                    data-testid="contact-whatsapp-input"
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                    Facebook ID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., your.facebook.profile"
+                    value={contactForm.facebook}
+                    onChange={(e) => setContactForm(prev => ({ ...prev, facebook: e.target.value }))}
+                    className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                      theme === 'light' 
+                        ? 'bg-gray-50 border-gray-200 focus:border-emerald-500' 
+                        : 'bg-gray-800 border-gray-700 focus:border-emerald-500 text-white'
+                    } outline-none`}
+                    data-testid="contact-facebook-input"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <button
+                  onClick={handleSubmitContact}
+                  disabled={submittingContact || !contactForm.whatsapp.trim()}
+                  className={`w-full py-3 font-medium rounded-xl transition-colors flex items-center justify-center gap-2 ${
+                    submittingContact || !contactForm.whatsapp.trim()
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                  }`}
+                  data-testid="submit-contact-btn"
+                >
+                  {submittingContact ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    'Submit Contact Info'
+                  )}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowContactForm(false);
+                    setPurchaseResult({ 
+                      type: 'manual', 
+                      message: 'You can submit your contact info later from your purchases page.' 
+                    });
+                  }}
+                  className={`w-full py-3 font-medium rounded-xl transition-colors ${
+                    theme === 'light' 
+                      ? 'bg-gray-100 hover:bg-gray-200 text-gray-800' 
+                      : 'bg-gray-800 hover:bg-gray-700 text-white'
+                  }`}
+                >
+                  Skip for Now
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
         {/* Product Image */}
         <div className={`mx-4 aspect-square rounded-2xl overflow-hidden ${theme === 'light' ? 'bg-gray-200' : 'bg-gray-800'}`}>
           {product.image_url ? (
