@@ -557,28 +557,41 @@ const ProductDetailPage = () => {
                 </div>
 
                 {/* Add to Cart Button */}
+                {/* Buy Now & Add to Cart for Freepik Products */}
                 {selectedItem && (
-                  <motion.button
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    onClick={() => handleAddToCart(selectedItem)}
-                    disabled={isInCart(selectedItem.id)}
-                    className={`w-full py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transition-all ${
-                      isInCart(selectedItem.id)
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/25'
-                    }`}
-                  >
-                    {isInCart(selectedItem.id) ? (
-                      <>
-                        <Check className="h-5 w-5" /> Added to Cart
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="h-5 w-5" /> Add to Cart - ৳{selectedItem.price}
-                      </>
-                    )}
-                  </motion.button>
+                  <div className="flex gap-3">
+                    <motion.button
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      onClick={() => handleBuyNow(selectedItem)}
+                      className="flex-1 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/25"
+                      data-testid="buy-now-btn-freepik"
+                    >
+                      <Zap className="h-5 w-5" /> Buy Now
+                    </motion.button>
+                    <motion.button
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      onClick={() => handleAddToCart(selectedItem)}
+                      disabled={isInCart(selectedItem.id)}
+                      className={`flex-1 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-center gap-2 transition-all ${
+                        isInCart(selectedItem.id)
+                          ? 'bg-violet-500 text-white'
+                          : 'bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-500/25'
+                      }`}
+                      data-testid="add-to-cart-btn-freepik"
+                    >
+                      {isInCart(selectedItem.id) ? (
+                        <>
+                          <Check className="h-5 w-5" /> In Cart
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart className="h-5 w-5" /> Add
+                        </>
+                      )}
+                    </motion.button>
+                  </div>
                 )}
               </div>
             )}
