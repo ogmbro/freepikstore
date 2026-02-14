@@ -1996,8 +1996,26 @@ async def add_cloud_with_check_command(update: Update, context):
                 # Parse cookie text for basic validation
                 cookie_text = file_content.decode('utf-8', errors='ignore')
                 
-                # Basic validation - check if cookie contains typical cookie data
-                is_valid = len(cookie_text.strip()) > 50 and ('session' in cookie_text.lower() or 'cookie' in cookie_text.lower() or 'token' in cookie_text.lower() or '\t' in cookie_text or ';' in cookie_text)
+                # Basic validation - check if file has reasonable content that looks like cookie data
+                # Cookies can be in Netscape format (tab-separated), JSON, or key=value format
+                stripped = cookie_text.strip()
+                has_content = len(stripped) > 20  # Minimum reasonable length
+                
+                # Check for common cookie patterns:
+                # - Netscape format: contains tabs and multiple lines
+                # - JSON format: contains { and }
+                # - Key=value format: contains = 
+                # - Contains common cookie domains or tokens
+                looks_like_cookie = (
+                    '\t' in cookie_text or  # Netscape format
+                    ('{' in cookie_text and '}' in cookie_text) or  # JSON format
+                    'GR_TOKEN' in cookie_text or  # Freepik specific
+                    'freepik.com' in cookie_text.lower() or  # Freepik domain
+                    '.freepik.' in cookie_text.lower() or  # Freepik subdomain
+                    ('=' in cookie_text and len(stripped.split('\n')) >= 1)  # Key=value pairs
+                )
+                
+                is_valid = has_content and looks_like_cookie
                 
                 if not is_valid:
                     invalid_count += 1
