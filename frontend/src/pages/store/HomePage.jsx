@@ -56,6 +56,7 @@ const HomePage = () => {
   const [sliders, setSliders] = useState([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [featuredSellerProducts, setFeaturedSellerProducts] = useState([]);
 
   useEffect(() => {
     fetchData();
@@ -74,10 +75,11 @@ const HomePage = () => {
 
   const fetchData = async () => {
     try {
-      const [slidersRes, productsRes, categoriesRes] = await Promise.all([
+      const [slidersRes, productsRes, categoriesRes, featuredSellerRes] = await Promise.all([
         axios.get(`${API_URL}/api/store/sliders`),
         axios.get(`${API_URL}/api/store/featured-products`),
-        axios.get(`${API_URL}/api/store/categories`)
+        axios.get(`${API_URL}/api/store/categories`),
+        axios.get(`${API_URL}/api/store/featured-seller-products`)
       ]);
       
       setSliders(slidersRes.data.sliders || [{
@@ -93,6 +95,7 @@ const HomePage = () => {
       
       setFeaturedProducts(productsRes.data.products || []);
       setCategories(categoriesRes.data.categories || []);
+      setFeaturedSellerProducts(featuredSellerRes.data.products || []);
     } catch (error) {
       console.error('Error fetching data:', error);
       setSliders([{
