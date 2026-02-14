@@ -1883,6 +1883,310 @@ async def add_cloud_command(update: Update, context):
         )
 
 
+async def add_cloud_with_check_command(update: Update, context):
+    """Handle /addcloudc command - Admin adds stock to cloud WITH validation
+    Usage: Reply to a ZIP/RAR file with /addcloudc
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    replied_msg = update.message.reply_to_message
+    if not replied_msg or not replied_msg.document:
+        await update.message.reply_text(
+            "📁 *Add Cloud Stock with Validation*\n\n"
+            "Reply to a ZIP or RAR file with `/addcloudc` to add files to cloud stock.\n\n"
+            "_Each cookie will be validated one-by-one before adding._",
+            parse_mode='Markdown'
+        )
+        return
+    
+    filename = replied_msg.document.file_name or "archive.zip"
+    
+    if not filename.lower().endswith(('.zip', '.rar')):
+        await update.message.reply_text("❌ Please reply to a ZIP or RAR file.")
+        return
+    
+    processing_msg = await update.message.reply_text(
+        "🔄 *Downloading archive...*",
+        parse_mode='Markdown'
+    )
+    
+    try:
+        file = await context.bot.get_file(replied_msg.document.file_id)
+        file_bytes = await file.download_as_bytearray()
+        raw_bytes = bytes(file_bytes)
+        
+        temp_dir = tempfile.mkdtemp()
+        archive_path = os.path.join(temp_dir, filename)
+        
+        with open(archive_path, 'wb') as f:
+            f.write(raw_bytes)
+        
+        await processing_msg.edit_text("🔄 *Extracting files...*", parse_mode='Markdown')
+        
+        extracted_files = []
+        
+        if filename.lower().endswith('.zip'):
+            with zipfile.ZipFile(archive_path, 'r') as zf:
+                for name in zf.namelist():
+                    if name.endswith('/') or '__MACOSX' in name:
+                        continue
+                    basename = os.path.basename(name) or name
+                    if basename.lower().endswith('.txt') and not basename.startswith('.'):
+                        try:
+                            content = zf.read(name)
+                            extracted_files.append({'filename': basename, 'content': content})
+                        except Exception as e:
+                            logger.error(f"Error reading {name}: {e}")
+        
+        elif filename.lower().endswith('.rar'):
+            try:
+                with rarfile.RarFile(archive_path, 'r') as rf:
+                    for name in rf.namelist():
+                        if name.endswith('/'):
+                            continue
+                        basename = os.path.basename(name) or name
+                        if basename.lower().endswith('.txt') and not basename.startswith('.'):
+                            try:
+                                content = rf.read(name)
+                                extracted_files.append({'filename': basename, 'content': content})
+                            except Exception as e:
+                                logger.error(f"Error reading {name}: {e}")
+            except Exception as e:
+                await processing_msg.edit_text(f"❌ RAR error: {str(e)[:200]}", parse_mode='Markdown')
+                return
+        
+        shutil.rmtree(temp_dir)
+        
+        if not extracted_files:
+            await processing_msg.edit_text("❌ No .txt files found in archive.", parse_mode='Markdown')
+            return
+        
+        await processing_msg.edit_text(
+            f"🔄 *Validating {len(extracted_files)} cookies one-by-one...*\n\n"
+            f"_This may take a while._",
+            parse_mode='Markdown'
+        )
+        
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        product_id = product['id'] if product else None
+        
+        added_count = 0
+        invalid_count = 0
+        duplicate_count = 0
+        
+        for idx, file_data in enumerate(extracted_files):
+            try:
+                file_name = file_data['filename']
+                file_content = file_data['content']
+                
+                # Check for duplicates
+                content_hash = hashlib.md5(file_content).hexdigest()
+                existing = await db.cloud_stock.find_one({"content_hash": content_hash})
+                if existing:
+                    duplicate_count += 1
+                    continue
+                
+                # Validate cookie
+                cookie_text = file_content.decode('utf-8', errors='ignore')
+                check_result = await freepik_checker.check_cookie(cookie_text)
+                
+                if not check_result.get('valid', False):
+                    invalid_count += 1
+                    continue
+                
+                # Parse filename for details
+                email = check_result.get('email') or check_result.get('account')
+                credits = check_result.get('credits', 0)
+                plan = check_result.get('plan', 'Cloud')
+                
+                # Add to cloud_stock
+                custom_price = 150 if 18000 <= credits <= 20000 else None
+                
+                stock_data = {
+                    "id": generate_id(),
+                    "file_content": base64.b64encode(file_content).decode('utf-8'),
+                    "content_hash": content_hash,
+                    "filename": file_name,
+                    "email": email,
+                    "plan": plan,
+                    "credits": credits,
+                    "product_id": product_id,
+                    "sold": False,
+                    "stock_type": "cloud",
+                    "validated": True,
+                    "added_by": "admin_cloud_checked",
+                    "added_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                if custom_price:
+                    stock_data["custom_price_bdt"] = custom_price
+                
+                await db.cloud_stock.insert_one(stock_data)
+                added_count += 1
+                
+                # Update progress every 10 files
+                if (idx + 1) % 10 == 0:
+                    try:
+                        await processing_msg.edit_text(
+                            f"🔄 *Validating cookies...*\n\n"
+                            f"Progress: {idx + 1}/{len(extracted_files)}\n"
+                            f"✅ Valid: {added_count}\n"
+                            f"❌ Invalid: {invalid_count}\n"
+                            f"⏭️ Duplicates: {duplicate_count}",
+                            parse_mode='Markdown'
+                        )
+                    except:
+                        pass
+                
+            except Exception as e:
+                logger.error(f"Error processing {file_data['filename']}: {e}")
+                invalid_count += 1
+        
+        await processing_msg.edit_text(
+            f"✅ *Cloud Stock Added with Validation*\n\n"
+            f"✅ Valid & Added: {added_count}\n"
+            f"❌ Invalid: {invalid_count}\n"
+            f"⏭️ Duplicates: {duplicate_count}\n"
+            f"📊 Total Processed: {len(extracted_files)}",
+            parse_mode='Markdown'
+        )
+        
+    except Exception as e:
+        logger.error(f"[addcloudc] Error: {e}")
+        await processing_msg.edit_text(f"❌ *Error:*\n\n{str(e)[:300]}", parse_mode='Markdown')
+
+
+async def remove_cloud_command(update: Update, context):
+    """Handle /rmcloud command - Admin removes ALL cloud stock
+    Usage: /rmcloud
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    # Get count before deletion
+    count = await db.cloud_stock.count_documents({})
+    
+    if count == 0:
+        await update.message.reply_text("📭 Cloud stock is already empty.")
+        return
+    
+    # Delete all cloud stock
+    result = await db.cloud_stock.delete_many({})
+    
+    await update.message.reply_text(
+        f"🗑️ *Cloud Stock Cleared*\n\n"
+        f"Deleted: {result.deleted_count} items",
+        parse_mode='Markdown'
+    )
+
+
+async def get_hits_command(update: Update, context):
+    """Handle /gethits command - Admin downloads all valid accounts as ZIP
+    Usage: /gethits
+    Only admin can use this command
+    """
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    processing_msg = await update.message.reply_text(
+        "🔄 *Collecting all valid accounts...*",
+        parse_mode='Markdown'
+    )
+    
+    try:
+        # Get all unsold stock from both collections
+        bot_stock = await db.stock.find({"sold": False}, {"_id": 0}).to_list(10000)
+        cloud_stock = await db.cloud_stock.find({"sold": False}, {"_id": 0}).to_list(10000)
+        
+        all_accounts = []
+        
+        # Process bot stock
+        for item in bot_stock:
+            try:
+                if item.get('file_content'):
+                    content = base64.b64decode(item['file_content'])
+                    filename = item.get('filename', f"{item.get('email', 'unknown')}_{item.get('id', 'stock')}.txt")
+                    all_accounts.append({'filename': filename, 'content': content, 'source': 'bot_stock'})
+            except Exception as e:
+                logger.error(f"Error processing bot stock: {e}")
+        
+        # Process cloud stock
+        for item in cloud_stock:
+            try:
+                if item.get('file_content'):
+                    content = base64.b64decode(item['file_content'])
+                    filename = item.get('filename', f"{item.get('email', 'cloud')}_{item.get('id', 'cloud')}.txt")
+                    all_accounts.append({'filename': filename, 'content': content, 'source': 'cloud_stock'})
+            except Exception as e:
+                logger.error(f"Error processing cloud stock: {e}")
+        
+        if not all_accounts:
+            await processing_msg.edit_text("📭 No valid accounts found in stock.")
+            return
+        
+        await processing_msg.edit_text(
+            f"🔄 *Creating ZIP with {len(all_accounts)} accounts...*",
+            parse_mode='Markdown'
+        )
+        
+        # Create ZIP file
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+            # Track filenames to avoid duplicates
+            used_names = {}
+            for acc in all_accounts:
+                fname = acc['filename']
+                # Handle duplicate filenames
+                if fname in used_names:
+                    used_names[fname] += 1
+                    name, ext = os.path.splitext(fname)
+                    fname = f"{name}_{used_names[fname]}{ext}"
+                else:
+                    used_names[fname] = 1
+                
+                zf.writestr(fname, acc['content'])
+        
+        zip_buffer.seek(0)
+        
+        # Count by source
+        bot_count = len([a for a in all_accounts if a['source'] == 'bot_stock'])
+        cloud_count = len([a for a in all_accounts if a['source'] == 'cloud_stock'])
+        
+        # Send ZIP file
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        await context.bot.send_document(
+            chat_id=update.effective_chat.id,
+            document=zip_buffer,
+            filename=f"valid_accounts_{timestamp}.zip",
+            caption=f"📦 *All Valid Accounts*\n\n"
+                    f"🤖 Bot Stock: {bot_count}\n"
+                    f"☁️ Cloud Stock: {cloud_count}\n"
+                    f"📊 Total: {len(all_accounts)}",
+            parse_mode='Markdown'
+        )
+        
+        await processing_msg.delete()
+        
+    except Exception as e:
+        logger.error(f"[gethits] Error: {e}")
+        await processing_msg.edit_text(f"❌ *Error:*\n\n{str(e)[:300]}", parse_mode='Markdown')
+
+
 async def bonus_command(update: Update, context):
     """Handle /bonus command - Admin gives bonus accounts to all membership users
     Usage: /bonus 2 or /bonus 3 (number of extra accounts)
