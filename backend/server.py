@@ -63,9 +63,11 @@ logger = logging.getLogger(__name__)
 # CryptoPay Configuration
 CRYPTOPAY_API_TOKEN = os.environ.get('CRYPTOPAY_API_TOKEN')
 crypto_pay = None
-if CRYPTOPAY_API_TOKEN:
+if CRYPTOPAY_API_TOKEN and CryptoPay:
     crypto_pay = CryptoPay(token=CRYPTOPAY_API_TOKEN)
     logger.info("CryptoPay initialized successfully")
+elif not CryptoPay:
+    logger.warning("CryptoPay SDK not available - payment features disabled")
 
 # ZiniPay Configuration (bKash, Nagad, Rocket)
 ZINIPAY_API_KEY = os.environ.get('ZINIPAY_API_KEY', '')
