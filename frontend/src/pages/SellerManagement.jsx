@@ -498,6 +498,33 @@ const SellerManagement = () => {
                       </button>
                     </div>
                   </div>
+                  
+                  {/* Show Feature Toggle only for approved products */}
+                  {product.approval_status === 'approved' && (
+                    <div className="mt-3 pt-3 border-t border-zinc-800 flex items-center justify-between">
+                      <span className="text-sm text-zinc-400">Feature on Homepage</span>
+                      <button
+                        onClick={async () => {
+                          try {
+                            const formData = new URLSearchParams();
+                            formData.append('featured', !product.is_featured);
+                            await axios.put(`${API_URL}/api/admin/seller-products/${product.id}/feature`, formData);
+                            toast.success(product.is_featured ? 'Removed from featured' : 'Added to featured');
+                            loadData();
+                          } catch (error) {
+                            toast.error('Failed to update featured status');
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                          product.is_featured 
+                            ? 'bg-amber-500/20 text-amber-400' 
+                            : 'bg-zinc-700 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {product.is_featured ? '⭐ Featured' : 'Feature'}
+                      </button>
+                    </div>
+                  )}
                 </motion.div>
               ))}
             </div>
