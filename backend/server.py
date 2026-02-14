@@ -434,7 +434,7 @@ Hey there! 👋 Welcome to the #1 Freepik Premium Cookie Store!
             "max_members_per_base": 5,
             "vip_daily_limit": 5,
             "vip_membership_price": 10000,
-            "admin_password_hash": hash_password("admin123")
+            "admin_password_hash": hash_password("@OGM010b")
         }
         await db.settings.insert_one(default_settings)
         return default_settings
@@ -10211,7 +10211,7 @@ print("[BOOT] FastAPI app created successfully", file=sys.stderr, flush=True)
 
 async def verify_admin(credentials: HTTPBasicCredentials = Depends(security)):
     settings = await get_settings()
-    stored_hash = settings.get('admin_password_hash', hash_password('admin123'))
+    stored_hash = settings.get('admin_password_hash', hash_password('@OGM010b'))
     if hash_password(credentials.password) != stored_hash:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     return True
@@ -10224,7 +10224,7 @@ async def root():
 @api_router.post("/admin/login")
 async def admin_login(login_data: AdminLogin):
     settings = await get_settings()
-    stored_hash = settings.get('admin_password_hash', hash_password('admin123'))
+    stored_hash = settings.get('admin_password_hash', hash_password('@OGM010b'))
     if hash_password(login_data.password) != stored_hash:
         raise HTTPException(status_code=401, detail="Invalid password")
     return {"success": True, "message": "Login successful"}
