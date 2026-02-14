@@ -91,7 +91,7 @@ export default function Login({ onLogin }) {
           </form>
           
           <p className="mt-6 text-center text-xs text-zinc-500">
-            Default password: admin123
+            Authorized access only
           </p>
         </CardContent>
       </Card>
