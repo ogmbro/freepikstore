@@ -3022,11 +3022,12 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         await checking_msg.edit_text(f"❌ *Error\\!*\n\n{error_msg}", parse_mode='MarkdownV2')
 
 
-async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2) -> dict:
+async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2, use_proxy: bool = True) -> dict:
     """
     Validate a cookie - same logic as /ck command.
     Returns full capture details including username, email, plan, credits, country, team info, etc.
     """
+    global VALIDATION_PROXY
     import json
     import requests
     import asyncio
@@ -3077,12 +3078,21 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
+        # Setup proxy if available and enabled
+        proxies = None
+        if use_proxy and VALIDATION_PROXY:
+            proxies = {
+                'http': VALIDATION_PROXY,
+                'https': VALIDATION_PROXY
+            }
+        
         # Step 1: Check session
         def check_freepik_session():
             return requests.get(
                 "https://www.freepik.com/api/user/session",
                 cookies=cookies,
                 headers=headers,
+                proxies=proxies,
                 timeout=15
             )
         
