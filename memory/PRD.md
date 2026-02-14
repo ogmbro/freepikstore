@@ -108,6 +108,22 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 ### ❌ Blocked
 - ZiniPay integration (Domain mismatch error - waiting for user domain)
 
+### 📋 Upcoming Tasks
+1. **New Telegram Bot Commands** (P1)
+   - `/addcloudc` - Add stock to cloud with checking
+   - `/rmcloud` - Remove all cloud stock
+   - `/gethits` - Get zip file of all available accounts
+   - Update `/ahelp` to include new commands
+
+2. **Floating Support Buttons** (P2)
+   - WhatsApp and Facebook floating buttons on store pages
+   - Admin configurable contact links
+   - Already partially implemented: API + component created
+
+3. **Wildcard Subdomain Support** (P2)
+   - Server-side logic for `shopname.yourdomain.com`
+   - Contingent on user setting up DNS
+
 ## Known Issues
 1. **P0**: Membership shows "0 days" but doesn't expire (no background scheduler)
 2. **P0**: ZiniPay Domain mismatch (blocked on user input)
