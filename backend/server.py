@@ -14974,6 +14974,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+print("[BOOT] server.py fully loaded - app ready", file=sys.stderr, flush=True)
+
 # Health check endpoint for Kubernetes
 @app.get("/health")
 async def health_check():
