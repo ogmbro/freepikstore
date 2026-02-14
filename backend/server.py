@@ -11748,7 +11748,8 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     # 1. Get products from store_products collection (new products)
     store_query = {"is_active": True}
     if category and category != "all":
-        store_query["category"] = category
+        # Case-insensitive category matching
+        store_query["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}
     
     store_products = await db.store_products.find(store_query, {"_id": 0, "delivery_content": 0}).to_list(200)
     
@@ -11769,8 +11770,8 @@ async def get_store_products(category: str = None, sort: str = "newest"):
                 "product_type": "store"
             })
     
-    # 2. Get cookie stock items (only for ai-tools or all categories)
-    if not category or category == "all" or category == "ai-tools":
+    # 2. Get cookie stock items (only when no specific category is selected OR when AI Tools is selected)
+    if not category or category == "all" or category.lower() == "ai tools":
         stock_query = {"sold": False}
         stock_items = await db.stock.find(stock_query, {"_id": 0, "file_content": 0}).to_list(100)
         
