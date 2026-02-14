@@ -11968,24 +11968,23 @@ async def get_store_products(category: str = None, sort: str = "newest"):
             })
             folder_price = folder.get("price", 0)
         
-        # Include folders with stock OR manual delivery OR legacy sync (Freepik)
-        if stock_count > 0 or folder.get("delivery_type") == "manual" or folder.get("is_legacy_sync"):
-            products.append({
-                "id": folder.get("id"),
-                "name": folder.get("name", "Product"),
-                "email": "",
-                "description": folder.get("description", ""),
-                "category": folder.get("category_id", "ai-tools"),
-                "price": folder_price,
-                "original_price": folder.get("original_price"),
-                "image": folder.get("image_url"),
-                "credits": folder.get("credits"),
-                "account_type": None,
-                "plan": None,
-                "product_type": "folder",
-                "stock_count": stock_count,
-                "delivery_type": folder.get("delivery_type", "instant")
-            })
+        # Include all active folders (show all products like Featured section)
+        products.append({
+            "id": folder.get("id"),
+            "name": folder.get("name", "Product"),
+            "email": "",
+            "description": folder.get("description", ""),
+            "category": folder.get("category_id", "ai-tools"),
+            "price": folder_price,
+            "original_price": folder.get("original_price"),
+            "image": folder.get("image_url"),
+            "credits": folder.get("credits"),
+            "account_type": None,
+            "plan": None,
+            "product_type": "folder",
+            "stock_count": stock_count,
+            "delivery_type": folder.get("delivery_type", "instant")
+        })
     
     # 3. Get cookie stock items (only when no specific category is selected OR when AI Tools is selected)
     if not category or category == "all" or category.lower() == "ai tools":
