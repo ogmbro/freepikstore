@@ -47,12 +47,19 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+mongo_url = os.environ.get('MONGO_URL')
+if not mongo_url:
+    print("[BOOT] FATAL: MONGO_URL environment variable is not set!", file=sys.stderr, flush=True)
+    sys.exit(1)
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db_name = os.environ.get('DB_NAME', 'ai_cookies_store')
+db = client[db_name]
+print(f"[BOOT] MongoDB client created for db={db_name}", file=sys.stderr, flush=True)
 
 # Telegram Bot Token - Must be set in environment
-TELEGRAM_BOT_TOKEN = os.environ['TELEGRAM_BOT_TOKEN']
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+if not TELEGRAM_BOT_TOKEN:
+    print("[BOOT] WARNING: TELEGRAM_BOT_TOKEN not set - bot features disabled", file=sys.stderr, flush=True)
 ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
 
 # Log token info for debugging (masked for security)
