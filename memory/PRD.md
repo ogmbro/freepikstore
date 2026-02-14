@@ -218,6 +218,11 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - `POST /api/seller-reports/{id}/refund` - Process refund to user balance
 - `GET /api/seller/{seller_id}/reports` - Get reports for seller's products
 
+### Featured & Manual Order APIs
+- `PUT /api/admin/seller-products/{product_id}/feature` - Toggle featured status
+- `GET /api/store/featured-seller-products` - Get featured seller products for homepage
+- `POST /api/store/manual-order/{order_id}/contact` - Submit buyer contact info for manual order
+
 ## Database Collections (Seller System)
 - `seller_applications` - Pending, approved, rejected applications
 - `sellers` - Approved sellers with shop info
