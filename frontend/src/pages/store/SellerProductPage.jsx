@@ -24,6 +24,12 @@ const SellerProductPage = () => {
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [purchaseResult, setPurchaseResult] = useState(null);
+  
+  // Manual order contact form state
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [manualOrderId, setManualOrderId] = useState(null);
+  const [contactForm, setContactForm] = useState({ whatsapp: '', facebook: '' });
+  const [submittingContact, setSubmittingContact] = useState(false);
 
   useEffect(() => {
     loadProduct();
@@ -76,8 +82,10 @@ const SellerProductPage = () => {
         updateBalance((user?.balance || 0) - totalPrice);
         
         if (res.data.is_manual) {
-          toast.success('Purchase successful! Seller will deliver your product soon.');
-          setPurchaseResult({ type: 'manual', message: 'Seller will contact you to deliver the product.' });
+          toast.success('Purchase successful! Please provide your contact info for delivery.');
+          setManualOrderId(res.data.order_id);
+          setShowContactForm(true);
+          setPurchaseResult({ type: 'manual', message: 'Please provide your contact information so we can deliver your product.' });
         } else {
           toast.success('Purchase successful!');
           setPurchaseResult({ type: 'instant', credentials: res.data.credentials });
@@ -90,6 +98,34 @@ const SellerProductPage = () => {
       toast.error(error.response?.data?.detail || 'Purchase failed');
     } finally {
       setPurchasing(false);
+    }
+  };
+
+  const handleSubmitContact = async () => {
+    if (!contactForm.whatsapp.trim()) {
+      toast.error('Please provide your WhatsApp number');
+      return;
+    }
+
+    setSubmittingContact(true);
+    try {
+      const res = await axios.post(`${API_URL}/api/store/manual-order/${manualOrderId}/contact`, {
+        whatsapp_number: contactForm.whatsapp,
+        facebook_id: contactForm.facebook || null
+      });
+      
+      if (res.data.success) {
+        toast.success('Contact info submitted! Admin will connect you with the seller.');
+        setShowContactForm(false);
+        setPurchaseResult({ 
+          type: 'manual', 
+          message: 'Your contact information has been submitted. Our team will connect you with the seller shortly.' 
+        });
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to submit contact info');
+    } finally {
+      setSubmittingContact(false);
     }
   };
 
