@@ -51,7 +51,20 @@ mongo_url = os.environ.get('MONGO_URL')
 if not mongo_url:
     print("[BOOT] FATAL: MONGO_URL environment variable is not set!", file=sys.stderr, flush=True)
     sys.exit(1)
-client = AsyncIOMotorClient(mongo_url)
+
+# Configure for MongoDB Atlas compatibility (TLS certificates + timeouts)
+import certifi
+mongo_kwargs = {
+    "serverSelectionTimeoutMS": 30000,
+    "connectTimeoutMS": 30000,
+    "socketTimeoutMS": 60000,
+}
+# Use certifi CA bundle for Atlas TLS connections
+if "mongodb+srv" in mongo_url or "mongodb.net" in mongo_url:
+    mongo_kwargs["tlsCAFile"] = certifi.where()
+    print("[BOOT] MongoDB Atlas detected - using certifi TLS certificates", file=sys.stderr, flush=True)
+
+client = AsyncIOMotorClient(mongo_url, **mongo_kwargs)
 db_name = os.environ.get('DB_NAME', 'ai_cookies_store')
 db = client[db_name]
 print(f"[BOOT] MongoDB client created for db={db_name}", file=sys.stderr, flush=True)
