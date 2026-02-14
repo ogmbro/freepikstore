@@ -13913,6 +13913,9 @@ async def get_featured_products_new():
             )
             folder["min_price"] = min_item.get("price", folder.get("base_price", 0)) if min_item else folder.get("base_price", 0)
         
+        # Strip sensitive fields before returning
+        for key in ["credentials_email", "credentials_password", "credentials_cookie", "credentials_custom", "credentials_type", "delivery_content"]:
+            folder.pop(key, None)
         products.append(folder)
     
     return {"products": products}
@@ -15003,6 +15006,13 @@ async def startup():
     
     # Auto-start bot (don't crash if token is invalid)
     try:
+        # First, delete any existing webhook to avoid conflicts with other instances
+        try:
+            await bot.delete_webhook(drop_pending_updates=True)
+            logger.info("[STARTUP] Cleared webhook and pending updates")
+        except Exception as wh_err:
+            logger.warning(f"[STARTUP] Could not clear webhook: {wh_err}")
+        
         await start_bot()
         logger.info("Telegram bot started successfully")
     except Exception as e:
