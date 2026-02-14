@@ -16,7 +16,10 @@ import secrets
 import tempfile
 import shutil
 import zipfile
-import rarfile
+try:
+    import rarfile
+except ImportError:
+    rarfile = None
 import json
 from pathlib import Path
 from pydantic import BaseModel, Field
@@ -30,7 +33,10 @@ from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup, Re
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
 # CryptoPay
-from crypto_pay_api_sdk.cryptopay import Crypto as CryptoPay
+try:
+    from crypto_pay_api_sdk.cryptopay import Crypto as CryptoPay
+except ImportError:
+    CryptoPay = None
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
