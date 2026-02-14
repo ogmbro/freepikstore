@@ -65,7 +65,24 @@ if "mongodb+srv" in mongo_url or "mongodb.net" in mongo_url:
     print("[BOOT] MongoDB Atlas detected - using certifi TLS certificates", file=sys.stderr, flush=True)
 
 client = AsyncIOMotorClient(mongo_url, **mongo_kwargs)
-db_name = os.environ.get('DB_NAME', 'ai_cookies_store')
+
+# Determine database name: prefer DB_NAME env, then parse from MONGO_URL, fallback to default
+db_name = os.environ.get('DB_NAME', '')
+if not db_name:
+    db_name = 'ai_cookies_store'
+
+# For Atlas: extract the authorized database from the connection string
+# Atlas users are typically only authorized on the database specified in the URI
+from urllib.parse import urlparse
+try:
+    parsed = urlparse(mongo_url.replace("mongodb+srv://", "mongodb://", 1))
+    url_db = parsed.path.lstrip('/').split('?')[0]
+    if url_db:
+        db_name = url_db
+        print(f"[BOOT] Using database name from MONGO_URL: {db_name}", file=sys.stderr, flush=True)
+except Exception as e:
+    print(f"[BOOT] Could not parse DB name from URL: {e}", file=sys.stderr, flush=True)
+
 db = client[db_name]
 print(f"[BOOT] MongoDB client created for db={db_name}", file=sys.stderr, flush=True)
 
