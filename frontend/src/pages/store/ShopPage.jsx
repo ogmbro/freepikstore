@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import ProductCard from '../../components/store/ProductCard';
-import { Search, Filter, X, ChevronDown, Loader2 } from 'lucide-react';
+import { Search, Filter, X, ChevronDown, Loader2, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
