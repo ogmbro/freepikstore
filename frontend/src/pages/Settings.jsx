@@ -93,6 +93,14 @@ export default function Settings() {
         bot_token: settings.bot_token,
         cryptopay_token: settings.cryptopay_token
       });
+      
+      // Also update public support settings for floating buttons
+      await axios.put(`${API}/admin/settings/support`, {
+        whatsapp_number: settings.support_channels?.whatsapp?.enabled ? settings.support_channels?.whatsapp?.number : '',
+        facebook_link: settings.support_channels?.facebook?.enabled ? settings.support_channels?.facebook?.link : '',
+        telegram_link: settings.support_channels?.telegram?.enabled ? `https://t.me/${settings.support_channels?.telegram?.username?.replace('@', '')}` : ''
+      });
+      
       toast.success("Settings saved! Bot will restart with new configuration.");
     } catch (error) {
       toast.error("Failed to save settings");
