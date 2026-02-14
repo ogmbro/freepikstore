@@ -14463,6 +14463,22 @@ async def get_pending_products_count():
     count = await db.seller_products.count_documents({"approval_status": "pending"})
     return {"count": count}
 
+@api_router.get("/admin/approved-products")
+async def get_approved_products():
+    """Get all approved seller products for admin to manage featured status"""
+    products = await db.seller_products.find(
+        {"approval_status": "approved"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(200)
+    
+    # Get seller info for each product
+    for product in products:
+        seller = await db.sellers.find_one({"id": product.get("seller_id")}, {"_id": 0, "shop_name": 1})
+        if seller:
+            product["shop_name"] = seller.get("shop_name")
+    
+    return {"products": products}
+
 @api_router.post("/admin/products/{product_id}/approve")
 async def approve_seller_product(product_id: str):
     """Approve a seller's product"""
