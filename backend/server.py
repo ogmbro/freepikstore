@@ -3412,6 +3412,17 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             result['error'] = 'Account is not premium'
             return result
         
+        # Check for payment failed status
+        status_lower = result.get('status', '').lower() if result.get('status') else ''
+        if status_lower in ['payment_failed', 'payment failed', 'failed', 'cancelled', 'canceled', 'suspended', 'inactive']:
+            result['error'] = f'Payment failed ({result.get("status")})'
+            return result
+        
+        # Check if status is active
+        if status_lower and status_lower not in ['active', 'n/a', '']:
+            # Log but don't reject unknown statuses
+            logger.warning(f"[Validation] Unknown status: {result.get('status')}")
+        
         # Check if expired based on next_billing date
         if result['next_billing'] and result['next_billing'] != 'N/A':
             try:
