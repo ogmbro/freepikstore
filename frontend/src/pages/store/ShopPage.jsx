@@ -125,6 +125,20 @@ const ShopPage = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
+            {/* Back Button */}
+            <button
+              onClick={() => navigate('/store')}
+              className={`flex items-center gap-2 mb-4 px-3 py-2 rounded-lg transition-colors ${
+                theme === 'light'
+                  ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
+              }`}
+              data-testid="back-to-home-btn"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span>Back to Home</span>
+            </button>
+
             <h1 className={`text-2xl sm:text-3xl font-bold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
               Shop All Products
             </h1>
