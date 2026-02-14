@@ -2026,9 +2026,6 @@ async def add_cloud_with_check_command(update: Update, context):
                     "added_at": datetime.now(timezone.utc).isoformat()
                 }
                 
-                if custom_price:
-                    stock_data["custom_price_bdt"] = custom_price
-                
                 await db.cloud_stock.insert_one(stock_data)
                 added_count += 1
                 
