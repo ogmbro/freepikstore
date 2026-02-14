@@ -10203,9 +10203,11 @@ Click "🎫 Membership" to collect daily accounts!
 
 # ============== API ROUTES ==============
 
+print("[BOOT] Creating FastAPI app...", file=sys.stderr, flush=True)
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 security = HTTPBasic()
+print("[BOOT] FastAPI app created successfully", file=sys.stderr, flush=True)
 
 async def verify_admin(credentials: HTTPBasicCredentials = Depends(security)):
     settings = await get_settings()
