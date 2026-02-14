@@ -15,6 +15,7 @@ const SellerManagement = () => {
   const [applications, setApplications] = useState([]);
   const [sellers, setSellers] = useState([]);
   const [pendingProducts, setPendingProducts] = useState([]);
+  const [approvedProducts, setApprovedProducts] = useState([]);
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
