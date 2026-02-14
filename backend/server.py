@@ -14546,6 +14546,151 @@ async def get_pending_categories():
     
     return {"categories": categories}
 
+# ============== SUPPORT SETTINGS APIs ==============
+
+class SupportSettings(BaseModel):
+    whatsapp_number: Optional[str] = None
+    facebook_link: Optional[str] = None
+    telegram_link: Optional[str] = None
+
+@api_router.get("/settings/support")
+async def get_support_settings():
+    """Get support contact settings"""
+    settings = await db.settings.find_one({"type": "support"}, {"_id": 0})
+    if not settings:
+        return {
+            "whatsapp_number": "",
+            "facebook_link": "",
+            "telegram_link": ""
+        }
+    return {
+        "whatsapp_number": settings.get("whatsapp_number", ""),
+        "facebook_link": settings.get("facebook_link", ""),
+        "telegram_link": settings.get("telegram_link", "")
+    }
+
+@api_router.put("/admin/settings/support")
+async def update_support_settings(settings: SupportSettings):
+    """Update support contact settings (admin only)"""
+    await db.settings.update_one(
+        {"type": "support"},
+        {"$set": {
+            "type": "support",
+            "whatsapp_number": settings.whatsapp_number,
+            "facebook_link": settings.facebook_link,
+            "telegram_link": settings.telegram_link,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    return {"success": True, "message": "Support settings updated"}
+
+# ============== FEATURED SELLER PRODUCTS APIs ==============
+
+@api_router.put("/admin/seller-products/{product_id}/feature")
+async def toggle_featured_seller_product(product_id: str, featured: bool = Form(...)):
+    """Toggle featured status of a seller product"""
+    product = await db.seller_products.find_one({"id": product_id})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    await db.seller_products.update_one(
+        {"id": product_id},
+        {"$set": {"is_featured": featured, "featured_at": datetime.now(timezone.utc).isoformat() if featured else None}}
+    )
+    return {"success": True, "message": f"Product {'featured' if featured else 'unfeatured'} successfully"}
+
+@api_router.get("/store/featured-seller-products")
+async def get_featured_seller_products():
+    """Get featured seller products for homepage"""
+    products = await db.seller_products.find(
+        {"is_active": True, "approval_status": "approved", "is_featured": True},
+        {"_id": 0}
+    ).sort("featured_at", -1).to_list(12)
+    
+    # Get seller info for each product
+    for product in products:
+        seller = await db.sellers.find_one({"id": product.get("seller_id")}, {"_id": 0, "shop_name": 1, "shop_slug": 1, "shop_logo": 1})
+        if seller:
+            product["seller"] = seller
+        
+        # Get stock count
+        stock_count = await db.seller_product_stock.count_documents({
+            "product_id": product["id"],
+            "is_sold": False
+        })
+        product["stock_count"] = stock_count
+    
+    return {"products": products}
+
+# ============== MANUAL ORDER CONTACT INFO ==============
+
+class ManualOrderContact(BaseModel):
+    whatsapp_number: str
+    facebook_id: Optional[str] = None
+
+@api_router.post("/store/manual-order/{order_id}/contact")
+async def update_manual_order_contact(order_id: str, contact: ManualOrderContact):
+    """Update contact info for a manual order and notify admin"""
+    # Find the order (could be in seller_orders or manual_orders)
+    order = await db.seller_orders.find_one({"id": order_id})
+    order_type = "seller"
+    
+    if not order:
+        order = await db.manual_orders.find_one({"id": order_id})
+        order_type = "manual"
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Update order with contact info
+    update_data = {
+        "buyer_whatsapp": contact.whatsapp_number,
+        "buyer_facebook": contact.facebook_id,
+        "contact_submitted_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if order_type == "seller":
+        await db.seller_orders.update_one({"id": order_id}, {"$set": update_data})
+    else:
+        await db.manual_orders.update_one({"id": order_id}, {"$set": update_data})
+    
+    # Get seller info if this is a seller order
+    seller_contact = ""
+    if order_type == "seller" and order.get("seller_id"):
+        seller = await db.sellers.find_one({"id": order.get("seller_id")})
+        if seller:
+            seller_contact = f"\n\n🏪 *Seller Contact:*\n"
+            seller_contact += f"├─ Shop: {seller.get('shop_name')}\n"
+            if seller.get('whatsapp_number'):
+                seller_contact += f"├─ WhatsApp: {seller.get('whatsapp_number')}\n"
+            if seller.get('telegram_username'):
+                seller_contact += f"└─ Telegram: @{seller.get('telegram_username', '').replace('@', '')}"
+    
+    # Notify admin via Telegram
+    try:
+        admin_bot = get_bot()
+        if admin_bot and ADMIN_TELEGRAM_ID:
+            buyer_fb = f"\n├─ Facebook: {contact.facebook_id}" if contact.facebook_id else ""
+            await admin_bot.send_message(
+                chat_id=ADMIN_TELEGRAM_ID,
+                text=f"📦 *Manual Order Contact Received*\n\n"
+                     f"🛒 *Order:* #{order_id[:8]}\n"
+                     f"📦 *Product:* {order.get('product_name', 'Unknown')}\n"
+                     f"💰 *Amount:* ৳{order.get('total_price') or order.get('total_amount', 'N/A')}\n\n"
+                     f"👤 *Buyer Contact:*\n"
+                     f"├─ Name: {order.get('user_name', 'Customer')}\n"
+                     f"├─ WhatsApp: {contact.whatsapp_number}{buyer_fb}\n"
+                     f"└─ User ID: {order.get('user_id', 'Unknown')}"
+                     f"{seller_contact}\n\n"
+                     f"_Please contact both parties to complete the deal._",
+                parse_mode="Markdown"
+            )
+    except Exception as e:
+        logger.error(f"Failed to notify admin about manual order contact: {e}")
+    
+    return {"success": True, "message": "Contact info submitted. Admin will contact you soon."}
+
 # Include router
 app.include_router(api_router)
 
