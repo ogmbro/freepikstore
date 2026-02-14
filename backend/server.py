@@ -1551,6 +1551,19 @@ async def admin_help_command(update: Update, context):
 ↳ Goes to cloud\\_stock collection
 ↳ Used for membership/VIP delivery
 
+`/addcloudc` - Add to cloud with VALIDATION
+↳ Reply to ZIP/RAR file
+↳ Checks each cookie one-by-one
+↳ Only valid cookies are added
+
+`/rmcloud` - Remove ALL cloud stock
+↳ Clears entire cloud\\_stock collection
+↳ Use with caution!
+
+`/gethits` - Download valid accounts as ZIP
+↳ Gets all valid accounts (bot + cloud)
+↳ Sends as downloadable ZIP file
+
 `/clears` - Clear regular stock
 ↳ `/clears` - Clear unsold only
 ↳ `/clears all` - Clear everything (incl. sold)
