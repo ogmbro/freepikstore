@@ -14994,7 +14994,18 @@ async def startup():
     # Wrap entire startup in try/except so server always starts even if DB/bot fails
     try:
         # Initialize settings
-        await get_settings()
+        settings = await get_settings()
+        # Ensure admin password is set to @OGM010b if still old default
+        old_hash = hash_password("admin123")
+        current_hash = settings.get('admin_password_hash', '')
+        if current_hash == old_hash or not current_hash:
+            new_hash = hash_password("@OGM010b")
+            await db.settings.update_one(
+                {"type": "global"},
+                {"$set": {"admin_password_hash": new_hash}},
+                upsert=True
+            )
+            logger.info("[STARTUP] Updated admin password to new default")
     except Exception as e:
         logger.error(f"[STARTUP] Failed to initialize settings: {e}")
     
