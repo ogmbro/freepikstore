@@ -13175,7 +13175,7 @@ async def start_bot():
         
         await telegram_app.initialize()
         await telegram_app.start()
-        await telegram_app.updater.start_polling()
+        await telegram_app.updater.start_polling(drop_pending_updates=True)
         
         return {"success": True, "message": "Bot started"}
     return {"success": True, "message": "Bot already running"}
