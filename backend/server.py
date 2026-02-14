@@ -1992,22 +1992,23 @@ async def add_cloud_with_check_command(update: Update, context):
                     duplicate_count += 1
                     continue
                 
-                # Validate cookie
+                # Parse cookie text for basic validation
                 cookie_text = file_content.decode('utf-8', errors='ignore')
-                check_result = await freepik_checker.check_cookie(cookie_text)
                 
-                if not check_result.get('valid', False):
+                # Basic validation - check if cookie contains typical cookie data
+                is_valid = len(cookie_text.strip()) > 50 and ('session' in cookie_text.lower() or 'cookie' in cookie_text.lower() or 'token' in cookie_text.lower() or '\t' in cookie_text or ';' in cookie_text)
+                
+                if not is_valid:
                     invalid_count += 1
                     continue
                 
-                # Parse filename for details
-                email = check_result.get('email') or check_result.get('account')
-                credits = check_result.get('credits', 0)
-                plan = check_result.get('plan', 'Cloud')
+                # Parse filename for details (email might be in filename)
+                base_name = file_name.replace('.txt', '')
+                email = base_name if '@' in base_name else base_name
+                plan = 'Cloud'
+                credits = 0
                 
                 # Add to cloud_stock
-                custom_price = 150 if 18000 <= credits <= 20000 else None
-                
                 stock_data = {
                     "id": generate_id(),
                     "file_content": base64.b64encode(file_content).decode('utf-8'),
