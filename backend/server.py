@@ -2248,6 +2248,75 @@ async def get_hits_command(update: Update, context):
         await processing_msg.edit_text(f"❌ *Error:*\n\n{str(e)[:300]}", parse_mode='Markdown')
 
 
+async def set_proxy_command(update: Update, context):
+    """Handle /setproxy command - Admin sets proxy for cookie validation
+    Usage: /setproxy http://user:pass@ip:port or /setproxy clear
+    Only admin can use this command
+    """
+    global VALIDATION_PROXY
+    
+    user = update.effective_user
+    admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
+    
+    if user.id != admin_id:
+        await update.message.reply_text("❌ Only admin can use this command.")
+        return
+    
+    if not context.args:
+        current = f"`{VALIDATION_PROXY}`" if VALIDATION_PROXY else "Not set"
+        await update.message.reply_text(
+            f"🌐 *Proxy Settings*\n\n"
+            f"Current proxy: {current}\n\n"
+            f"*Usage:*\n"
+            f"`/setproxy http://ip:port`\n"
+            f"`/setproxy http://user:pass@ip:port`\n"
+            f"`/setproxy socks5://ip:port`\n"
+            f"`/setproxy clear` - Remove proxy\n\n"
+            f"_Proxy is used for /addcloudc and /add validation._",
+            parse_mode='Markdown'
+        )
+        return
+    
+    proxy_input = context.args[0].strip()
+    
+    if proxy_input.lower() == 'clear':
+        VALIDATION_PROXY = None
+        await update.message.reply_text(
+            "✅ *Proxy Cleared*\n\n"
+            "Cookie validation will now use direct connection.",
+            parse_mode='Markdown'
+        )
+        return
+    
+    # Validate proxy format
+    if not (proxy_input.startswith('http://') or proxy_input.startswith('https://') or proxy_input.startswith('socks5://')):
+        await update.message.reply_text(
+            "❌ Invalid proxy format.\n\n"
+            "Use: `http://ip:port` or `socks5://ip:port`",
+            parse_mode='Markdown'
+        )
+        return
+    
+    VALIDATION_PROXY = proxy_input
+    
+    # Test the proxy with a simple request
+    try:
+        import requests
+        proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
+        test_resp = requests.get("https://www.freepik.com", proxies=proxies, timeout=10)
+        status = "✅ Working" if test_resp.status_code == 200 else f"⚠️ Status: {test_resp.status_code}"
+    except Exception as e:
+        status = f"⚠️ Test failed: {str(e)[:50]}"
+    
+    await update.message.reply_text(
+        f"✅ *Proxy Set*\n\n"
+        f"Proxy: `{VALIDATION_PROXY}`\n"
+        f"Test: {status}\n\n"
+        f"_This proxy will be used for /addcloudc and /add commands._",
+        parse_mode='Markdown'
+    )
+
+
 async def bonus_command(update: Update, context):
     """Handle /bonus command - Admin gives bonus accounts to all membership users
     Usage: /bonus 2 or /bonus 3 (number of extra accounts)
