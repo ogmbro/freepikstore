@@ -8,16 +8,6 @@ import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-const categories = [
-  { id: 'all', name: 'All Products' },
-  { id: 'ai-tools', name: 'AI Tools' },
-  { id: 'streaming', name: 'Streaming' },
-  { id: 'gaming', name: 'Gaming' },
-  { id: 'vpn', name: 'VPN' },
-  { id: 'education', name: 'Education' },
-  { id: 'software', name: 'Software' },
-];
-
 const sortOptions = [
   { id: 'newest', name: 'Newest' },
   { id: 'price-low', name: 'Price: Low to High' },
