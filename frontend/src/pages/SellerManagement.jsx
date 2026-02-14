@@ -292,6 +292,17 @@ const SellerManagement = () => {
           Pending Products
         </button>
         <button
+          onClick={() => setActiveTab('approved')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'approved'
+              ? 'bg-amber-600 text-white'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+          data-testid="approved-tab"
+        >
+          Featured
+        </button>
+        <button
           onClick={() => setActiveTab('sellers')}
           className={`px-4 py-2 rounded-lg font-medium transition-colors ${
             activeTab === 'sellers'
