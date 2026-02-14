@@ -14973,11 +14973,14 @@ async def api_health_check():
 async def startup():
     global bot, TELEGRAM_BOT_TOKEN
     
-    # Initialize settings
-    await get_settings()
+    # Wrap entire startup in try/except so server always starts even if DB/bot fails
+    try:
+        # Initialize settings
+        await get_settings()
+    except Exception as e:
+        logger.error(f"[STARTUP] Failed to initialize settings: {e}")
     
     # USE .env token directly - it's the source of truth
-    # The .env file has the correct token set during deployment
     env_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
     if env_token and len(env_token) > 20:
         TELEGRAM_BOT_TOKEN = env_token
@@ -14998,8 +15001,12 @@ async def startup():
         logger.warning(f"[STARTUP] Could not update token in database: {e}")
     
     # Initialize bot object with correct token
-    bot = Bot(token=TELEGRAM_BOT_TOKEN)
-    logger.info(f"[STARTUP] Bot initialized with token: {TELEGRAM_BOT_TOKEN[:15]}...{TELEGRAM_BOT_TOKEN[-5:]}")
+    try:
+        bot = Bot(token=TELEGRAM_BOT_TOKEN)
+        logger.info(f"[STARTUP] Bot initialized with token: {TELEGRAM_BOT_TOKEN[:15]}...{TELEGRAM_BOT_TOKEN[-5:]}")
+    except Exception as e:
+        logger.error(f"[STARTUP] Failed to initialize bot: {e}")
+        return
     
     # Log environment info for debugging
     disable_bot_val = os.environ.get('DISABLE_BOT', 'NOT_SET')
