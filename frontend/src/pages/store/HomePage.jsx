@@ -5,11 +5,12 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import ProductCard from '../../components/store/ProductCard';
+import FloatingSupport from '../../components/FloatingSupport';
 import { 
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
   Sparkles, Tv, Gamepad2, Shield, BookOpen, Code,
   ChevronRight, ChevronLeft, ArrowRight, Zap, CheckCircle2, Headphones,
-  Package, TrendingUp, Grid3X3, ChevronDown, FolderOpen
+  Package, TrendingUp, Grid3X3, ChevronDown, FolderOpen, Store
 } from 'lucide-react';
 import axios from 'axios';
 
