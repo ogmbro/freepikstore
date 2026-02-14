@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { 
   Store, Users, CheckCircle, XCircle, Clock, Eye, 
   ChevronRight, Search, Filter, Loader2, AlertCircle, Package, Tag, Flag, Phone, Mail, MessageSquare,
-  RefreshCw, DollarSign, Send, Key, Copy
+  RefreshCw, DollarSign, Send, Key, Copy, Star
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
