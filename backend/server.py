@@ -11936,21 +11936,47 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     
     folders = await db.product_folders.find(folder_query, {"_id": 0}).to_list(200)
     
+    # Default pricing for Freepik plans
+    freepik_prices = {
+        "Premium": 350,
+        "Premium+": 450,
+        "Essential": 250,
+        "Business": 550,
+        "Pro": 400,
+    }
+    
     for folder in folders:
-        # Count available stock for this folder
-        stock_count = await db.folder_stock.count_documents({
-            "folder_id": folder["id"],
-            "sold": False
-        })
+        # Check stock based on folder type
+        if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+            stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
+            # Get price from legacy stock
+            pipeline = [
+                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
+                {"$group": {"_id": None, "plans": {"$addToSet": "$plan"}}}
+            ]
+            stats = await db.stock.aggregate(pipeline).to_list(1)
+            if stats:
+                plans = stats[0].get("plans", [])
+                prices = [freepik_prices.get(p, 300) for p in plans if p]
+                folder_price = min(prices) if prices else folder.get("price", 300)
+            else:
+                folder_price = folder.get("price", 300)
+        else:
+            stock_count = await db.folder_stock.count_documents({
+                "folder_id": folder["id"],
+                "sold": False
+            })
+            folder_price = folder.get("price", 0)
         
-        if stock_count > 0 or folder.get("delivery_type") == "manual":
+        # Include folders with stock OR manual delivery OR legacy sync (Freepik)
+        if stock_count > 0 or folder.get("delivery_type") == "manual" or folder.get("is_legacy_sync"):
             products.append({
                 "id": folder.get("id"),
                 "name": folder.get("name", "Product"),
                 "email": "",
                 "description": folder.get("description", ""),
                 "category": folder.get("category_id", "ai-tools"),
-                "price": folder.get("price", 0),
+                "price": folder_price,
                 "original_price": folder.get("original_price"),
                 "image": folder.get("image_url"),
                 "credits": folder.get("credits"),
