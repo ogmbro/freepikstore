@@ -72,6 +72,9 @@ if ZINIPAY_API_KEY:
 bot = None  # Initialized later with correct token
 telegram_app = None
 
+# Global proxy setting for cookie validation (optional)
+VALIDATION_PROXY = None  # Set via /setproxy command
+
 def get_bot():
     """Get the bot instance - uses telegram_app.bot if available"""
     global bot, telegram_app
