@@ -1,182 +1,160 @@
 <analysis>**original_problem_statement:**
-The user has requested a large batch of new features and improvements for the multi-vendor marketplace.
+The user initially requested a large batch of features for their multi-vendor marketplace, including an enhanced reporting system, new Telegram bot commands, UI/UX improvements like a Buy Now button and featured products, and shop page enhancements.
 
-PRODUCT REQUIREMENTS:
-1.  **Enhanced Report System (Phase 2):**
-    *   Reports must include the purchased product credentials (e.g., email, password) so the admin or seller can verify them.
-    *   The credentials should be displayed in a clean, user-friendly format (e.g., ) and be visible by default without extra clicks.
-    *   Both admins and mini-sellers should be able to view and act on reports relevant to them.
-    *   Actionable options on a report should include: Send Note to User, Give Replacement, and Process Refund.
-2.  **New Telegram Bot Commands:**
-    *   : To add stock to the cloud with checking.
-    *   : To remove all cloud stock.
-    *   : To get a zip file of all available accounts from all stock types.
-    *   Update the  command to include instructions for these new commands.
-3.  **Frontend UI/UX Enhancements:**
-    *   Add a **Buy Now** button to product detail pages, which takes the user directly to checkout.
-    *   Implement **floating support buttons** (WhatsApp, Facebook) on the store pages. The contact links should be configurable from the admin panel.
-4.  **Featured Products System:**
-    *   Admins must be able to mark a seller's approved product as featured from the admin panel.
-    *   Featured seller products should be displayed in a dedicated section on the main store homepage.
-5.  **Shop & Purchase Flow Improvements:**
-    *   Remove all demo products from the main  page.
-    *   When a category filter is applied on the shop page, it should *only* display products belonging to that category.
-    *   For manual delivery products, the purchase flow must collect the buyer's contact information (e.g., WhatsApp number, Facebook ID).
-    *   After a manual purchase, a Telegram notification should be sent to the admin containing the contact information for both the buyer and the seller, enabling the admin to act as a middleman.
+Throughout the session, the scope expanded to address several critical bugs and new requests, including:
+1.  Fixing a non-functional  Telegram command.
+2.  Implementing real-time cookie validation (against the Freepik API) for stock-adding commands.
+3.  Adding proxy support for the validation process via a  command.
+4.  Refining validation logic to reject payment failed or expired accounts.
+5.  Removing hardcoded demo products from the shop.
+6.  Resolving issues where products disappeared from the shop page after the demo products were removed.
+7.  The latest and most critical issue is that the bot turns off and product data disappears when the agent's session ends, indicating a persistence problem.
+8.  A request to change the admin panel login credentials.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The agent has implemented a significant portion of the user's recent requests. A comprehensive, two-phase report management system is now in place for both admins and sellers, allowing them to view purchased credentials and take actions like sending notes, offering replacements, or processing refunds. The backend logic for new Telegram bot commands, a Buy Now button, and an admin-managed Featured Seller Products system has been created. The frontend has been updated with a Buy Now button, a new Featured tab in the admin panel, and a new section on the homepage to display these featured products.
+The application is a multi-vendor marketplace with a React frontend and FastAPI backend. Most of the user's initial feature requests have been implemented and debugged. This includes a complete report management system, a Buy Now button, a working Featured Products system, and a dynamic shop page with category filtering.
+
+The Telegram bot has been significantly enhanced with new commands (, , , ). The core  command was completely rewritten to perform robust, real-time validation of cookies against a third-party service (Freepik), with optional proxy support.
+
+However, the application's stability is compromised by a critical persistence issue causing the bot to go offline and product data to vanish between sessions.
 
 **Last working item**:
-- **Last item agent was working:** The agent was attempting to verify the Featured Seller Products feature. It added a Featured tab to the admin panel and implemented the API and UI to mark seller products as featured. However, after marking a product, it was not appearing on the homepage as expected. The agent was last seen attempting to debug this by directly calling the APIs.
-- **Status:** IN PROGRESS
+- **Last item agent was working:** The user reported that after a session ends (agent sleep), the Telegram bot turns off and previously visible products are no longer showing on the web dashboard. They also requested to change the admin login ID to . The agent acknowledged these critical issues and was about to begin the investigation.
+- **Status:** NOT STARTED
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Manual testing using  and screenshots. First, fix the bug. Then, use the admin UI to feature a product. Finally, take a screenshot of the homepage to verify the product appears correctly.
+- **Which testing method agent to use?** Manual testing.
+    1.  **Admin Credentials:** Use  to find where credentials are set (likely ), update them with , and restart the backend.
+    2.  **Persistence Issues:** This requires a multi-step investigation. Check  for the bot token's persistence. Use  shell to inspect the  collection after a restart. Review the  endpoint logic in  again to ensure it's not flawed.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Featured seller products are not appearing on the homepage (P0)**
+- **Issue 1: Core application state is not persisting across sessions (P0)**
+- **Issue 2: Set Admin Panel Credentials (P1)**
 
 **Issues Detail:**
--   **Issue 1:** Featured seller products are not appearing on the homepage
-    -   **Attempted fixes:** The agent implemented the  API, a Featured tab in , and a display section in . An attempt to feature a product via the UI did not result in it appearing on the homepage.
-    -   **Next debug checklist:**
-        1.  Examine the logic in the  function in . Verify the database query and conditions for featuring a product.
-        2.  Inspect  in  to ensure the correct API endpoint is being called.
-        3.  Use  to manually  to the  endpoint for an approved product.
-        4.  Use  to  from  to check if the API returns the correct data.
-        5.  Check the browser's developer console on the homepage for any errors related to fetching or rendering featured products.
-    -   **Why fix this issue and what will be achieved with the fix?** This is a core part of the user's latest request to allow admins to promote seller products on the homepage.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** Both
-    -   **Blocked on other issue:** None. This is the primary blocker.
+- **Issue 1:** Core application state is not persisting across sessions
+    - **Attempted fixes:** None. The issue was just reported.
+    - **Next debug checklist:**
+        1.  **Bot Persistence:** Check if the  in  is being reset or ignored on restart. Verify the bot initialization logic in .
+        2.  **Data Persistence:** Use the  shell to confirm if data in the  collection is being unexpectedly deleted or if the database is being reset.
+        3.  **API Logic:** Re-examine the  endpoint in . Ensure it correctly fetches from  without relying on any transient state that is lost on restart.
+    - **Why fix this issue and what will be achieved with the fix?** This is a fundamental stability issue. The application is unusable if the bot is not reliably online and product data is ephemeral.
+    - **Status:** NOT STARTED
+    - **Is recurring issue?** Y (The products not showing symptom has appeared before, though for different reasons).
+    - **Should Test frontend/backend/both after fix?** Both.
+    - **Blocked on other issue:** None. This is the top priority.
+- **Issue 2:** Set Admin Panel Credentials
+    - **Attempted fixes:** None.
+    - **Next debug checklist:**
+        1.  Use  to locate the admin authentication logic in .
+        2.  Use  to update the admin username/ID to . The password should also be set (propose setting it to the same value if not specified).
+        3.  Restart the backend service.
+    - **Why fix this issue and what will be achieved with the fix?** Fulfills a direct user request for account access.
+    - **Status:** NOT STARTED
+    - **Is recurring issue?** N
+    - **Should Test frontend/backend/both after fix?** Backend (confirming login).
+    - **Blocked on other issue:** None.
 
 **In progress Task List**:
--   **Task 1: Complete implementation of the user's large feature batch (P1)**
-
-**Task Detail:**
--   **Task 1:** Complete implementation of the user's large feature batch
-    -   **Where to resume:** First, resolve the Featured Products bug (Issue 1). Once fixed, proceed to the Upcoming and Future Tasks list to implement the remaining features from the user's last request.
-    -   **What will be achieved with this?** All recent user requests will be fulfilled, including shop page cleanup, improved filtering, and the manual order contact flow.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Both
-    -   **Blocked on something:** Issue 1: Featured seller products not appearing on the homepage.
+None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-  - **Task 1 (P0): Shop Page Cleanup & Filter Logic:**
-    - Edit  to remove hardcoded demo products.
-    - Modify the product fetching and filtering logic in  to ensure that when a category is selected, only products from that specific category are displayed.
-  - **Task 2 (P1): Manual Order Contact Info Flow:**
-    - Update the checkout process for manual delivery products to include a form for the user to enter their contact info (WhatsApp/Facebook).
-    - Modify the backend order creation endpoint in  to save this contact info.
-    - Enhance the Telegram notification function in  to include the buyer's and seller's contact details for manual orders.
+  - **Task 1 (P1): Implement Admin UI for Floating Support Buttons:** The frontend component and API exist, but the admin panel lacks a settings page to configure the WhatsApp and Facebook URLs.
 - **Future Tasks:**
-  - **Task 1 (P2): Wildcard Subdomain Support:** Implement server-side logic in  to handle wildcard subdomains () for seller stores, contingent on user setting up DNS.
+  - **Task 1 (P2): Wildcard Subdomain Support:** Implement server-side logic to handle  for seller stores.
+  - **Task 2 (P2): Refactor :** The main backend file is extremely large and handles API routes, bot logic, and database models. It should be broken into smaller, dedicated modules.
 
 **Completed work in this session**
-- **Enhanced Report System (Admin & Seller) (DONE):**
-  - Implemented a full-featured Reports tab in  (admin) and  (seller).
-  - Reports now display purchased credentials and allow actions: Send Note, Give Replacement, Process Refund.
-  - Telegram notifications for reports now include full contact details.
-- **User-Friendly Credential Display in Reports (DONE):**
-  - Updated  and  to format credentials as a simple key-value list.
-- **Buy Now Button (DONE):**
-  - Added a Buy Now button to  for direct checkout.
-- **New Telegram Commands (Backend DONE):**
-  - Added backend logic for , ,  in .
-- **Floating Support Buttons (Partial DONE):**
-  - Created API in  and  component. Requires admin configuration to be visible.
-- **Featured Seller Products (Partial DONE):**
-  - Created API in  and admin UI in . Blocked by a bug preventing products from appearing on the homepage.
+- **Featured Seller Products (FIXED):** Resolved a bug preventing featured products from displaying on the homepage.
+- **Shop Page & Filtering (IMPROVED):** Refactored the shop page to use dynamic categories, fixed filtering logic, and resolved an issue where products were not displaying. Added a Back to Home button.
+- **Telegram Bot Commands (FIXED & ENHANCED):**
+    - Fixed multiple critical bugs in the  command.
+    - Re-engineered  to perform live cookie validation with proxy support.
+    - Added a  command.
+    - Updated validation to reject invalid/expired accounts.
+    - Updated the bot's token in the environment.
+- **Demo Product Removal (DONE):** Wrote and executed a script to remove unwanted demo products from the database.
+- **Manual Order Flow (VERIFIED):** The contact information form for manual orders was implemented and verified by the testing agent.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-None.
+The issue of products not appearing on the shop page has recurred, pointing towards a deeper problem with either the data lifecycle or environment persistence.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Frontend:** React, Vite, TailwindCSS, React Router
--   **Backend:** Python, FastAPI, python-telegram-bot
--   **Database:** MongoDB (motor)
--   **Architecture:** SPA with a Python backend API.
+- **Frontend:** React, Vite, TailwindCSS
+- **Backend:** Python, FastAPI, python-telegram-bot
+- **Database:** MongoDB
+- **Key Logic:** Real-time cookie validation via external HTTP requests within a Telegram bot handler.
 
 **key DB schema**
--   **seller_products:** Added .
--   **seller_reports:** Added , ,  (, , , , ), .
--   **support_settings:**  (New inferred collection).
+- No schema changes were made, but the agent worked extensively with the following collections:
+- ****: Now the primary source for the main shop page.
+- ****: Demo products were deleted from here.
+- ****: The destination for the  command.
+- ****: Used to dynamically populate shop filters.
 
 **changes in tech stack**
 None.
 
 **All files of reference**
--   : Major updates for new APIs (reports actions, featured products, support settings) and new Telegram commands.
--   : Major updates for a complete reports management UI and the new Featured products tab.
--   : Updated to include a comprehensive reports tab for sellers.
--   : Updated to display featured seller products and the floating support component.
--   : Updated to add the Buy Now button.
--   : New component for floating support buttons.
+-   
+-   
+-   
+-   
+-   
+-   
 
 **Areas that need refactoring**:
-- , , and  have become very large and complex. They should be broken down into smaller, more focused modules/components in the future to improve maintainability.
+-  is critically oversized. It combines API endpoints, extensive Telegram bot command logic, and direct database calls, making it difficult to maintain. It should be broken down into separate files for routes, bot handlers, and services/database logic.
 
 **key api endpoints**
--    (POST)
--    (POST)
--    (POST)
--    (GET, POST)
--    (GET)
--    (POST)
--    (GET)
+-    (Modified to fetch from )
 
 **Critical Info for New Agent**
--   **Priority 1: Fix Featured Products:** Your immediate task is to debug and fix the Featured Seller Products feature. Products marked as featured in the admin panel are not appearing on the homepage. This is the main blocker.
--   **In-Progress Feature Batch:** You are in the middle of a large feature implementation. After fixing the blocker, you must continue with the remaining tasks: cleaning up the shop page, fixing the category filter, and implementing the contact info collection flow for manual orders.
--   **Large Component Files:** Be cautious when editing  and . They contain a lot of logic and are prone to syntax errors.
+-   **Priority #1 is Persistence:** Your immediate and most critical task is to solve the persistence problem. The user reports the bot turning off and products disappearing after a session ends. Investigate if  changes and database writes are truly permanent in this environment. This is a show-stopping bug.
+-   **Admin Credential Change:** The user's second request is to change the admin login ID to . This is likely a simple change in  but is a high priority for the user.
+-   ** is Fragile:** This single file is the heart of the backend and has undergone massive changes. Be extremely cautious when editing it. The long-term solution is to refactor it, but for now, focus on targeted, safe edits.
+-   **Product Display Logic:** The main shop page now displays products from the  collection, intentionally showing them even with 0 stock. Do not mistake this for a bug; it was a deliberate change to match the behavior of the Featured section.
 
 **documents and test reports created in this job**
 -   
--   
--   
+-    (updated during the session)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User Request:** Add a large batch of features: new Telegram commands, Buy Now button, featured products, shop page filtering, manual order contact collection, and floating support buttons. (IN PROGRESS)
-2.  **User Feedback:** Make credentials in reports user-friendly and visible by default. (COMPLETED)
-3.  **User Request:** Reports should show credentials; both admin and sellers should have Note, Replace, Refund actions. (COMPLETED)
-4.  **User Confirmation:** Yes - approval to proceed with the report system implementation. (HANDLED)
-5.  **User Request:** Initial request for the enhanced report system with contact info and Telegram notifications. (COMPLETED)
-6.  **User Request:** Update the credentials display format. (COMPLETED)
+1.  **Request:** Fix bot turning off, products disappearing after agent sleeps, and set admin credentials to . (PENDING)
+2.  **Request:** Products from Featured should also be on the All Products page; add a Back button to the shop. (COMPLETED)
+3.  **Bug Report:** After deleting demo products, all products vanished. (COMPLETED)
+4.  **Request:** Reject payment failed cookies during validation and remove all demo products. (COMPLETED)
+5.  **Question:** Are invalid/expired cookies added to stock? (ANSWERED & ACTIONED)
+6.  **Complaint:** Code changes aren't live after deployment. (ANSWERED)
+7.  **Request:** Use a new bot token. (COMPLETED)
+8.  **Request:** The  command needs real validation and proxy support. (COMPLETED)
+9.  **Bug Report:** The  validation is too strict and fails all cookies. (COMPLETED)
+10. **Bug Report:** The  command is not working. (COMPLETED)
 
 **Project Health Check:**
--   **Broken:** The Featured Seller Products functionality is not working correctly.
--   **Mocked:** None.
+-   **Broken:** The application's core state (bot process, product data) is not persisting between sessions, rendering it unstable for production use.
 
 **3rd Party Integrations**
--   **Telegram Bot API:** Used for admin notifications and new bot commands.
+-   **Telegram Bot API:** Used for admin notifications and stock management. The integration is deep and complex.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES (used twice for the report system implementation).
+-   **Testing agent used after significant changes:** YES
 -   **Troubleshoot agent used after agent stuck in loop:** NO
 -   **Test files created:** None.
--   **Known regressions:** None.
+-   **Known regressions:** Product visibility on the shop page is a recurring issue, with the latest instance pointing to a fundamental persistence problem.
 
 **Credentials to test flow:**
-To test flows, you will need to:
-1.  Register a new user on the website.
-2.  Log in as that user and apply to be a seller.
-3.  Log in as the admin to approve the seller application.
-4.  Log back in as the seller to access the dashboard and add products.
-5.  Log back in as admin to approve products.
+-   **Admin:** The login ID needs to be changed to . The password needs to be set (you may need to confirm with the user or set a default).
+-   **Seller/User:** Standard registration flow applies.
 
 **What agent forgot to execute**
-The following tasks from the user's latest request have not been started yet:
--   Removing demo products from the  page.
--   Fixing the category filter logic on the  page.
--   Implementing the contact information collection flow for manual purchases and the corresponding admin notification.</analysis>
+-   The UI for configuring floating support buttons (WhatsApp/Facebook) in the admin panel was requested but has not been implemented.</analysis>
