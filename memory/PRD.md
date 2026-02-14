@@ -44,6 +44,7 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
 - **Security Fix**: Stripped credential fields (email, password, cookie) from public `/api/store/featured-products` endpoint
 - **Admin Password**: Set to `@OGM010b` and removed default password hint from login page
 - **Product Persistence Verified**: MongoDB data persists across restarts (3 product_folders, 111 cloud_stock)
+- **Deployment Fix**: Cleaned requirements.txt (128 → 38 packages), fixed motor/pymongo compatibility, made imports resilient, hardened startup event
 
 ## Known Issues
 1. **Bot Conflict (Expected)**: When both preview and deployed instances use same token, 409 Conflict errors occur. Only one instance should poll at a time.
