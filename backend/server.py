@@ -11926,7 +11926,42 @@ async def get_store_products(category: str = None, sort: str = "newest"):
                 "product_type": "store"
             })
     
-    # 2. Get cookie stock items (only when no specific category is selected OR when AI Tools is selected)
+    # 2. Get product folders (main products like Freepik, CapCut etc.)
+    folder_query = {"is_active": True}
+    if category and category != "all":
+        # Try to find category by name
+        cat_doc = await db.categories.find_one({"name": {"$regex": f"^{re.escape(category)}$", "$options": "i"}})
+        if cat_doc:
+            folder_query["category_id"] = cat_doc.get("id")
+    
+    folders = await db.product_folders.find(folder_query, {"_id": 0}).to_list(200)
+    
+    for folder in folders:
+        # Count available stock for this folder
+        stock_count = await db.folder_stock.count_documents({
+            "folder_id": folder["id"],
+            "sold": False
+        })
+        
+        if stock_count > 0 or folder.get("delivery_type") == "manual":
+            products.append({
+                "id": folder.get("id"),
+                "name": folder.get("name", "Product"),
+                "email": "",
+                "description": folder.get("description", ""),
+                "category": folder.get("category_id", "ai-tools"),
+                "price": folder.get("price", 0),
+                "original_price": folder.get("original_price"),
+                "image": folder.get("image_url"),
+                "credits": folder.get("credits"),
+                "account_type": None,
+                "plan": None,
+                "product_type": "folder",
+                "stock_count": stock_count,
+                "delivery_type": folder.get("delivery_type", "instant")
+            })
+    
+    # 3. Get cookie stock items (only when no specific category is selected OR when AI Tools is selected)
     if not category or category == "all" or category.lower() == "ai tools":
         stock_query = {"sold": False}
         stock_items = await db.stock.find(stock_query, {"_id": 0, "file_content": 0}).to_list(100)
