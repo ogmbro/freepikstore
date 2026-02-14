@@ -1888,9 +1888,10 @@ async def add_cloud_command(update: Update, context):
 
 
 async def add_cloud_with_check_command(update: Update, context):
-    """Handle /addcloudc command - Admin adds stock to cloud WITH validation
+    """Handle /addcloudc command - Admin adds stock to cloud WITH real validation
     Usage: Reply to a ZIP/RAR file with /addcloudc
     Only admin can use this command
+    Validates each cookie against Freepik API (like /add command)
     """
     user = update.effective_user
     admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
@@ -1901,10 +1902,13 @@ async def add_cloud_with_check_command(update: Update, context):
     
     replied_msg = update.message.reply_to_message
     if not replied_msg or not replied_msg.document:
+        proxy_status = f"🌐 Proxy: `{VALIDATION_PROXY}`" if VALIDATION_PROXY else "🌐 Proxy: Not set (use /setproxy)"
         await update.message.reply_text(
-            "📁 *Add Cloud Stock with Validation*\n\n"
+            "📁 *Add Cloud Stock with Real Validation*\n\n"
             "Reply to a ZIP or RAR file with `/addcloudc` to add files to cloud stock.\n\n"
-            "_Each cookie will be validated one-by-one before adding._",
+            "⚡ Each cookie will be validated against Freepik API one-by-one.\n"
+            "⏱️ This takes ~2 seconds per cookie.\n\n"
+            f"{proxy_status}",
             parse_mode='Markdown'
         )
         return
@@ -1921,6 +1925,8 @@ async def add_cloud_with_check_command(update: Update, context):
     )
     
     try:
+        import asyncio
+        
         file = await context.bot.get_file(replied_msg.document.file_id)
         file_bytes = await file.download_as_bytearray()
         raw_bytes = bytes(file_bytes)
@@ -1963,17 +1969,22 @@ async def add_cloud_with_check_command(update: Update, context):
                                 logger.error(f"Error reading {name}: {e}")
             except Exception as e:
                 await processing_msg.edit_text(f"❌ RAR error: {str(e)[:200]}", parse_mode='Markdown')
+                shutil.rmtree(temp_dir, ignore_errors=True)
                 return
         
-        shutil.rmtree(temp_dir)
+        shutil.rmtree(temp_dir, ignore_errors=True)
         
         if not extracted_files:
             await processing_msg.edit_text("❌ No .txt files found in archive.", parse_mode='Markdown')
             return
         
+        proxy_note = f"\n🌐 Using proxy" if VALIDATION_PROXY else ""
         await processing_msg.edit_text(
-            f"🔄 *Validating {len(extracted_files)} cookies one-by-one...*\n\n"
-            f"_This may take a while._",
+            f"🔄 *Validating {len(extracted_files)} cookies...*{proxy_note}\n\n"
+            f"⏱️ ~2 sec per cookie\n"
+            f"✅ Valid: 0\n"
+            f"❌ Invalid: 0\n"
+            f"⏭️ Duplicates: 0",
             parse_mode='Markdown'
         )
         
@@ -1983,52 +1994,57 @@ async def add_cloud_with_check_command(update: Update, context):
         added_count = 0
         invalid_count = 0
         duplicate_count = 0
+        last_email = ""
+        last_credits = 0
         
         for idx, file_data in enumerate(extracted_files):
             try:
                 file_name = file_data['filename']
                 file_content = file_data['content']
                 
-                # Check for duplicates
+                # Decode content
+                cookie_content = None
+                encodings = ['utf-8', 'utf-8-sig', 'utf-16', 'cp1252', 'latin-1']
+                for enc in encodings:
+                    try:
+                        cookie_content = file_content.decode(enc)
+                        break
+                    except:
+                        continue
+                
+                if not cookie_content:
+                    cookie_content = file_content.decode('utf-8', errors='replace')
+                
+                # Check for duplicates by content hash
                 content_hash = hashlib.md5(file_content).hexdigest()
                 existing = await db.cloud_stock.find_one({"content_hash": content_hash})
                 if existing:
                     duplicate_count += 1
                     continue
                 
-                # Parse cookie text for basic validation
-                cookie_text = file_content.decode('utf-8', errors='ignore')
+                # Real validation against Freepik API
+                validation = await validate_cookie_for_purchase(cookie_content, use_proxy=True)
                 
-                # Basic validation - check if file has reasonable content that looks like cookie data
-                # Cookies can be in Netscape format (tab-separated), JSON, or key=value format
-                stripped = cookie_text.strip()
-                has_content = len(stripped) > 20  # Minimum reasonable length
-                
-                # Check for common cookie patterns:
-                # - Netscape format: contains tabs and multiple lines
-                # - JSON format: contains { and }
-                # - Key=value format: contains = 
-                # - Contains common cookie domains or tokens
-                looks_like_cookie = (
-                    '\t' in cookie_text or  # Netscape format
-                    ('{' in cookie_text and '}' in cookie_text) or  # JSON format
-                    'GR_TOKEN' in cookie_text or  # Freepik specific
-                    'freepik.com' in cookie_text.lower() or  # Freepik domain
-                    '.freepik.' in cookie_text.lower() or  # Freepik subdomain
-                    ('=' in cookie_text and len(stripped.split('\n')) >= 1)  # Key=value pairs
-                )
-                
-                is_valid = has_content and looks_like_cookie
-                
-                if not is_valid:
+                if not validation or not validation.get('valid'):
                     invalid_count += 1
+                    # Small delay to avoid rate limiting
+                    await asyncio.sleep(1)
                     continue
                 
-                # Parse filename for details (email might be in filename)
-                base_name = file_name.replace('.txt', '')
-                email = base_name if '@' in base_name else base_name
-                plan = 'Cloud'
-                credits = 0
+                # Cookie is valid - extract details
+                email = validation.get('email', 'Unknown')
+                plan = validation.get('plan', 'Cloud')
+                credits = validation.get('credits', 0)
+                credits_total = validation.get('credits_total', 0)
+                account_type = validation.get('account_type', 'Individual')
+                team_name = validation.get('team_name', 'N/A')
+                team_members = validation.get('team_members', 0)
+                country = validation.get('country', 'N/A')
+                status = validation.get('status', 'N/A')
+                next_billing = validation.get('next_billing', 'N/A')
+                
+                last_email = email
+                last_credits = credits
                 
                 # Add to cloud_stock
                 stock_data = {
@@ -2039,41 +2055,66 @@ async def add_cloud_with_check_command(update: Update, context):
                     "email": email,
                     "plan": plan,
                     "credits": credits,
+                    "credits_total": credits_total,
                     "product_id": product_id,
                     "sold": False,
                     "stock_type": "cloud",
                     "validated": True,
-                    "added_by": "admin_cloud_checked",
+                    "account_type": account_type,
+                    "team_name": team_name,
+                    "team_members": team_members,
+                    "country": country,
+                    "status": status,
+                    "next_billing": next_billing,
+                    "added_by": "admin_cloud_validated",
                     "added_at": datetime.now(timezone.utc).isoformat()
                 }
                 
                 await db.cloud_stock.insert_one(stock_data)
                 added_count += 1
                 
-                # Update progress every 10 files
-                if (idx + 1) % 10 == 0:
-                    try:
-                        await processing_msg.edit_text(
-                            f"🔄 *Validating cookies...*\n\n"
-                            f"Progress: {idx + 1}/{len(extracted_files)}\n"
-                            f"✅ Valid: {added_count}\n"
-                            f"❌ Invalid: {invalid_count}\n"
-                            f"⏭️ Duplicates: {duplicate_count}",
-                            parse_mode='Markdown'
-                        )
-                    except:
-                        pass
+                # Delay between validations
+                await asyncio.sleep(1)
+                
+                # Update progress
+                try:
+                    def format_credits(num):
+                        if num >= 1000000:
+                            return f"{num / 1000000:.1f}M"
+                        elif num >= 1000:
+                            return f"{num // 1000}k"
+                        return str(num)
+                    
+                    await processing_msg.edit_text(
+                        f"🔄 *Validating cookies one-by-one...*\n\n"
+                        f"📊 Progress: {idx + 1}/{len(extracted_files)}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━\n"
+                        f"✅ Valid: {added_count}\n"
+                        f"❌ Invalid: {invalid_count}\n"
+                        f"⏭️ Duplicates: {duplicate_count}\n"
+                        f"━━━━━━━━━━━━━━━━━━━━\n"
+                        f"📝 Last: `{last_email[:25]}...`\n"
+                        f"💎 Credits: *{format_credits(last_credits)}*",
+                        parse_mode='Markdown'
+                    )
+                except:
+                    pass
                 
             except Exception as e:
                 logger.error(f"Error processing {file_data['filename']}: {e}")
                 invalid_count += 1
+                await asyncio.sleep(1)
+        
+        # Final summary
+        total_cloud = await db.cloud_stock.count_documents({"sold": False})
         
         await processing_msg.edit_text(
             f"✅ *Cloud Stock Added with Validation*\n\n"
             f"✅ Valid & Added: {added_count}\n"
-            f"❌ Invalid: {invalid_count}\n"
+            f"❌ Invalid/Expired: {invalid_count}\n"
             f"⏭️ Duplicates: {duplicate_count}\n"
-            f"📊 Total Processed: {len(extracted_files)}",
+            f"📊 Total Processed: {len(extracted_files)}\n\n"
+            f"☁️ Total Cloud Stock: {total_cloud}",
             parse_mode='Markdown'
         )
         
