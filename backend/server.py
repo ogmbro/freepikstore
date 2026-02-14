@@ -1557,8 +1557,9 @@ async def admin_help_command(update: Update, context):
 
 `/addcloudc` - Add to cloud with VALIDATION
 ↳ Reply to ZIP/RAR file
-↳ Checks each cookie one-by-one
-↳ Only valid cookies are added
+↳ Validates each cookie against Freepik API
+↳ Only valid cookies are added (~2 sec each)
+↳ Uses proxy if set via /setproxy
 
 `/rmcloud` - Remove ALL cloud stock
 ↳ Clears entire cloud\\_stock collection
@@ -1567,6 +1568,12 @@ async def admin_help_command(update: Update, context):
 `/gethits` - Download valid accounts as ZIP
 ↳ Gets all valid accounts (bot + cloud)
 ↳ Sends as downloadable ZIP file
+
+`/setproxy` - Set proxy for cookie validation
+↳ `/setproxy http://ip:port` - Set HTTP proxy
+↳ `/setproxy socks5://ip:port` - Set SOCKS5 proxy
+↳ `/setproxy clear` - Remove proxy
+↳ Optional - used for /add and /addcloudc
 
 `/clears` - Clear regular stock
 ↳ `/clears` - Clear unsold only
