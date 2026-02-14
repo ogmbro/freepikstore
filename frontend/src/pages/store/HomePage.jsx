@@ -645,7 +645,7 @@ const HomePage = () => {
                       }`}>
                         <div className="aspect-[4/3] relative overflow-hidden">
                           <img
-                            src={product.images?.[0] ? `${API_URL}${product.images[0]}` : '/images/placeholder.png'}
+                            src={product.image_url ? `${API_URL}${product.image_url}` : (product.images?.[0] ? `${API_URL}${product.images[0]}` : '/images/placeholder.png')}
                             alt={product.name}
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
