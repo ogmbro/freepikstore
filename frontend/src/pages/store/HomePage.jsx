@@ -729,6 +729,9 @@ const HomePage = () => {
           </div>
         </div>
       </footer>
+
+      {/* Floating Support Buttons */}
+      <FloatingSupport />
     </div>
   );
 };
