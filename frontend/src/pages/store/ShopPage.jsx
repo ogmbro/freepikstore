@@ -32,11 +32,16 @@ const ShopPage = () => {
   const { theme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
     fetchProducts();
@@ -50,11 +55,38 @@ const ShopPage = () => {
     setSearchParams(params);
   }, [selectedCategory, sortBy, searchQuery, setSearchParams]);
 
+  const fetchCategories = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/store/categories`);
+      const backendCategories = response.data.categories || [];
+      // Add "All Products" at the beginning
+      setCategories([
+        { id: 'all', name: 'All Products', slug: 'all' },
+        ...backendCategories.map(cat => ({
+          id: cat.slug || cat.id,
+          name: cat.name,
+          slug: cat.slug || cat.id
+        }))
+      ]);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      setCategories([{ id: 'all', name: 'All Products', slug: 'all' }]);
+    }
+  };
+
   const fetchProducts = async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (selectedCategory !== 'all') params.set('category', selectedCategory);
+      if (selectedCategory !== 'all') {
+        // Find the category name to send to the backend
+        const category = categories.find(c => c.slug === selectedCategory || c.id === selectedCategory);
+        if (category) {
+          params.set('category', category.name);
+        } else {
+          params.set('category', selectedCategory);
+        }
+      }
       if (sortBy) params.set('sort', sortBy);
       
       const response = await axios.get(`${API_URL}/api/store/products?${params.toString()}`);
