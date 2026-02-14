@@ -77,6 +77,32 @@ const ProductDetailPage = () => {
     return credits;
   };
 
+  // Handle Buy Now - Add to cart and go to checkout
+  const handleBuyNow = (item) => {
+    if (!isLoggedIn) {
+      toast.info('Please login to purchase');
+      navigate('/store/login');
+      return;
+    }
+    
+    if (!isInCart(item.id)) {
+      addToCart({
+        id: item.id,
+        productId: product.id,
+        name: product.name,
+        price: item.custom_price_bdt || item.price,
+        image: product.image,
+        email: item.email,
+        plan: item.plan,
+        credits: item.credits,
+        warranty_days: item.warranty_days || product.warranty_days || 0,
+        delivery_type: item.delivery_type || product.delivery_type || 'instant',
+        stock_type: item.stock_type
+      });
+    }
+    navigate('/store/checkout');
+  };
+
   // Filter items by selected plan (or show all if "All" selected)
   const filteredItems = (() => {
     if (!selectedPlan || selectedPlan.name === 'All') {
