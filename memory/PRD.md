@@ -82,6 +82,26 @@ Build a professional e-commerce website "AI Bazaar" as a public-facing marketpla
    - All parties (admin, seller, user) receive Telegram notifications on actions
    - WhatsApp numbers are clickable links (wa.me)
 
+9. **Featured Seller Products** (Feb 14, 2025) ✅ COMPLETE
+   - Admin can mark approved seller products as "featured"
+   - Featured products displayed in dedicated "Seller Products" section on homepage
+   - Admin panel "Featured" tab in Seller Management
+   - API: `/api/admin/seller-products/{id}/feature` (toggle featured)
+   - API: `/api/store/featured-seller-products` (get featured products)
+
+10. **Shop Page Improvements** (Feb 14, 2025) ✅ COMPLETE
+    - Dynamic categories fetched from backend (not hardcoded)
+    - Category filter shows only products from selected category
+    - Active filter badge with "X" to clear
+    - URL updates with category parameter
+
+11. **Manual Order Contact Flow** (Feb 14, 2025) ✅ COMPLETE
+    - After purchasing manual delivery product, contact form modal appears
+    - Collects buyer WhatsApp (required) and Facebook ID (optional)
+    - Submits to `/api/store/manual-order/{order_id}/contact`
+    - Admin receives Telegram notification with buyer and seller contact info
+    - Admin acts as middleman between buyer and seller
+
 ### 🔄 In Progress
 - Membership expiration bug (0 days shows but not expired)
 
