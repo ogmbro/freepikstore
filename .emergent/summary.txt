@@ -1,150 +1,182 @@
 <analysis>**original_problem_statement:**
-The user's goal is to build a professional e-commerce website, AI Bazaar, as a public-facing marketplace for various digital products (e.g., AI tools, software, Freepik accounts). This is an evolution from an initial Telegram-based e-commerce bot. The system includes a web-based admin panel for comprehensive management.
+The user has requested a large batch of new features and improvements for the multi-vendor marketplace.
 
-**PRODUCT REQUIREMENTS:**
-*   **Public Website:** A clean, professional, and responsive marketplace with a hero slider, dynamic product categories, a product folder system (where one product card can lead to a detailed view of multiple stock items), user accounts, and a shopping cart.
-*   **Admin Panel:** Full control over the website content, including a hero slider manager, a dynamic category manager, and a product management system that supports multiple delivery types (instant and manual) and warranties.
-*   **Backend & Data:** The system should handle different product types. Specifically, a Freepik product folder must be created to aggregate all Freepik accounts from the existing bot's database ( collection) and keep them automatically synced. Other products should be managed in a separate collection.
-*   **UX Improvements:** Implement smooth scrolling, fix navigation issues like ensuring pages scroll to the top upon route changes, and ensure mobile UI is responsive and user-friendly.
-*   **Purchase Flow:** Users should be able to view their purchased credentials, request refunds/replacements, and the system must validate stock before delivery.
+PRODUCT REQUIREMENTS:
+1.  **Enhanced Report System (Phase 2):**
+    *   Reports must include the purchased product credentials (e.g., email, password) so the admin or seller can verify them.
+    *   The credentials should be displayed in a clean, user-friendly format (e.g., ) and be visible by default without extra clicks.
+    *   Both admins and mini-sellers should be able to view and act on reports relevant to them.
+    *   Actionable options on a report should include: Send Note to User, Give Replacement, and Process Refund.
+2.  **New Telegram Bot Commands:**
+    *   : To add stock to the cloud with checking.
+    *   : To remove all cloud stock.
+    *   : To get a zip file of all available accounts from all stock types.
+    *   Update the  command to include instructions for these new commands.
+3.  **Frontend UI/UX Enhancements:**
+    *   Add a **Buy Now** button to product detail pages, which takes the user directly to checkout.
+    *   Implement **floating support buttons** (WhatsApp, Facebook) on the store pages. The contact links should be configurable from the admin panel.
+4.  **Featured Products System:**
+    *   Admins must be able to mark a seller's approved product as featured from the admin panel.
+    *   Featured seller products should be displayed in a dedicated section on the main store homepage.
+5.  **Shop & Purchase Flow Improvements:**
+    *   Remove all demo products from the main  page.
+    *   When a category filter is applied on the shop page, it should *only* display products belonging to that category.
+    *   For manual delivery products, the purchase flow must collect the buyer's contact information (e.g., WhatsApp number, Facebook ID).
+    *   After a manual purchase, a Telegram notification should be sent to the admin containing the contact information for both the buyer and the seller, enabling the admin to act as a middleman.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a FastAPI backend and React frontend. The agent has successfully implemented several major features:
-*   A homepage with an admin-managed hero slider and dynamic categories.
-*   A Freepik product folder that syncs with the legacy bot's  database, replicating the bot's exact display logic, including dynamic pricing, account types (Team Owner, Premium, etc.), and plan-based filtering. All 140+ accounts are now visible and scrollable.
-*   A comprehensive multi-delivery system in the admin panel for creating products. Admins can choose between 'Instant' and 'Manual' delivery, set a warranty period, and add specific credentials (Email/Password, Cookie, License Key) for instant delivery products.
-*   A Manual Orders page in the admin panel for staff to manage and fulfill manual purchases.
-*   A differentiated product detail page that shows a complex, filterable view for Freepik products and a simpler list view for standard products (e.g., CapCut).
-*   A complete user purchase flow where users can view purchased credentials and request refunds. The checkout process was enhanced to auto-swap invalid accounts and was fixed to support purchasing both Freepik and standard products.
-*   The My Purchases page bug was fixed.
-*   Significant UI/UX improvements, including smooth scrolling, scroll-to-top on navigation, and multiple mobile layout fixes for the product detail page and homepage product cards.
+The agent has implemented a significant portion of the user's recent requests. A comprehensive, two-phase report management system is now in place for both admins and sellers, allowing them to view purchased credentials and take actions like sending notes, offering replacements, or processing refunds. The backend logic for new Telegram bot commands, a Buy Now button, and an admin-managed Featured Seller Products system has been created. The frontend has been updated with a Buy Now button, a new Featured tab in the admin panel, and a new section on the homepage to display these featured products.
 
 **Last working item**:
-*   **Last item agent was working**: The user reported a critical error during checkout for non-Freepik products. The agent identified that the checkout logic only queried the legacy  collection (for Freepik) and ignored the  collection used for all other products. A fix was implemented in the  endpoint in  to handle both stock sources correctly.
-*   **Status**: USER VERIFICATION PENDING
-*   **Agent Testing Done**: N
-*   **Which testing method agent to use?**: both
-*   **User Testing Done**: N
+- **Last item agent was working:** The agent was attempting to verify the Featured Seller Products feature. It added a Featured tab to the admin panel and implemented the API and UI to mark seller products as featured. However, after marking a product, it was not appearing on the homepage as expected. The agent was last seen attempting to debug this by directly calling the APIs.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** Manual testing using  and screenshots. First, fix the bug. Then, use the admin UI to feature a product. Finally, take a screenshot of the homepage to verify the product appears correctly.
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-*   **Issue 1**: Verify the fix for the checkout process for non-Freepik products. (P0)
-*   **Issue 2**: The membership expiration logic is flawed. Subscriptions show 0 days left but don't expire, and users can still access benefits. (P0 - Critical Revenue Leak)
-*   **Issue 3**: ZiniPay payment integration is blocked due to a  error. (P0 - User Blocker)
-*   **Issue 4**: The  command in the bot results in a Purchase Not Found error. (P2)
+-   **Issue 1: Featured seller products are not appearing on the homepage (P0)**
 
-**Issues Detail**:
-*   **Issue 1: Checkout fails for non-Freepik products**
-    *   **Attempted fixes**: The agent modified the  endpoint in  to correctly locate and update stock items from the  collection for normal products, in addition to the existing logic for the legacy  collection.
-    *   **Next debug checklist**:
-        1.  In the admin panel, create a normal product (e.g., CapCut) with Instant delivery.
-        2.  Add a stock item with credentials to this new product.
-        3.  As a user, navigate to the product page on the website.
-        4.  Add the item to the cart and proceed to checkout, completing the purchase with wallet balance.
-        5.  Verify the purchase is successful and the item appears correctly in the My Purchases page.
-        6.  Confirm the product's stock count has decreased in the admin panel.
-    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical bug blocking the sale of all newly created products on the website.
-    *   **Status**: USER VERIFICATION PENDING
-    *   **Is recurring issue?**: N
-    *   **Should Test frontend/backend/both after fix?**: both
-    *   **Blocked on other issue**: None
-
-*   **Issue 2: Membership system is broken**
-    *   **Attempted fixes**: The agent identified the root cause: there is no background task to deactivate expired memberships. The user was informed but then prioritized website features.
-    *   **Next debug checklist**:
-        1.  Propose implementing a background scheduler (e.g., ) on server startup.
-        2.  The job should periodically query for memberships where  has passed and  is still .
-        3.  For each expired membership, set  to  and send an expiration notification to the user via the bot.
-    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical revenue-leakage bug allowing users to get free access after their subscription ends.
-    *   **Status**: NOT STARTED
-    *   **Is recurring issue?**: Y
-    *   **Should Test frontend/backend/both after fix?**: backend
-    *   **Blocked on other issue**: None
-
-*   **Issue 3: ZiniPay payment integration is blocked**
-    *   **Attempted fixes**: The cause (incorrect redirect URL) was identified in a previous session.
-    *   **Next debug checklist**: Politely ask the user for the exact website domain configured in their ZiniPay brand dashboard and update the  function in .
-    *   **Why fix this issue and what will be achieved with the fix?**: This is a critical blocker preventing the use of a primary local payment method.
-    *   **Status**: BLOCKED (waiting on user input)
-    *   **Is recurring issue?**: N
-    *   **Should Test frontend/backend/both after fix?**: backend
-    *   **Blocked on other issue**: None
+**Issues Detail:**
+-   **Issue 1:** Featured seller products are not appearing on the homepage
+    -   **Attempted fixes:** The agent implemented the  API, a Featured tab in , and a display section in . An attempt to feature a product via the UI did not result in it appearing on the homepage.
+    -   **Next debug checklist:**
+        1.  Examine the logic in the  function in . Verify the database query and conditions for featuring a product.
+        2.  Inspect  in  to ensure the correct API endpoint is being called.
+        3.  Use  to manually  to the  endpoint for an approved product.
+        4.  Use  to  from  to check if the API returns the correct data.
+        5.  Check the browser's developer console on the homepage for any errors related to fetching or rendering featured products.
+    -   **Why fix this issue and what will be achieved with the fix?** This is a core part of the user's latest request to allow admins to promote seller products on the homepage.
+    -   **Status:** IN PROGRESS
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on other issue:** None. This is the primary blocker.
 
 **In progress Task List**:
-*   **Task 1: Complete the Multi-Delivery Product System**
-    *   **Where to resume**: The core logic for creating and displaying different product types is complete. The immediate next step is to test and verify the checkout process for these new normal product types (Issue 1).
-    *   **What will be achieved with this?**: A fully functional and flexible e-commerce system that can sell various digital products with different delivery mechanisms.
-    *   **Status**: IN PROGRESS
-    *   **Should Test frontend/backend/both after fix?**: both
-    *   **Blocked on something**: Finishing Issue 1.
+-   **Task 1: Complete implementation of the user's large feature batch (P1)**
+
+**Task Detail:**
+-   **Task 1:** Complete implementation of the user's large feature batch
+    -   **Where to resume:** First, resolve the Featured Products bug (Issue 1). Once fixed, proceed to the Upcoming and Future Tasks list to implement the remaining features from the user's last request.
+    -   **What will be achieved with this?** All recent user requests will be fulfilled, including shop page cleanup, improved filtering, and the manual order contact flow.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on something:** Issue 1: Featured seller products not appearing on the homepage.
 
 **Upcoming and Future Tasks**
-*   **Upcoming Tasks**:
-    *   **Refactor  (P0)**: This monolithic file is now over 12,000 lines. It is a major stability risk and must be broken down into a modular structure (e.g., , , , ).
-    *   **Implement a high-priority feature (P1)**: Ask the user to choose the next feature from the list previously presented: **Promo Codes**, **Referral System**, **Sales Dashboard**, or **Deposit Bonus**.
-    *   **Unify Product/Stock System (P1)**: To improve maintainability, plan a migration to move all products from the old  collection into the new  and  collections, eliminating the hardcoded legacy sync for the Freepik folder.
-*   **Future Tasks**:
-    *   Flash Sales Timer
-    *   Bulk Purchase Discount
-    *   Loyalty Points & Wishlist
-    *   Restock Notifications
-    *   User Review System
-    *   Live Chat Support
+- **Upcoming Tasks:**
+  - **Task 1 (P0): Shop Page Cleanup & Filter Logic:**
+    - Edit  to remove hardcoded demo products.
+    - Modify the product fetching and filtering logic in  to ensure that when a category is selected, only products from that specific category are displayed.
+  - **Task 2 (P1): Manual Order Contact Info Flow:**
+    - Update the checkout process for manual delivery products to include a form for the user to enter their contact info (WhatsApp/Facebook).
+    - Modify the backend order creation endpoint in  to save this contact info.
+    - Enhance the Telegram notification function in  to include the buyer's and seller's contact details for manual orders.
+- **Future Tasks:**
+  - **Task 1 (P2): Wildcard Subdomain Support:** Implement server-side logic in  to handle wildcard subdomains () for seller stores, contingent on user setting up DNS.
 
 **Completed work in this session**
-*   **My Purchases Page Fix:** Fixed the broken link and implemented the page to fetch and display both bot and web purchases with credentials and a refund button.
-*   **Multi-Delivery System:** Implemented a full-featured system in the admin panel to create products with 'Instant' or 'Manual' delivery, settable warranty periods, and specific credential types (Email/Pass, Cookie, etc.). This included a new Manual Orders page for admins.
-*   **Differentiated Product Display:** The product detail page now correctly renders a complex view for the Freepik folder (with credit-based pricing, plans, and filters) and a simple list view for all other standard products.
-*   **Checkout Flow for All Products:** Fixed a critical bug that prevented the purchase of non-Freepik products by updating the checkout logic to handle two different stock database collections ( and ).
-*   **Freepik Folder Parity:** Replicated the Telegram bot's exact display logic on the website for the Freepik folder, including dynamic pricing,  filter, account type badges (e.g., Team Owner), and making all 140+ accounts visible in a scrollable list.
-*   **UI/UX Enhancements:** Fixed multiple mobile layout issues on the product detail and product card components, ensuring images fit correctly and the layout is responsive.
+- **Enhanced Report System (Admin & Seller) (DONE):**
+  - Implemented a full-featured Reports tab in  (admin) and  (seller).
+  - Reports now display purchased credentials and allow actions: Send Note, Give Replacement, Process Refund.
+  - Telegram notifications for reports now include full contact details.
+- **User-Friendly Credential Display in Reports (DONE):**
+  - Updated  and  to format credentials as a simple key-value list.
+- **Buy Now Button (DONE):**
+  - Added a Buy Now button to  for direct checkout.
+- **New Telegram Commands (Backend DONE):**
+  - Added backend logic for , ,  in .
+- **Floating Support Buttons (Partial DONE):**
+  - Created API in  and  component. Requires admin configuration to be visible.
+- **Featured Seller Products (Partial DONE):**
+  - Created API in  and admin UI in . Blocked by a bug preventing products from appearing on the homepage.
 
 **Earlier issues found/mentioned but not fixed**
-*   ** command Purchase Not Found error**: A lower-priority bot command bug that has not been addressed.
+None.
+
+**Known issue recurrence from previous fork**
+None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-*   **Conditional Rendering:** The  uses the  flag to render two different UIs for Freepik-style vs. standard products.
-*   **Flexible Product Schema:** The  MongoDB model was extended with , ,  to support diverse product offerings from a single admin interface.
-*   **State-driven UI:** The admin product form () dynamically shows/hides the Product Credentials section based on the selected .
-*   **Multi-Collection Logic:** The checkout endpoint in  was refactored to query and update two different stock collections ( and ) based on the product being purchased.
+-   **Frontend:** React, Vite, TailwindCSS, React Router
+-   **Backend:** Python, FastAPI, python-telegram-bot
+-   **Database:** MongoDB (motor)
+-   **Architecture:** SPA with a Python backend API.
+
+**key DB schema**
+-   **seller_products:** Added .
+-   **seller_reports:** Added , ,  (, , , , ), .
+-   **support_settings:**  (New inferred collection).
+
+**changes in tech stack**
+None.
 
 **All files of reference**
-*   
-*   
-*   
-*   
-*   
-*   
-*   
-*   
+-   : Major updates for new APIs (reports actions, featured products, support settings) and new Telegram commands.
+-   : Major updates for a complete reports management UI and the new Featured products tab.
+-   : Updated to include a comprehensive reports tab for sellers.
+-   : Updated to display featured seller products and the floating support component.
+-   : Updated to add the Buy Now button.
+-   : New component for floating support buttons.
 
 **Areas that need refactoring**:
-*   : **CRITICAL PRIORITY.** This monolithic file is extremely large and complex, making it difficult to maintain and prone to bugs. It must be broken down into a proper project structure with routers, services, and models.
-*   : This file contains complex conditional logic for rendering two different product types. It should be refactored into smaller, more focused components (e.g., , ).
-*   : The product creation/edit form is very large and could be broken down into smaller components.
+- , , and  have become very large and complex. They should be broken down into smaller, more focused modules/components in the future to improve maintainability.
+
+**key api endpoints**
+-    (POST)
+-    (POST)
+-    (POST)
+-    (GET, POST)
+-    (GET)
+-    (POST)
+-    (GET)
 
 **Critical Info for New Agent**
-*   **Immediate Task:** Your first priority is to test the checkout fix for non-Freepik products. This is a critical bug blocking sales. Follow the test plan outlined in Issues Detail for Issue #1.
-*   **Address Critical Bugs:** After verifying the checkout fix, you must bring two critical issues to the user's attention: the **broken membership expiration logic** (a revenue leak) and the **blocked ZiniPay integration**.
-*   **Propose Next Feature:** Once blockers are addressed, ask the user to choose the next major feature to implement from the list provided (Promo Codes, Referral System, etc.).
-*   **Strongly Advocate for Refactoring:** Continue to emphasize the urgent need to refactor  to ensure the long-term stability and scalability of the application.
+-   **Priority 1: Fix Featured Products:** Your immediate task is to debug and fix the Featured Seller Products feature. Products marked as featured in the admin panel are not appearing on the homepage. This is the main blocker.
+-   **In-Progress Feature Batch:** You are in the middle of a large feature implementation. After fixing the blocker, you must continue with the remaining tasks: cleaning up the shop page, fixing the category filter, and implementing the contact info collection flow for manual orders.
+-   **Large Component Files:** Be cautious when editing  and . They contain a lot of logic and are prone to syntax errors.
+
+**documents and test reports created in this job**
+-   
+-   
+-   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Request:** Fix the checkout error for non-Freepik products. (In Progress)
-2.  **Issue:** All products (e.g., CapCut) are displayed like Freepik. They should show as simple stock items. (Fixed)
-3.  **Request:** In the admin panel, show a box to add credentials for instant products and make the warranty a manual input. (Fixed)
-4.  **Request:** Add 'Instant'/'Manual' delivery options, admin notifications, and a warranty field when creating products. (Fixed)
-5.  **Request:** Handle different product delivery types (e.g., Instant Credentials for Capcut, Manual for ChatGPT). (Implemented)
-6.  **Issue:** The image on the homepage product card is not full-width. (Fixed)
-7.  **Request:** Add a Team Owner filter and fix the product image fit on the detail page. (Fixed)
-8.  **Request:** Add back the plan category selection filter on the Freepik page. (Fixed)
-9.  **Issue:** Website stock count (147) doesn't match the bot (140), Team Owner accounts aren't showing, and users can't scroll to see all stock. (Fixed)
-10. **Issue:** Bot stock is not showing on the website. (Fixed)
+1.  **User Request:** Add a large batch of features: new Telegram commands, Buy Now button, featured products, shop page filtering, manual order contact collection, and floating support buttons. (IN PROGRESS)
+2.  **User Feedback:** Make credentials in reports user-friendly and visible by default. (COMPLETED)
+3.  **User Request:** Reports should show credentials; both admin and sellers should have Note, Replace, Refund actions. (COMPLETED)
+4.  **User Confirmation:** Yes - approval to proceed with the report system implementation. (HANDLED)
+5.  **User Request:** Initial request for the enhanced report system with contact info and Telegram notifications. (COMPLETED)
+6.  **User Request:** Update the credentials display format. (COMPLETED)
+
+**Project Health Check:**
+-   **Broken:** The Featured Seller Products functionality is not working correctly.
+-   **Mocked:** None.
+
+**3rd Party Integrations**
+-   **Telegram Bot API:** Used for admin notifications and new bot commands.
+
+**Testing status**
+-   **Testing agent used after significant changes:** YES (used twice for the report system implementation).
+-   **Troubleshoot agent used after agent stuck in loop:** NO
+-   **Test files created:** None.
+-   **Known regressions:** None.
+
+**Credentials to test flow:**
+To test flows, you will need to:
+1.  Register a new user on the website.
+2.  Log in as that user and apply to be a seller.
+3.  Log in as the admin to approve the seller application.
+4.  Log back in as the seller to access the dashboard and add products.
+5.  Log back in as admin to approve products.
 
 **What agent forgot to execute**
-*   The agent did not perform an end-to-end test to verify the fix for the non-Freepik product checkout flow.
-*   The agent has not followed up on the critical membership expiration bug or the ZiniPay payment blocker after the user pivoted back to website features.</analysis>
+The following tasks from the user's latest request have not been started yet:
+-   Removing demo products from the  page.
+-   Fixing the category filter logic on the  page.
+-   Implementing the contact information collection flow for manual purchases and the corresponding admin notification.</analysis>
