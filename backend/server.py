@@ -1,3 +1,7 @@
+import sys
+import os
+print("[BOOT] server.py loading started...", file=sys.stderr, flush=True)
+
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form, Depends, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.responses import HTMLResponse
@@ -5,7 +9,6 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-import os
 import io
 import logging
 import re
@@ -37,6 +40,8 @@ try:
     from crypto_pay_api_sdk.cryptopay import Crypto as CryptoPay
 except ImportError:
     CryptoPay = None
+
+print("[BOOT] All imports completed successfully", file=sys.stderr, flush=True)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
