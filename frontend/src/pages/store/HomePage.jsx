@@ -603,6 +603,94 @@ const HomePage = () => {
           </div>
         </section>
 
+        {/* Featured Seller Products */}
+        {featuredSellerProducts.length > 0 && (
+          <section className={`py-12 ${isDark ? 'bg-[#0d0d12]' : 'bg-white'}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="flex items-center justify-between mb-6"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500">
+                    <Store className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h2 className={`text-xl sm:text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Seller Products
+                    </h2>
+                    <p className={`text-sm mt-1 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                      Featured products from our verified sellers
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                {featuredSellerProducts.map((product, i) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.05 }}
+                  >
+                    <Link to={`/s/${product.seller?.shop_slug}/${product.id}`}>
+                      <div className={`group relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                        isDark 
+                          ? 'bg-white/[0.02] border border-white/5 hover:border-emerald-500/30' 
+                          : 'bg-white border border-slate-200 hover:border-emerald-500/50 hover:shadow-lg'
+                      }`}>
+                        <div className="aspect-[4/3] relative overflow-hidden">
+                          <img
+                            src={product.images?.[0] ? `${API_URL}${product.images[0]}` : '/images/placeholder.png'}
+                            alt={product.name}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          {product.seller?.shop_name && (
+                            <div className="absolute top-2 left-2">
+                              <span className="px-2 py-1 rounded-lg bg-emerald-500/90 text-white text-xs font-medium">
+                                {product.seller.shop_name}
+                              </span>
+                            </div>
+                          )}
+                          {product.stock_count > 0 && (
+                            <div className="absolute top-2 right-2">
+                              <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                                isDark ? 'bg-white/10 text-white' : 'bg-slate-900/80 text-white'
+                              }`}>
+                                {product.stock_count} in stock
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-4">
+                          <h3 className={`font-semibold line-clamp-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {product.name}
+                          </h3>
+                          <p className={`text-sm mt-1 line-clamp-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            {product.description}
+                          </p>
+                          <div className="mt-3 flex items-center justify-between">
+                            <span className="text-lg font-bold text-emerald-500">
+                              ৳{product.price}
+                            </span>
+                            <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                              {product.delivery_type === 'instant' ? 'Instant' : 'Manual'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* CTA Section */}
         <section className="py-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
