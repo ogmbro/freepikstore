@@ -724,6 +724,7 @@ _Use /madd for bulk upload WITHOUT validation_
         credits = validation.get('credits', 0)
         credits_total = validation.get('credits_total', 0)
         is_valid = validation.get('valid', False)
+        is_premium = validation.get('is_premium', False)
         account_type = validation.get('account_type', 'Individual')
         team_name = validation.get('team_name', 'N/A')
         team_members = validation.get('team_members', 0)
@@ -732,6 +733,26 @@ _Use /madd for bulk upload WITHOUT validation_
         next_billing = validation.get('next_billing', 'N/A')
         payment_brand = validation.get('payment_brand', 'N/A')
         card_last4 = validation.get('card_last4', '')
+        
+        # REJECT FREE/Invalid accounts - only add premium accounts
+        if not is_valid or not is_premium:
+            error_reason = validation.get('error', 'Not a premium account')
+            await processing_msg.edit_text(
+                f"""
+❌ *Cannot Add - Not Premium!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{email}`
+🎯 Plan: *{plan}*
+❌ Reason: *{error_reason}*
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Only PREMIUM accounts can be added to stock!
+Free accounts are rejected.
+""",
+                parse_mode='Markdown'
+            )
+            return
         
         # Check if already exists in stock
         existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
