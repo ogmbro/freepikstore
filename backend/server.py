@@ -3787,6 +3787,20 @@ async def send_cookie_check_result(checking_msg, result: dict):
     else:
         team_info = f"👤 *Account:* Individual\n"
     
+    # DEBUG: Log all variables before building message
+    logger.info(f"[DEBUG] status_emoji={status_emoji}")
+    logger.info(f"[DEBUG] status_text={status_text}")
+    logger.info(f"[DEBUG] username={username}")
+    logger.info(f"[DEBUG] email={email}")
+    logger.info(f"[DEBUG] plan={plan}")
+    logger.info(f"[DEBUG] country_flag={country_flag}")
+    logger.info(f"[DEBUG] country={country}")
+    logger.info(f"[DEBUG] next_billing={next_billing}")
+    logger.info(f"[DEBUG] team_info={team_info}")
+    logger.info(f"[DEBUG] credits_info={credits_info}")
+    logger.info(f"[DEBUG] downloads_info={downloads_info}")
+    logger.info(f"[DEBUG] payment_info={payment_info}")
+    
     msg = f"""
 ✅ *COOKIE VALID\\!*
 
@@ -3804,6 +3818,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
 
 ✅ Premium Account Verified\\!
 """
+    logger.info(f"[DEBUG] Final message: {msg[:500]}")
     await checking_msg.edit_text(msg, parse_mode='MarkdownV2')
 
 
