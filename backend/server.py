@@ -3052,7 +3052,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 
                 # Only mark as Team Owner if there's an actual company NAME
                 # Don't use is_company flag alone - it's often just business billing
-                company_name = billing.get('customerCompanyName', '').strip()
+                company_name = billing.get('customerCompanyName') or ''
+                if isinstance(company_name, str):
+                    company_name = company_name.strip()
                 if company_name and len(company_name) > 1:
                     result['account_type'] = 'Team Owner'
                     result['team_name'] = company_name
