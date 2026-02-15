@@ -3517,18 +3517,28 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         # Only mark as Team Owner if we actually found team data from API endpoints
         # Business/Enterprise plans don't automatically mean team accounts
         
-        # FINAL PREMIUM CHECK - Don't trust session API's "premium" field alone
-        # An account is only truly premium if it has:
-        # 1. A valid plan (not N/A, not Free)
-        # 2. OR has credits > 0
-        plan_lower = (result.get('plan') or '').lower()
-        is_free_plan = plan_lower in ['n/a', 'free', ''] or 'free' in plan_lower
+        # FINAL PREMIUM CHECK
+        # Only mark as FREE if:
+        # 1. Plan is explicitly "Free" (not just N/A - subscription API might not return plan name)
+        # 2. AND has 0 credits
+        plan_value = result.get('plan') or ''
+        plan_lower = plan_value.lower().strip()
         has_credits = result.get('credits', 0) > 0 or result.get('credits_total', 0) > 0
         
-        # Override is_premium based on actual plan/credits
-        if is_free_plan and not has_credits:
+        # Only explicitly "free" plans with no credits should be marked as free
+        # N/A plan with credits is still premium (API just didn't return plan name)
+        is_explicitly_free = plan_lower == 'free' or plan_lower.startswith('free ')
+        
+        logger.info(f"[Premium Check] plan={plan_value}, has_credits={has_credits}, is_explicitly_free={is_explicitly_free}, is_premium={is_premium}")
+        
+        # Override is_premium only if explicitly free with no credits
+        if is_explicitly_free and not has_credits:
             is_premium = False
-            logger.info(f"[Validation] Detected FREE account - plan={result.get('plan')}, credits={result.get('credits', 0)}")
+            logger.info(f"[Validation] Detected FREE account - plan={plan_value}, credits={result.get('credits', 0)}")
+        
+        # If has credits, it's premium regardless of plan name
+        if has_credits:
+            is_premium = True
         
         # Final premium check
         if not is_premium:
