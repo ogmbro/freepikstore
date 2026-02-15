@@ -3370,16 +3370,23 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                     result['plan'] = product.get('productName', 'N/A')
                     
                     # Check premium based on purchase status
-                    if result['status'] == 'active' and result['plan'] != 'N/A':
+                    # But NOT if it's a Free plan
+                    plan_lower = result['plan'].lower() if result['plan'] else ''
+                    is_free_plan = 'free' in plan_lower
+                    
+                    if result['status'] == 'active' and result['plan'] != 'N/A' and not is_free_plan:
                         is_premium = True
                     
                     next_billing = purchase.get('purchaseNextBillingDate', '')
                     if next_billing:
                         result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
                 
-                # Check permissions
+                # Check permissions - isFree flag is definitive
                 permissions = sub_data.get('permissions', {})
-                if not permissions.get('isFree', True):
+                if permissions.get('isFree', False):
+                    # Explicitly FREE - override any premium detection
+                    is_premium = False
+                elif not permissions.get('isFree', True):
                     is_premium = True
                 
             except Exception as e:
