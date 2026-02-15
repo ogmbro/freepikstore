@@ -3207,6 +3207,19 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             except:
                 pass
         
+        # FINAL PREMIUM CHECK - Don't trust session API's "premium" field alone
+        # An account is only truly premium if it has:
+        # 1. A valid plan (not N/A, not Free)
+        # 2. OR has credits > 0
+        plan_lower = (result.get('plan') or '').lower()
+        is_free_plan = plan_lower in ['n/a', 'free', ''] or 'free' in plan_lower
+        has_credits = result.get('credits_available', 0) > 0 or result.get('credits_total', 0) > 0
+        
+        # Override premium status based on actual plan/credits
+        if is_free_plan and not has_credits:
+            result['premium'] = False
+            logger.info(f"[Validation] Marking as NOT premium - plan={result.get('plan')}, credits={result.get('credits_available', 0)}")
+        
         # Format and send the result
         await send_cookie_check_result(checking_msg, result)
         
