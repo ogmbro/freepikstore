@@ -3327,6 +3327,14 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         is_premium = data.get('premium', False)
         wallet_id = data.get('wallet_id', '')
         
+        # Extract user info from session API (use as fallback)
+        session_email = data.get('email', 'N/A')
+        session_username = data.get('display_name') or data.get('login') or data.get('real_name', 'N/A')
+        
+        # Pre-populate result with session data
+        result['email'] = session_email
+        result['username'] = session_username
+        
         # Step 2: Get subscription details
         def get_subscription():
             return requests.get(
@@ -3342,11 +3350,14 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             try:
                 sub_data = sub_resp.json()
                 
-                # Extract billing info
+                # Extract billing info (override session data if available)
                 billing = sub_data.get('billing', {})
-                result['username'] = billing.get('customerName', 'N/A')
-                result['country'] = billing.get('customerCountryCode', 'N/A')
-                result['email'] = billing.get('customerBillingEmail', 'N/A')
+                if billing.get('customerName'):
+                    result['username'] = billing.get('customerName')
+                if billing.get('customerCountryCode'):
+                    result['country'] = billing.get('customerCountryCode')
+                if billing.get('customerBillingEmail'):
+                    result['email'] = billing.get('customerBillingEmail')
                 
                 # Check if company/team account from billing
                 is_company = billing.get('customerIsCompany', False)
