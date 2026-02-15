@@ -3002,7 +3002,11 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         is_premium = data.get('premium', False)
         wallet_id = data.get('wallet_id', '')
         
-        logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}")
+        # Extract user info from session API (fallback values)
+        session_email = data.get('email', 'N/A')
+        session_username = data.get('display_name') or data.get('login') or data.get('real_name', 'N/A')
+        
+        logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}, Email: {session_email}")
         
         # Step 2: Get subscription details (run in thread)
         def get_subscription():
@@ -3018,8 +3022,8 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         result = {
             'valid': True,
             'premium': is_premium,
-            'username': 'N/A',
-            'email': 'N/A',
+            'username': session_username,
+            'email': session_email,
             'status': 'N/A',
             'plan': 'N/A',
             'country': 'N/A',
