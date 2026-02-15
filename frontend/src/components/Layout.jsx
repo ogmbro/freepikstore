@@ -71,7 +71,7 @@ export default function Layout({ children, onLogout }) {
 
   const NavContent = () => (
     <div className="flex flex-col h-full">
-      <div className="p-6 border-b border-zinc-800">
+      <div className="p-6 border-b border-zinc-800 flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
             <Bot className="w-5 h-5 text-white" />
@@ -83,7 +83,7 @@ export default function Layout({ children, onLogout }) {
         </div>
       </div>
 
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path || 
             (item.path === "/admin" && location.pathname === "/admin/");
@@ -120,7 +120,7 @@ export default function Layout({ children, onLogout }) {
         })}
       </nav>
 
-      <div className="p-4 border-t border-zinc-800">
+      <div className="p-4 border-t border-zinc-800 flex-shrink-0">
         <Button
           variant="ghost"
           onClick={onLogout}
