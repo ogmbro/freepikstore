@@ -3520,9 +3520,22 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             result['account_type'] = 'Team (Business Plan)'
             logger.info(f"[Team Check] Detected team via plan type: {result.get('plan')}")
         
+        # FINAL PREMIUM CHECK - Don't trust session API's "premium" field alone
+        # An account is only truly premium if it has:
+        # 1. A valid plan (not N/A, not Free)
+        # 2. OR has credits > 0
+        plan_lower = (result.get('plan') or '').lower()
+        is_free_plan = plan_lower in ['n/a', 'free', ''] or 'free' in plan_lower
+        has_credits = result.get('credits', 0) > 0 or result.get('credits_total', 0) > 0
+        
+        # Override is_premium based on actual plan/credits
+        if is_free_plan and not has_credits:
+            is_premium = False
+            logger.info(f"[Validation] Detected FREE account - plan={result.get('plan')}, credits={result.get('credits', 0)}")
+        
         # Final premium check
         if not is_premium:
-            result['error'] = 'Account is not premium'
+            result['error'] = 'Account is not premium (Free account)'
             return result
         
         # Check for payment failed status
