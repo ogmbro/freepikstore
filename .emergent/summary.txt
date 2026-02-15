@@ -1,48 +1,452 @@
 <analysis>**original_problem_statement:**
-The user's primary goal was to make their multi-vendor marketplace application deployable and stable. The initial problems reported were that the Telegram bot would stop and products would disappear after the agent's session ended. This led to a series of deployment attempts that failed with 520 errors.
+The user initially reported that the deployed application's backend would stop working and data would disappear after the agent's session ended. This was caused by a series of issues, including a  error from the Telegram API due to multiple bot instances running, and database connectivity problems in the deployed environment.
 
-The agent's investigation revealed several critical, cascading issues preventing the backend from starting in the production environment:
-1.  A bloated  with over 120 packages, many unused, causing potential binary compatibility issues in the deployment container.
-2.  A silent startup crash caused by an incompatibility between  and the resolved version of .
-3.  Hardcoded database name () in the code, which caused Unauthorized errors when connecting to MongoDB Atlas, as the production credentials were for a different database.
-4.  Lack of TLS certificate configuration for the MongoDB Atlas connection.
-5.  An environment variable () carried over from a previous deployment was preventing the Telegram bot from starting automatically.
-6.  The admin password was incorrect in the deployed database.
-7.  Finally, after fixing the above, a  error from the Telegram API indicated that two bot instances (the preview and the new deployment) were running simultaneously with the same token.
+During this session, the user's requests evolved to focus on refining the core business logic of the Telegram bot:
+1.  **Fix Cookie Validation:** The , , and  commands were incorrectly handling Free and Premium Freepik accounts. Free accounts were being added to stock, and the bot was misidentifying account types (e.g., marking a Business plan as Team Owner incorrectly).
+2.  **Fix Admin Panel UI:** The admin panel was not responsive on mobile devices; the sidebar menu was cut off, making some pages inaccessible.
+3.  **Add Download Limit Feature:** The user requested to capture and display the daily download limits for Freepik accounts in the  command response.
+4.  **Bot Token Update:** The user provided a new Telegram bot token to be used.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a React frontend with a FastAPI backend. The codebase has been significantly hardened to be deployment-ready. All identified blockers have been resolved:
-- The backend dependencies in  have been audited and reduced from 128 to 38 packages.
-- Python package versions have been pinned to ensure compatibility (e.g., ).
-- The server startup logic is now highly resilient. It includes extensive boot-level logging to trace the startup sequence,  blocks to handle connection failures to MongoDB or Telegram without crashing, and logic to make optional libraries truly optional.
-- The MongoDB connection logic is now dynamic. It automatically parses the correct database name from the  environment variable, making it work with both local and Atlas MongoDB instances. It also explicitly configures TLS certificates.
-- An auto-migration script has been added to update the admin password hash in the database on startup.
-- The code that checked for the  flag has been removed, ensuring the bot always attempts to start on deployment.
+The application is a multi-vendor marketplace with a FastAPI backend and a React frontend. The codebase has undergone significant changes to fix core business logic and UI bugs.
+-   The Telegram bot startup logic in  now includes a robust retry mechanism with exponential backoff to handle  errors gracefully during deployment.
+-   The Freepik cookie validation logic has been completely overhauled to accurately differentiate between Free, Premium, Business, and true Team Owner accounts. The  and  commands now correctly reject free and expired accounts.
+-   The admin panel's mobile sidebar menu is now scrollable and fully functional on small screens.
+-   The bot has been updated with the user's new token and is running.
+-   A new feature to display download limits was implemented, but it introduced a critical bug. The  command is currently broken, failing with a Telegram parsing error.
 
 **Last working item**:
-- **Last item agent was working:** The user reported  errors from the Telegram API in the deployment logs. The agent correctly diagnosed this as a conflict caused by two bot instances (one in the preview environment, one in the deployed environment) using the same token. To resolve this, the agent stopped the bot process running in the local preview environment.
-- **Status:** USER VERIFICATION PENDING
-- **Agent Testing Done:** Y
-- **Which testing method agent to use?** Manual Testing. The user needs to trigger a new deployment. The fix for the  was an environmental change (stopping the preview bot), not a code change. The next deployment should run without conflict.
-- **User Testing Done:** N
+- **Last item agent was working:** The agent was debugging a recurring  error. This error started appearing immediately after implementing the Download Limits feature and is preventing the  command from working at all.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** Manual testing. The agent needs to use the Telegram bot's  command with a valid cookie to reproduce the error and check the backend logs for debug output.
+- **User Testing Done:** Y (User has confirmed the error multiple times).
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Final Deployment Verification (P0)**
+- **Issue 1: Telegram Parsing Error on  command (P0)**
 
 **Issues Detail:**
-- **Issue 1:** Final Deployment Verification
-    - **Attempted fixes:** A comprehensive set of fixes for dependencies, database connectivity, startup resilience, and bot conflicts has been implemented. The conflicting bot process in the preview environment has been stopped.
+- **Issue 1:** Telegram Parsing Error on  command
+    - **Attempted fixes:**
+        1.  Added  to the  function. This did not solve the issue.
+        2.  Escaped several individual variables before they were added to the message string. This also failed.
+        3.  The agent's last action was to add extensive  logging to the  function in  to print every variable's content just before sending the message to Telegram. This was done to pinpoint which variable contains the unescaped  character.
     - **Next debug checklist:**
-        1.  User needs to trigger a new deployment of the application.
-        2.  If the deployment fails again, the user must provide the new runtime logs.
-        3.  The next agent must first analyze these logs for the custom  messages to pinpoint the exact point of failure.
-    - **Why fix this issue and what will be achieved with the fix?** This is the final step to get the application into a stable, working state in the production environment.
-    - **Status:** USER VERIFICATION PENDING
-    - **Is recurring issue?** Y (Deployment has failed multiple times for different root causes, all of which have now been addressed).
-    - **Should Test frontend/backend/both after fix?** Both (a full health check of the deployed application).
-    - **Blocked on other issue:** None. This is the highest priority.
+        1.  Ensure the backend service has restarted to apply the new logging changes.
+        2.  Use the  command in the Telegram bot to trigger the error.
+        3.  Examine the backend logs (==> /var/log/supervisor/backend.err.log <==
+  File "/root/.venv/lib/python3.11/site-packages/telegram/request/_baserequest.py", line 375, in _request_wrapper
+    raise exception
+telegram.error.BadRequest: Can't parse entities: character '=' is reserved and must be escaped with the preceding '\'
+2026-02-15 17:06:44,977 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/editMessageText "HTTP/1.1 200 OK"
+2026-02-15 17:06:54,116 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:07:04,230 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:07:14,342 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:07:24,454 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+2026-02-15 17:07:29,638 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:07:29,638 - telegram.ext.Application - INFO - Application is stopping. This might take a moment.
+2026-02-15 17:07:29,638 - telegram.ext.Application - INFO - Application.stop() complete
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4240]
+[BOOT] server.py loading started...
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-15 17:07:31,166 - server - INFO - CryptoPay initialized successfully
+2026-02-15 17:07:31,166 - server - INFO - ZiniPay initialized successfully
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [4380]
+INFO:     Waiting for application startup.
+2026-02-15 17:07:31,278 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:31,283 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-15 17:07:31,350 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:31,350 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-15 17:07:31,350 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4380]
+INFO:     Stopping reloader process [4238]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [4468] using WatchFiles
+[BOOT] server.py loading started...
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-15 17:07:50,772 - server - INFO - CryptoPay initialized successfully
+2026-02-15 17:07:50,772 - server - INFO - ZiniPay initialized successfully
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [4470]
+INFO:     Waiting for application startup.
+2026-02-15 17:07:50,865 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:50,866 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-15 17:07:50,909 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:50,909 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-15 17:07:50,909 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+2026-02-15 17:07:54,960 - server - INFO - [BOT] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:54,960 - server - INFO - [BOT] Starting with token: 8426715602:AAGL...-DGqc
+2026-02-15 17:07:55,346 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getMe "HTTP/1.1 200 OK"
+2026-02-15 17:07:55,347 - telegram.ext.Application - INFO - Application started
+2026-02-15 17:07:55,461 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
+2026-02-15 17:07:56,575 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
+2026-02-15 17:07:56,575 - server - INFO - [BOT] Polling started successfully on attempt 1
+2026-02-15 17:07:56,705 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getMe "HTTP/1.1 200 OK"
+2026-02-15 17:08:06,936 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:08:17,050 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:08:27,165 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:08:37,280 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:08:47,393 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:08:57,510 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:07,623 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:17,738 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:27,852 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:37,967 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:48,083 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:09:58,196 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:08,310 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:18,423 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:28,539 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:38,653 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:48,768 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:10:58,881 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:08,995 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:19,111 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:29,224 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:39,337 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:49,450 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:11:59,565 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:12:09,678 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:12:19,793 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:12:29,907 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:12:40,023 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:12:50,137 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:00,250 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:10,364 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:20,478 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:30,592 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:40,706 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:13:50,821 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:00,935 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:11,048 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:21,161 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:31,274 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:41,390 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:14:51,504 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:01,617 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:11,731 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:21,845 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:31,958 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:42,071 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:15:52,185 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:02,298 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:12,414 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:22,529 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:32,642 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:42,755 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:52,760 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:16:53,308 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/sendMessage "HTTP/1.1 200 OK"
+2026-02-15 17:16:53,309 - server - WARNING - Could not parse cookies. Content preview: ✅ COOKIE VALID!
+
+━━━━━━━━━━━━━━━━━━━━
+✅ Status: ACTIVE
+👤 User: Edrick
+📧 Email: info@oxibloom.com
+🎯 Plan: Business
+🇬🇧 Country: GB
+📅 Next Billing: 2026-03-13
+━━━━━━━━━━━━━━━━━━━━
+👤 Account: Individual
+━
+2026-02-15 17:16:53,422 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/editMessageText "HTTP/1.1 400 Bad Request"
+2026-02-15 17:16:53,422 - server - ERROR - Cookie check error: Can't parse entities: character '=' is reserved and must be escaped with the preceding '\'
+Traceback (most recent call last):
+  File "/app/backend/server.py", line 2917, in process_cookie_check
+    await checking_msg.edit_text(
+  File "/root/.venv/lib/python3.11/site-packages/telegram/_message.py", line 4142, in edit_text
+    return await self.get_bot().edit_message_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/ext/_extbot.py", line 1735, in edit_message_text
+    return await super().edit_message_text(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/_bot.py", line 4463, in edit_message_text
+    return await self._send_message(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/ext/_extbot.py", line 634, in _send_message
+    result = await super()._send_message(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/_bot.py", line 819, in _send_message
+    result = await self._post(
+             ^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/_bot.py", line 703, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/ext/_extbot.py", line 372, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/_bot.py", line 732, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/request/_baserequest.py", line 198, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.venv/lib/python3.11/site-packages/telegram/request/_baserequest.py", line 375, in _request_wrapper
+    raise exception
+telegram.error.BadRequest: Can't parse entities: character '=' is reserved and must be escaped with the preceding '\'
+2026-02-15 17:16:53,724 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/editMessageText "HTTP/1.1 200 OK"
+2026-02-15 17:17:02,876 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:17:12,990 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:17:23,103 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:17:33,216 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:17:43,331 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:17:53,445 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:03,558 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:13,671 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:23,785 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:33,899 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:44,012 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:18:54,126 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:19:04,240 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:19:14,353 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-15 17:19:24,466 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [46] using WatchFiles
+[BOOT] server.py loading started...
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-15 17:20:21,905 - server - INFO - CryptoPay initialized successfully
+2026-02-15 17:20:21,906 - server - INFO - ZiniPay initialized successfully
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [83]
+INFO:     Waiting for application startup.
+2026-02-15 17:20:22,021 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-15 17:20:22,022 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-15 17:20:22,093 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-15 17:20:22,093 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-15 17:20:22,093 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+
+==> /var/log/supervisor/backend.out.log <==
+INFO:     10.208.139.130:55728 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59952 - "POST /api/admin/login HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59952 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59952 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59970 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59968 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59968 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59968 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59970 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.161.194:59968 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "POST /api/admin/login HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39174 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56496 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39174 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56496 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:42046 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39174 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:42060 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:42046 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:39168 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:56488 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55002 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55004 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55004 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55002 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60770 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55002 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55004 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60770 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55004 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60770 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60770 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60778 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60884 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.169.211:60878 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60778 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.139.130:55018 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60778 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.161.194:36424 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.169.194:60778 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.169.211:54340 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.169.194:46220 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34318 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:46222 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45456 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34318 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34318 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45456 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:54340 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34318 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:54340 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.211:54346 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45456 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34318 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45456 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:46222 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:46222 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34322 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.161.194:53022 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.169.194:33674 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.194:33688 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:51814 - "PUT /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.139.130:39940 - "PUT /api/admin/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.194:42284 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.211:51820 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34334 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:34322 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.161.194:33824 - "POST /api/bot/start HTTP/1.1" 500 Internal Server Error
+INFO:     10.208.169.211:32972 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     10.208.169.211:32972 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:53738 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.211:35672 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "GET /api/admin/seller-applications/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:35672 - "GET /api/admin/manual-orders/count HTTP/1.1" 200 OK
+INFO:     10.208.169.211:35672 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.139.130:53738 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:53738 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     10.208.139.130:53738 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56080 - "GET /api/admin/settings HTTP/1.1" 200 OK
+INFO:     10.208.169.211:42222 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56080 - "GET /api/admin/stats HTTP/1.1" 200 OK
+INFO:     10.208.169.211:42222 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.169.211:42222 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56090 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56080 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.161.194:47966 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.194:53524 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.169.194:55962 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.169.211:42222 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56080 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.169.194:55962 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56080 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.139.130:56090 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.169.211:42222 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:57478 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57484 - "GET /api/bot/status HTTP/1.1" 200 OK
+INFO:     10.208.139.130:50076 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.211:41512 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.169.211:41502 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:50080 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.139.130:50080 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.169.211:41502 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45560 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.161.194:45566 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.169.194:51852 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.169.194:51852 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.139.130:50080 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.169.211:41502 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.169.194:51852 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.139.130:50076 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:33254 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33270 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:50934 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50938 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:58460 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58468 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:41764 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41772 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:50544 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57292 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:55770 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55778 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:51960 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51964 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:39594 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39604 - "GET /api/bot/status HTTP/1.1" 200 OK
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     127.0.0.1:51198 - "POST /api/bot/start HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51214 - "GET /api/bot/status HTTP/1.1" 200 OK) for the  messages.
+        4.  Identify the exact variable that contains the unescaped  character.
+        5.  Modify  to apply the  function to the identified variable.
+        6.  Restart the backend and test the  command again.
+    - **Why fix this issue and what will be achieved with the fix?** This is a critical regression that makes a core bot command () completely unusable. Fixing it will restore core functionality and unblock the newly added Download Limits feature.
+    - **Status:** IN PROGRESS
+    - **Is recurring issue?** Y
+    - **Should Test frontend/backend/both after fix?** Backend
+    - **Blocked on other issue:** None. This is the highest priority blocker.
 
 **In progress Task List**:
 None.
@@ -52,40 +456,41 @@ None.
   - **Task 1 (P1): Implement Admin UI for Floating Support Buttons:** The frontend component and API exist, but the admin panel lacks a settings page to configure the WhatsApp and Facebook URLs.
 - **Future Tasks:**
   - **Task 1 (P2): Wildcard Subdomain Support:** Implement server-side logic to handle  for seller stores.
-  - **Task 2 (P2): Refactor :** The main backend file is extremely large. It should be broken down into smaller, dedicated modules for routes, bot handlers, and services.
+  - **Task 2 (P2): Refactor :** The main backend file is extremely large and has grown even more complex with the recent validation logic. It should be broken down into smaller, dedicated modules for routes, bot handlers, and services.
 
 **Completed work in this session**
-- **Deployment Stability (FIXED):**
-    - **Dependency Cleanup:** Reduced  from 128 to 38 packages, eliminating 90 unused dependencies.
-    - **Version Pinning:** Pinned  to fix a critical incompatibility with .
-    - **Resilient Startup:** Hardened  with extensive  blocks and boot-level logging to prevent silent crashes on startup.
-- **MongoDB Atlas Connectivity (FIXED):**
-    - **Dynamic Database Name:** The app now dynamically parses the database name from the , fixing Unauthorized errors.
-    - **TLS Configuration:** Explicitly configured  for TLS connections to Atlas.
-- **Admin Credentials (FIXED):**
-    - Changed the default admin password hint in the frontend to .
-    - Added an auto-migration script to update the password hash in the database on startup.
-- **Telegram Bot Operation (FIXED):**
-    - **Auto-Start:** Removed the  check to ensure the bot always starts on deployment.
-    - **Conflict Resolution:** Stopped the bot in the preview environment to resolve the  error in production.
+- **Telegram Bot Stability (FIXED):**
+  - Implemented a robust retry mechanism with exponential backoff and webhook cleanup in  to resolve  errors during bot startup.
+- **Freepik Cookie Validation Logic (FIXED):**
+  - Overhauled validation in  to correctly identify and reject Free accounts from being added via  and .
+  - Differentiated between Individual, Business, and true Team Owner accounts based on API response data.
+  - Fixed a  error that was preventing subscription data (Plan, Billing, Payment) from being parsed correctly.
+  - Added logic to correctly extract and display User, Email, Plan, Country, and Next Billing date.
+- **Admin Panel Mobile UI (FIXED):**
+  - Resolved mobile scaling issues in  by making the sidebar navigation menu scrollable, ensuring all menu items are accessible.
+- **Feature: Capture Download Limits (IN PROGRESS - BLOCKED):**
+  - Added logic to  to capture and display daily download limits in the  command response. This feature is complete but is the cause of the blocking P0 issue.
+- **Bot Token Update (DONE):**
+  - Updated the  in  and restarted the bot.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-- The issue of products not showing was a symptom of the larger deployment failures (database not connecting, server crashing). These root causes have now been addressed.
+- The **** error was a recurring deployment blocker. The previous fix was environmental (stopping the preview bot). The current fix is a more robust code-level solution (retry logic in ) that should prevent it from happening on future deployments.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Deployment Debugging:** Diagnosing and fixing silent application crashes in a containerized Kubernetes environment.
-- **Dependency Management:** Auditing and cleaning a  file to improve stability and reduce build size.
-- **MongoDB Atlas Connectivity:** Correctly handling  connection strings, database authorization, and TLS certificate paths in a container.
-- **Resilient Application Startup:** Writing startup code that gracefully handles failures in external service connections (DB, APIs) without crashing the entire application.
+-   **Telegram Bot API:** Error handling for  (race conditions) and  (MarkdownV2 parsing errors).
+-   **API Data Validation:** Implementing complex, multi-step business logic to validate and interpret data from an inconsistent external API (Freepik).
+-   **Debugging:** Using log-based debugging to trace hard-to-find errors in formatted strings.
+-   **TailwindCSS:** Fixing mobile responsiveness and overflow issues.
+-   **MarkdownV2 Escaping:** Understanding the strict character escaping rules for Telegram bot messages.
 
 **key DB schema**
-- No schema changes were made. Work focused on ensuring the application could connect and authenticate to the existing database schema in a production environment.
+- No schema changes were made.
 
 **changes in tech stack**
 None.
@@ -94,53 +499,51 @@ None.
 -   
 -   
 -   
--   
 
 **Areas that need refactoring**:
--  is critically oversized and complex. While it has been made more robust, its size makes it difficult to maintain. A major refactoring into smaller, single-responsibility modules (e.g., , , ) is the most important future technical debt to address.
+-    is now critically oversized. The addition of several complex validation functions (, , etc.) has made it unmaintainable. It desperately needs to be broken into smaller modules (e.g., , , ).
 
 **key api endpoints**
-- : The endpoint used by the deployment system to verify the backend is running.
-- : Endpoint used by the agent to stop the bot in the preview environment to resolve the .
+-   The main interactions are via the Telegram Bot commands: , , .
 
 **Critical Info for New Agent**
--   **The user's next action is to DEPLOY.** Your primary task is to wait for the user to trigger a new deployment. All known code-level issues have been fixed. Do not attempt to re-implement fixes.
--   **If deployment fails, analyze the new logs for  messages.** The previous agent added extensive logging to the startup sequence. These logs are your most important tool for debugging any further issues.
--   **The  error should be gone.** The agent resolved this by stopping the bot in the preview environment. The deployed app should now be the only instance running. Do not start the bot in the preview environment.
--   **Do not change the database connection logic.** The current logic dynamically handles both local (default ) and Atlas (parses DB name from ) environments. This is correct.
+-   **Your immediate task is to fix the Telegram parsing error.** The previous agent added extensive debug logging to . You must use the  command, check the logs, and find the variable with the unescaped  character.
+-   The error is almost certainly in the  function. The unescaped character is likely coming from one of the newly added data fields (Plan, Payment info, Country, etc.) or the new Downloads Today string.
+-   Do not attempt to fix anything else until the  command is working again. This is a P0 regression.
+-   The new bot token is in  and is working. The bot's username is .
 
 **documents and test reports created in this job**
--   
--   
+None.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Request:** The Telegram bot isn't starting from the Admin Panel after deployment. (RESOLVED -  check was removed from the code to force auto-start).
-2.  **Confirmation:** Should I deploy again or change a variable? (ANSWERED - Just deploy again, no changes needed).
-3.  **Bug Report:** Deployment logs show a  from Telegram. (RESOLVED - Agent stopped the conflicting bot in the preview environment).
-4.  **Bug Report:** Deployed app shows only the frontend, nothing works. (RESOLVED - This was caused by the database authorization failure, which is now fixed).
-5.  **Bug Report:** The database is not connecting after deployment. (RESOLVED - Fixed by dynamically parsing the DB name from  and adding TLS certs).
-6.  **Confirmation:** The admin password will be . (CONFIRMED - Yes, and it will auto-migrate on deployment).
-7.  **Bug Report:** Password hint is wrong on the deployed site. (RESOLVED - Updated in code and added auto-migration for the hash).
-8.  **Bug Report:** Shared new deployment logs showing . (RESOLVED - This initiated the entire series of deployment fixes).
-9.  **Bug Report:** After deployment, all functionality is gone. (RESOLVED - Same as #4).
-10. **Bug Report:** I think the backend database is not connecting after deployment. (RESOLVED - Same as #5).
+1.  **User:** Error: Can't parse entities: character '=' is reserved. (BUG REPORT) - **Status: In Progress**
+2.  **User:** Error: Can't parse entities: character '=' is reserved. (BUG REPORT) - **Status: In Progress**
+3.  **User:** Error: Can't parse entities: character '=' is reserved. (BUG REPORT) - **Status: In Progress**
+4.  **User:** Good now can you also capture download limit also? (FEATURE REQUEST) - **Status: Completed (but buggy)**
+5.  **User:** If the account valid + premium but Have 00 credit it will add to bot? (CLARIFICATION) - **Status: Answered (Yes)**
+6.  **User:** Fix it (The business account is showing Plan: N/A). (BUG REPORT) - **Status: Resolved**
+7.  **User:** It's marking individual or businessplan accounts as a Free Accounts fix the logic. (BUG REPORT) - **Status: Resolved**
+8.  **User:** Bot added a business account as Team Owner, but it doesn't have a team. (BUG REPORT) - **Status: Resolved**
+9.  **User:**  and  should not add Free or Expired accounts. (REQUIREMENT) - **Status: Resolved**
+10. **User:** The bot is showing Premium Account Verified! for a Free account. (BUG REPORT) - **Status: Resolved**
 
 **Project Health Check:**
--   **Broken:** The application is not yet verified as stable in production. It is pending a final deployment by the user to confirm all fixes work correctly.
+-   **Broken:** A core feature ( command) is non-functional due to a critical parsing error.
 
 **3rd Party Integrations**
--   **Telegram Bot API:** Heavily used. The most recent issue was a  error due to multiple running instances, which has been addressed by stopping the preview bot.
--   **MongoDB Atlas:** The production database. All connection and authorization issues have been addressed in the code.
+-   **Telegram Bot API:** Used for all bot interactions. Currently experiencing a  parsing error.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES
+-   **Testing agent used after significant changes:** NO
+-   **Troubleshoot agent used after agent stuck in loop:** NO
 -   **Test files created:** None.
--   **Known regressions:** None. The focus was on fixing catastrophic startup failures.
+-   **Known regressions:** Yes, the  command is broken.
 
 **Credentials to test flow:**
 -   **Admin Login:**
     -   **Username:** 
     -   **Password:** 
+-   **Telegram Bot Token:**  (in )
 
 **What agent forgot to execute**
--   The agent correctly prioritized the critical deployment-blocking issues reported by the user. The pending feature request for a Floating Support Buttons admin UI remains in the backlog, as per the established priority.</analysis>
+- The agent correctly prioritized the user's stream of bug reports and feature requests. The larger planned tasks (Admin UI for support buttons, refactoring ) from the initial problem statement have not been started.</analysis>
