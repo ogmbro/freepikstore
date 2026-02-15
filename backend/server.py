@@ -3762,7 +3762,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
     
     downloads_info = ""
     if downloads_limit > 0:
-        downloads_info = f"\n📥 *Downloads Today:* {downloads_available}/{downloads_limit}"
+        downloads_info = f"\n📥 *Downloads Today:* {escape_markdown_v2(str(downloads_available))}/{escape_markdown_v2(str(downloads_limit))}"
     
     # Build payment info if available
     payment_info = ""
