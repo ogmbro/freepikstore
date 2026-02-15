@@ -3207,18 +3207,27 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             except:
                 pass
         
-        # FINAL PREMIUM CHECK - Don't trust session API's "premium" field alone
-        # An account is only truly premium if it has:
-        # 1. A valid plan (not N/A, not Free)
-        # 2. OR has credits > 0
-        plan_lower = (result.get('plan') or '').lower()
-        is_free_plan = plan_lower in ['n/a', 'free', ''] or 'free' in plan_lower
+        # FINAL PREMIUM CHECK
+        # Only mark as FREE if:
+        # 1. Plan is explicitly "Free" (not just N/A - subscription API might not return plan name)
+        # 2. AND has 0 credits
+        plan_value = result.get('plan') or ''
+        plan_lower = plan_value.lower().strip()
         has_credits = result.get('credits_available', 0) > 0 or result.get('credits_total', 0) > 0
         
-        # Override premium status based on actual plan/credits
-        if is_free_plan and not has_credits:
+        # Only explicitly "free" plans with no credits should be marked as free
+        is_explicitly_free = plan_lower == 'free' or plan_lower.startswith('free ')
+        
+        logger.info(f"[/ck Premium Check] plan={plan_value}, has_credits={has_credits}, is_explicitly_free={is_explicitly_free}")
+        
+        # Override premium status only if explicitly free with no credits
+        if is_explicitly_free and not has_credits:
             result['premium'] = False
-            logger.info(f"[Validation] Marking as NOT premium - plan={result.get('plan')}, credits={result.get('credits_available', 0)}")
+            logger.info(f"[Validation] Marking as NOT premium - plan={plan_value}, credits={result.get('credits_available', 0)}")
+        
+        # If has credits, it's premium regardless of plan name
+        if has_credits:
+            result['premium'] = True
         
         # Format and send the result
         await send_cookie_check_result(checking_msg, result)
