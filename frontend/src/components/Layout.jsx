@@ -156,7 +156,7 @@ export default function Layout({ children, onLogout }) {
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0 bg-zinc-950 border-zinc-800">
+          <SheetContent side="left" className="w-64 p-0 bg-zinc-950 border-zinc-800 overflow-hidden flex flex-col">
             <NavContent />
           </SheetContent>
         </Sheet>
