@@ -3513,12 +3513,9 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 logger.warning(f"[Team Check] Error with {endpoint}: {e}")
                 continue
         
-        # Also check subscription data for team info (Business plans often have team features)
-        # Only if we haven't already detected Team Owner from billing data
-        if not team_found and result.get('account_type') != 'Team Owner' and result.get('plan', '').lower() in ['business', 'enterprise', 'team', 'teams']:
-            # Business plans are typically team accounts
-            result['account_type'] = 'Team (Business Plan)'
-            logger.info(f"[Team Check] Detected team via plan type: {result.get('plan')}")
+        # NOTE: Don't auto-detect team based on plan type alone
+        # Only mark as Team Owner if we actually found team data from API endpoints
+        # Business/Enterprise plans don't automatically mean team accounts
         
         # FINAL PREMIUM CHECK - Don't trust session API's "premium" field alone
         # An account is only truly premium if it has:
