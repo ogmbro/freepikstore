@@ -3090,9 +3090,12 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                     if next_billing:
                         result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
                 
-                # Check permissions
+                # Check permissions - isFree flag is definitive
                 permissions = sub_data.get('permissions', {})
-                if not permissions.get('isFree', True):
+                if permissions.get('isFree', False):
+                    # Explicitly FREE - override any premium detection
+                    result['premium'] = False
+                elif not permissions.get('isFree', True):
                     result['premium'] = True
                 
                 result['has_pending_payments'] = permissions.get('hasPendingPayments', False)
