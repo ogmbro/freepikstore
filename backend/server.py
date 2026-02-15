@@ -15067,10 +15067,16 @@ async def startup():
         logger.error(f"[STARTUP] Failed to initialize bot: {e}")
         return
     
-    # Log environment info for debugging
-    logger.info("[STARTUP DEBUG] Bot auto-start enabled")
+    # Check if bot auto-start should be disabled (for preview/development environments)
+    # In deployed environment, BOT_AUTO_START defaults to "true"
+    # In preview environment, set BOT_AUTO_START=false to prevent conflicts
+    bot_auto_start = os.environ.get('BOT_AUTO_START', 'true').lower().strip()
+    if bot_auto_start in ('false', '0', 'no', 'disabled'):
+        logger.info("[STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)")
+        logger.info("[STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot")
+        return
     
-    logger.info("[STARTUP DEBUG] Bot is ENABLED, attempting to start...")
+    logger.info("[STARTUP] BOT_AUTO_START=true - Attempting to start bot...")
     
     # Auto-start bot (don't crash if token is invalid)
     try:
