@@ -3079,7 +3079,11 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                     result['plan'] = product.get('productName', 'N/A')
                     
                     # Check premium based on purchase status
-                    if result['status'] == 'active' and result['plan'] != 'N/A':
+                    # But NOT if it's a Free plan
+                    plan_lower = result['plan'].lower() if result['plan'] else ''
+                    is_free_plan = 'free' in plan_lower
+                    
+                    if result['status'] == 'active' and result['plan'] != 'N/A' and not is_free_plan:
                         result['premium'] = True
                     
                     next_billing = purchase.get('purchaseNextBillingDate', '')
