@@ -3747,6 +3747,15 @@ async def send_cookie_check_result(checking_msg, result: dict):
     else:
         credits_info = f"💎 *Credits:* {escape_markdown_v2(format_num(credits_available))}"
     
+    # Build downloads info
+    downloads_available = result.get('downloads_available', 0)
+    downloads_limit = result.get('downloads_limit', 0)
+    downloads_used = result.get('downloads_used', 0)
+    
+    downloads_info = ""
+    if downloads_limit > 0:
+        downloads_info = f"\n📥 *Downloads Today:* {downloads_available}/{downloads_limit}"
+    
     # Build payment info if available
     payment_info = ""
     if result.get('payment_brand') and result.get('payment_brand') != 'N/A':
