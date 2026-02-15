@@ -13194,6 +13194,8 @@ async def restart_bot_endpoint():
 @api_router.post("/bot/start")
 async def start_bot():
     global telegram_app, TELEGRAM_BOT_TOKEN
+    import asyncio
+    from telegram.error import Conflict
     
     # USE .env token - it's the source of truth
     env_token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
@@ -13227,9 +13229,34 @@ async def start_bot():
         
         await telegram_app.initialize()
         await telegram_app.start()
-        await telegram_app.updater.start_polling(drop_pending_updates=True)
         
-        return {"success": True, "message": "Bot started"}
+        # Retry polling with conflict handling - wait for old instance to release
+        max_retries = 5
+        for attempt in range(max_retries):
+            try:
+                # Clear any existing webhook/polling before starting
+                await telegram_app.bot.delete_webhook(drop_pending_updates=True)
+                await asyncio.sleep(1)  # Wait a moment for cleanup
+                
+                await telegram_app.updater.start_polling(drop_pending_updates=True)
+                logger.info(f"[BOT] Polling started successfully on attempt {attempt + 1}")
+                return {"success": True, "message": "Bot started"}
+            except Conflict as e:
+                logger.warning(f"[BOT] Conflict on attempt {attempt + 1}/{max_retries}: {e}")
+                if attempt < max_retries - 1:
+                    wait_time = (attempt + 1) * 3  # 3, 6, 9, 12 seconds
+                    logger.info(f"[BOT] Waiting {wait_time}s for old instance to release...")
+                    await asyncio.sleep(wait_time)
+                else:
+                    logger.error("[BOT] Max retries reached - could not start polling due to conflict")
+                    logger.error("[BOT] Another bot instance may be running. Stop it first.")
+                    # Don't crash - just log the error
+                    return {"success": False, "message": "Bot conflict - another instance running"}
+            except Exception as e:
+                logger.error(f"[BOT] Unexpected error starting polling: {e}")
+                return {"success": False, "message": f"Bot start failed: {str(e)}"}
+        
+        return {"success": False, "message": "Bot start failed after retries"}
     return {"success": True, "message": "Bot already running"}
 
 @api_router.post("/bot/stop")
