@@ -3372,13 +3372,13 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 if billing.get('customerBillingEmail'):
                     result['email'] = billing.get('customerBillingEmail')
                 
-                # Check if company/team account from billing
-                is_company = billing.get('customerIsCompany', False)
-                company_name = billing.get('customerCompanyName', '')
-                if is_company or company_name:
+                # Only mark as Team Owner if there's an actual company NAME
+                # Don't use is_company flag alone - it's often just business billing
+                company_name = billing.get('customerCompanyName', '').strip()
+                if company_name and len(company_name) > 1:
                     result['account_type'] = 'Team Owner'
-                    result['team_name'] = company_name or 'Business Account'
-                    logger.info(f"[Team Check] Detected company account: {company_name}")
+                    result['team_name'] = company_name
+                    logger.info(f"[Team Check] Detected company account with name: {company_name}")
                 
                 # Extract payment method info
                 payment_method = sub_data.get('paymentMethod', {})
