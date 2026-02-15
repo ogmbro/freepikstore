@@ -3363,9 +3363,17 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         session_email = data.get('email', 'N/A')
         session_username = data.get('display_name') or data.get('login') or data.get('real_name', 'N/A')
         
+        # Extract download limits from session data
+        downloads_used = data.get('downloads', 0)
+        downloads_limit = data.get('limit_downloads', 0)
+        downloads_available = max(0, downloads_limit - downloads_used) if downloads_limit else 0
+        
         # Pre-populate result with session data
         result['email'] = session_email
         result['username'] = session_username
+        result['downloads_available'] = downloads_available
+        result['downloads_limit'] = downloads_limit
+        result['downloads_used'] = downloads_used
         
         # Step 2: Get subscription details
         def get_subscription():
