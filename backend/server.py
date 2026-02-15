@@ -2919,7 +2919,7 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                 "Please check the format\\. Supported:\n"
                 "• JSON \\(EditThisCookie\\)\n"
                 "• Netscape format\n"
-                "• key=value pairs",
+                "• key\\=value pairs",
                 parse_mode='MarkdownV2'
             )
             return
