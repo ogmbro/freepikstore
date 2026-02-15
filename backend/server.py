@@ -3777,7 +3777,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
     # Build team info
     account_type = result.get('account_type', 'Individual')
     team_name = escape_markdown_v2(str(result.get('team_name', 'N/A')))
-    team_members = result.get('team_members', 0)
+    team_members = escape_markdown_v2(str(result.get('team_members', 0)))
     
     team_info = ""
     if account_type == 'Team Owner':
