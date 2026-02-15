@@ -3019,6 +3019,11 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         
         sub_resp = await asyncio.to_thread(get_subscription)
         
+        # Extract download limits from session data
+        downloads_used = data.get('downloads', 0)
+        downloads_limit = data.get('limit_downloads', 0)
+        downloads_available = max(0, downloads_limit - downloads_used) if downloads_limit else 0
+        
         result = {
             'valid': True,
             'premium': is_premium,
@@ -3032,6 +3037,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'card_last4': 'N/A',
             'credits_available': 0,
             'credits_total': 0,
+            'downloads_available': downloads_available,
+            'downloads_limit': downloads_limit,
+            'downloads_used': downloads_used,
             'payment_failed': False,
             'expired': False,
             'account_type': 'Individual',
