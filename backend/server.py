@@ -3726,6 +3726,9 @@ async def send_cookie_check_result(checking_msg, result: dict):
         status_emoji = "✅"
         status_text = "ACTIVE"
     
+    # Escape status text
+    status_text = escape_markdown_v2(status_text)
+    
     # Escape all values for MarkdownV2
     username = escape_markdown_v2(str(result.get('username', 'N/A')))
     email = escape_markdown_v2(str(result.get('email', 'N/A')))
