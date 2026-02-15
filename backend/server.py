@@ -3788,7 +3788,7 @@ async def send_cookie_check_result(checking_msg, result: dict):
 📅 *Next Billing:* {next_billing}
 ━━━━━━━━━━━━━━━━━━━━
 {team_info}━━━━━━━━━━━━━━━━━━━━
-{credits_info}
+{credits_info}{downloads_info}
 {payment_info}━━━━━━━━━━━━━━━━━━━━
 
 ✅ Premium Account Verified\\!
