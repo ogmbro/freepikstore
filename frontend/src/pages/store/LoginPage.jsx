@@ -212,9 +212,9 @@ const LoginPage = () => {
               <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-blue-50 border border-blue-100' : 'bg-blue-500/10 border border-blue-500/20'}`}>
                 <p className={`text-sm ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>
                   <strong>How to find your Telegram ID:</strong><br/>
-                  1. Start our bot: <a href="https://t.me/YourBotUsername" target="_blank" rel="noopener noreferrer" className="underline">@YourBotUsername</a><br/>
-                  2. Send /start command<br/>
-                  3. Your ID will be shown in the welcome message
+                  1. Open our Telegram Bot: <a href="https://t.me/Freepik12Bot" target="_blank" rel="noopener noreferrer" className="underline font-semibold">@Freepik12Bot</a><br/>
+                  2. Click on Profile - You will see your Telegram ID<br/>
+                  3. Login with your Telegram ID below
                 </p>
               </div>
 
