@@ -54,6 +54,8 @@ export default function Stock() {
   const [sortBy, setSortBy] = useState("price_high");
   const [editingId, setEditingId] = useState(null);
   const [editPrice, setEditPrice] = useState("");
+  const [editingWarrantyId, setEditingWarrantyId] = useState(null);
+  const [editWarranty, setEditWarranty] = useState("");
   const fileInputRef = useRef(null);
 
   const fetchStock = async () => {
