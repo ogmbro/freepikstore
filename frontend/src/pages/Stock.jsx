@@ -367,6 +367,7 @@ export default function Stock() {
                     <TableHead className="text-zinc-500">Credits</TableHead>
                     <TableHead className="text-zinc-500">Price (BDT)</TableHead>
                     <TableHead className="text-zinc-500">Price (USD)</TableHead>
+                    <TableHead className="text-zinc-500">Warranty</TableHead>
                     <TableHead className="text-zinc-500">Status</TableHead>
                     <TableHead className="text-zinc-500">Date</TableHead>
                     <TableHead className="text-zinc-500 text-right">Actions</TableHead>
