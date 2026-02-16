@@ -449,6 +449,67 @@ export default function Stock() {
                         ${item.price_usd?.toLocaleString() || 0}
                       </TableCell>
                       <TableCell>
+                        {editingWarrantyId === item.id ? (
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              value={editWarranty}
+                              onChange={(e) => setEditWarranty(e.target.value)}
+                              className="w-16 h-8 text-sm bg-zinc-800 border-zinc-700"
+                              autoFocus
+                            />
+                            <span className="text-xs text-zinc-500">days</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => saveWarranty(item.id)}
+                              className="h-8 w-8 p-0 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                            >
+                              <Check className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={cancelWarrantyEdit}
+                              className="h-8 w-8 p-0 text-zinc-400 hover:text-zinc-300"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className={`font-mono text-sm ${item.has_custom_warranty ? 'text-amber-400' : 'text-zinc-300'}`}>
+                              {item.warranty_days || 30}d
+                            </span>
+                            {item.has_custom_warranty && (
+                              <span className="text-xs text-zinc-500">(custom)</span>
+                            )}
+                            {!item.sold && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => startEditWarranty(item)}
+                                className="h-6 w-6 p-0 text-zinc-500 hover:text-indigo-400"
+                                data-testid={`edit-warranty-${item.id}`}
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                            )}
+                            {item.has_custom_warranty && !item.sold && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => resetWarranty(item.id)}
+                                className="h-6 w-6 p-0 text-zinc-500 hover:text-cyan-400"
+                                title="Reset to default warranty"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
                         <span className={`px-2 py-1 rounded text-xs ${
                           item.sold ? "badge-error" : "badge-success"
                         }`}>
