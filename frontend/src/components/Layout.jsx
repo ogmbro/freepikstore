@@ -152,7 +152,7 @@ export default function Layout({ children, onLogout }) {
         
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-zinc-400">
+            <Button variant="ghost" size="icon" className="text-zinc-400" data-testid="mobile-menu-trigger">
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
