@@ -337,7 +337,7 @@ export default function Stock() {
                 <strong>Bulk upload:</strong> Upload a .zip file containing multiple cookie .txt files. The system will extract and process all files automatically.
               </p>
               <p className="text-sm text-zinc-500 mt-2">
-                ℹ️ Click the <Pencil className="w-3 h-3 inline" /> icon to edit individual prices. Custom prices override calculated prices.
+                ℹ️ Click the <Pencil className="w-3 h-3 inline" /> icon to edit individual prices or warranty. Custom values override default settings.
               </p>
             </div>
           </div>
