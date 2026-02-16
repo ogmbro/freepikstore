@@ -10442,6 +10442,7 @@ async def get_stock(sort_by: str = "price_high"):
     
     settings = await get_settings()
     exchange_rate = settings.get('exchange_rate', 120)
+    default_warranty = product.get('download_warranty_days', 30)
     
     # Add pricing to each stock item
     for item in stock:
@@ -10456,6 +10457,14 @@ async def get_stock(sort_by: str = "price_high"):
         item['price_bdt'] = price_bdt
         item['price_usd'] = round(price_bdt / exchange_rate, 2)
         item['calculated_price_bdt'] = calculate_price(item['credits'], item['plan'], product)
+        
+        # Add warranty info
+        if item.get('custom_warranty_days'):
+            item['warranty_days'] = item['custom_warranty_days']
+            item['has_custom_warranty'] = True
+        else:
+            item['warranty_days'] = default_warranty
+            item['has_custom_warranty'] = False
     
     # Sort by price
     if sort_by == "price_high":
