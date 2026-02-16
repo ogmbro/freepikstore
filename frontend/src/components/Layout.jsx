@@ -34,7 +34,7 @@ const navItems = [
   { path: "/admin/store-products", label: "Products", icon: FolderOpen },
   { path: "/admin/manual-orders", label: "Manual Orders", icon: Truck, showBadge: true },
   { path: "/admin/sellers", label: "Sellers", icon: UserCheck, showSellerBadge: true },
-  { path: "/stock", label: "Cookie Stock", icon: Package },
+  { path: "/admin/stock", label: "Cookie Stock", icon: Package },
   { path: "/admin/cloud-upload", label: "Cloud Upload", icon: Cloud },
   { path: "/admin/bases", label: "Base Management", icon: Hash },
   { path: "/admin/products", label: "Pricing", icon: ShoppingBag },
