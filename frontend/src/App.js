@@ -115,19 +115,19 @@ function App() {
                       <Layout onLogout={handleLogout}>
                         <Routes>
                           <Route path="/" element={<Dashboard />} />
-                          <Route path="/stock" element={<Stock />} />
-                          <Route path="/store-products" element={<StoreProducts />} />
-                          <Route path="/sliders" element={<SliderManagement />} />
-                          <Route path="/categories" element={<CategoryManagement />} />
-                          <Route path="/manual-orders" element={<ManualOrders />} />
-                          <Route path="/sellers" element={<SellerManagement />} />
-                          <Route path="/products" element={<Products />} />
-                          <Route path="/users" element={<Users />} />
-                          <Route path="/deposits" element={<Deposits />} />
-                          <Route path="/cloud-upload" element={<CloudUpload />} />
-                          <Route path="/bases" element={<BaseManagement />} />
-                          <Route path="/support" element={<Support />} />
-                          <Route path="/settings" element={<Settings />} />
+                          <Route path="stock" element={<Stock />} />
+                          <Route path="store-products" element={<StoreProducts />} />
+                          <Route path="sliders" element={<SliderManagement />} />
+                          <Route path="categories" element={<CategoryManagement />} />
+                          <Route path="manual-orders" element={<ManualOrders />} />
+                          <Route path="sellers" element={<SellerManagement />} />
+                          <Route path="products" element={<Products />} />
+                          <Route path="users" element={<Users />} />
+                          <Route path="deposits" element={<Deposits />} />
+                          <Route path="cloud-upload" element={<CloudUpload />} />
+                          <Route path="bases" element={<BaseManagement />} />
+                          <Route path="support" element={<Support />} />
+                          <Route path="settings" element={<Settings />} />
                         </Routes>
                       </Layout>
                     ) : (
