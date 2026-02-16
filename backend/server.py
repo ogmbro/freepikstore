@@ -10471,26 +10471,41 @@ async def get_stock(sort_by: str = "price_high"):
 
 @api_router.put("/admin/stock/{stock_id}/price")
 async def update_stock_price(stock_id: str, price_data: dict):
-    """Update custom price for a stock item"""
+    """Update custom price and/or warranty for a stock item"""
     custom_price = price_data.get('custom_price_bdt')
+    custom_warranty = price_data.get('custom_warranty_days')
     
+    update_ops = {}
+    unset_ops = {}
+    
+    # Handle price update
     if custom_price is not None and custom_price > 0:
-        # Set custom price
-        result = await db.stock.update_one(
-            {"id": stock_id},
-            {"$set": {"custom_price_bdt": float(custom_price)}}
-        )
-    else:
-        # Remove custom price (use calculated price)
-        result = await db.stock.update_one(
-            {"id": stock_id},
-            {"$unset": {"custom_price_bdt": ""}}
-        )
+        update_ops["custom_price_bdt"] = float(custom_price)
+    elif custom_price is not None:
+        unset_ops["custom_price_bdt"] = ""
+    
+    # Handle warranty update
+    if custom_warranty is not None and custom_warranty > 0:
+        update_ops["custom_warranty_days"] = int(custom_warranty)
+    elif custom_warranty is not None:
+        unset_ops["custom_warranty_days"] = ""
+    
+    # Build update query
+    update_query = {}
+    if update_ops:
+        update_query["$set"] = update_ops
+    if unset_ops:
+        update_query["$unset"] = unset_ops
+    
+    if not update_query:
+        return {"success": True, "message": "No changes made"}
+    
+    result = await db.stock.update_one({"id": stock_id}, update_query)
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Stock item not found")
     
-    return {"success": True, "message": "Price updated successfully"}
+    return {"success": True, "message": "Stock item updated successfully"}
 
 async def validate_cookie_fast(cookie_content: str) -> dict:
     """
