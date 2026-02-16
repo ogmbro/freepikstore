@@ -358,7 +358,82 @@ export default function Stock() {
               <p>No stock items yet. Upload some cookie files!</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile Card View */}
+              <div className="block lg:hidden space-y-3">
+                {stock.map((item) => (
+                  <div key={item.id} className="bg-zinc-800/50 rounded-lg p-4 border border-zinc-700/50">
+                    <div className="flex justify-between items-start mb-3">
+                      <div>
+                        <p className="font-mono text-sm text-zinc-300 truncate max-w-[200px]">{item.email || "N/A"}</p>
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs ${
+                          item.plan?.toLowerCase().includes('premium') ? 'bg-amber-500/20 text-amber-400' :
+                          item.plan?.toLowerCase().includes('business') ? 'bg-blue-500/20 text-blue-400' :
+                          'bg-zinc-500/20 text-zinc-400'
+                        }`}>{item.plan || "N/A"}</span>
+                      </div>
+                      <span className={`px-2 py-1 rounded text-xs ${item.sold ? "badge-error" : "badge-success"}`}>
+                        {item.sold ? "Sold" : "Available"}
+                      </span>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3 text-sm mb-3">
+                      <div>
+                        <span className="text-zinc-500">Credits:</span>
+                        <span className="ml-2 text-cyan-400 font-mono">{item.credits?.toLocaleString() || 0}</span>
+                      </div>
+                      <div>
+                        <span className="text-zinc-500">Price:</span>
+                        <span className={`ml-2 font-mono font-bold ${item.has_custom_price ? 'text-amber-400' : 'text-emerald-400'}`}>
+                          ৳{item.price_bdt?.toLocaleString() || 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-zinc-500">USD:</span>
+                        <span className="ml-2 text-indigo-400 font-mono">${item.price_usd?.toLocaleString() || 0}</span>
+                      </div>
+                      <div>
+                        <span className="text-zinc-500">Warranty:</span>
+                        <span className={`ml-2 font-mono ${item.has_custom_warranty ? 'text-amber-400' : 'text-zinc-300'}`}>
+                          {item.warranty_days || 30}d
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {!item.sold && (
+                      <div className="flex gap-2 pt-3 border-t border-zinc-700/50">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startEditPrice(item)}
+                          className="flex-1 h-9 text-xs bg-zinc-700/50 border-zinc-600 hover:bg-zinc-600"
+                        >
+                          <Pencil className="w-3 h-3 mr-1" /> Edit Price
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startEditWarranty(item)}
+                          className="flex-1 h-9 text-xs bg-zinc-700/50 border-zinc-600 hover:bg-zinc-600"
+                        >
+                          <Pencil className="w-3 h-3 mr-1" /> Edit Warranty
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteId(item.id)}
+                          className="h-9 w-9 p-0 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              
+              {/* Desktop Table View */}
+              <div className="hidden lg:block overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="border-zinc-800 hover:bg-transparent">
