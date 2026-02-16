@@ -162,6 +162,43 @@ export default function Stock() {
     }
   };
 
+  // Warranty editing functions
+  const startEditWarranty = (item) => {
+    setEditingWarrantyId(item.id);
+    setEditWarranty(item.warranty_days?.toString() || "30");
+  };
+
+  const cancelWarrantyEdit = () => {
+    setEditingWarrantyId(null);
+    setEditWarranty("");
+  };
+
+  const saveWarranty = async (itemId) => {
+    try {
+      await axios.put(`${API}/admin/stock/${itemId}/price`, {
+        custom_warranty_days: parseInt(editWarranty) || 0
+      });
+      toast.success("✅ Warranty updated successfully");
+      setEditingWarrantyId(null);
+      setEditWarranty("");
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to update warranty");
+    }
+  };
+
+  const resetWarranty = async (itemId) => {
+    try {
+      await axios.put(`${API}/admin/stock/${itemId}/price`, {
+        custom_warranty_days: null
+      });
+      toast.success("✅ Warranty reset to default");
+      fetchStock();
+    } catch (error) {
+      toast.error("Failed to reset warranty");
+    }
+  };
+
   const availableStock = stock.filter(s => !s.sold);
   const soldStock = stock.filter(s => s.sold);
   
