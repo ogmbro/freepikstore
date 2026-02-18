@@ -1129,6 +1129,10 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 await db.stock.insert_one(stock_data)
                 valid_count += 1
                 
+                # Track this email in session to avoid duplicates in same batch
+                if email:
+                    session_added_emails.add(email.lower())
+                
                 # Add 1 second delay between checks
                 await asyncio.sleep(1)
                 
