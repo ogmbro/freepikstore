@@ -1052,16 +1052,9 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 if not cookie_content:
                     cookie_content = file_content.decode('utf-8', errors='replace')
                 
-                # Parse filename for details
+                # Parse filename for details (initial email from filename)
                 parsed = parse_filename(file_name)
-                email = parsed.get('email', '')
-                
-                # Check for duplicate
-                if email:
-                    existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
-                    if existing:
-                        skipped_count += 1
-                        continue
+                initial_email = parsed.get('email', '')
                 
                 # Validate the cookie
                 validation = await validate_cookie_for_purchase(cookie_content)
@@ -1076,11 +1069,26 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 credits = validation.get('credits', parsed.get('credits', 0))
                 credits_total = validation.get('credits_total', 0)
                 plan = validation.get('plan', parsed.get('plan', 'Premium'))
-                email = validation.get('email', email)
+                email = validation.get('email', initial_email)  # Get email from validation
                 account_type = validation.get('account_type', 'Individual')
                 team_name = validation.get('team_name', 'N/A')
                 team_members = validation.get('team_members', 0)
                 country = validation.get('country', 'N/A')
+                
+                # Check for duplicate - AFTER getting email from validation
+                if email:
+                    # Check if already added in this session (same batch)
+                    if email.lower() in session_added_emails:
+                        skipped_count += 1
+                        logger.info(f"[/add] Skipping duplicate in session: {email}")
+                        continue
+                    
+                    # Check if already exists in database
+                    existing = await db.stock.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}, "sold": {"$ne": True}})
+                    if existing:
+                        skipped_count += 1
+                        logger.info(f"[/add] Skipping duplicate in DB: {email}")
+                        continue
                 status = validation.get('status', 'N/A')
                 next_billing = validation.get('next_billing', 'N/A')
                 payment_brand = validation.get('payment_brand', 'N/A')
