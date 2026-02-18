@@ -643,6 +643,10 @@ async def add_stock_command(update: Update, context):
     For ZIP/RAR: validates all and adds only valid ones
     For single file: validates and adds
     Only admin can use this command
+    
+    Usage:
+    - /add - Add all valid cookies from file
+    - /add 20 - Add only first 20 valid cookies from file
     """
     telegram_id = update.message.from_user.id
     
@@ -650,6 +654,18 @@ async def add_stock_command(update: Update, context):
     if str(telegram_id) != ADMIN_TELEGRAM_ID:
         await update.message.reply_text("❌ Only admin can use this command!")
         return
+    
+    # Parse limit from command arguments
+    limit = None
+    if context.args and len(context.args) > 0:
+        try:
+            limit = int(context.args[0])
+            if limit <= 0:
+                await update.message.reply_text("❌ Limit must be a positive number!")
+                return
+        except ValueError:
+            await update.message.reply_text("❌ Invalid limit! Use `/add 20` to add only 20 cookies.", parse_mode='Markdown')
+            return
     
     # Must be a reply to a document
     if not update.message.reply_to_message or not update.message.reply_to_message.document:
@@ -666,14 +682,20 @@ async def add_stock_command(update: Update, context):
 4️⃣ Only VALID cookies added!
 
 ━━━━━━━━━━━━━━━━━━━━
+*Options:*
+• `/add` \\- Add ALL valid cookies
+• `/add 20` \\- Add only first 20 valid
+• `/add 50` \\- Add only first 50 valid
+
+━━━━━━━━━━━━━━━━━━━━
 *Supported:*
-• Single .txt file
-• ZIP file (validates all)
-• RAR file (validates all)
+• Single \\.txt file
+• ZIP file \\(validates all\\)
+• RAR file \\(validates all\\)
 
 _Use /madd for bulk upload WITHOUT validation_
 """,
-            parse_mode='Markdown'
+            parse_mode='MarkdownV2'
         )
         return
     
@@ -682,7 +704,7 @@ _Use /madd for bulk upload WITHOUT validation_
     
     # Check if ZIP or RAR - handle bulk with validation
     if filename.lower().endswith(('.zip', '.rar')):
-        await add_archive_with_validation(update, context, replied_msg, filename)
+        await add_archive_with_validation(update, context, replied_msg, filename, limit=limit)
         return
     
     # Single file handling
