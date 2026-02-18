@@ -1157,6 +1157,13 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
         # Get final stock count
         total_stock = await db.stock.count_documents({"sold": {"$ne": True}})
         
+        # Build limit message
+        limit_msg = ""
+        if limit_reached:
+            limit_msg = f"\n🎯 *Limit Reached:* {limit} cookies added\n"
+        elif limit:
+            limit_msg = f"\n🎯 *Limit:* {limit} (not reached)\n"
+        
         await processing_msg.edit_text(
             f"""
 ✅ *Validated Upload Complete!*
@@ -1166,7 +1173,7 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
 ✅ Valid & Added: *{valid_count}*
 ❌ Invalid (skipped): *{invalid_count}*
 ⏭️ Duplicates: *{skipped_count}*
-💰 Auto-priced (৳150): *{price_auto_count}*
+💰 Auto-priced (৳150): *{price_auto_count}*{limit_msg}
 ━━━━━━━━━━━━━━━━━━━━
 📦 Total Stock: *{total_stock}*
 ━━━━━━━━━━━━━━━━━━━━
