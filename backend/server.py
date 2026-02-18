@@ -1023,6 +1023,9 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
         price_auto_count = 0
         limit_reached = False
         
+        # Track emails added in this session to avoid duplicates within same batch
+        session_added_emails = set()
+        
         for i, file_data in enumerate(extracted_files):
             # Check if limit is reached
             if limit and valid_count >= limit:
