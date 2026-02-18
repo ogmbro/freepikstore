@@ -1004,8 +1004,9 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
             )
             return
         
+        limit_info = f" (max {limit})" if limit else ""
         await processing_msg.edit_text(
-            f"🔄 *Validating {len(extracted_files)} cookies...*\n\n"
+            f"🔄 *Validating {len(extracted_files)} cookies...*{limit_info}\n\n"
             f"✅ Valid: 0\n"
             f"❌ Invalid: 0",
             parse_mode='Markdown'
@@ -1020,8 +1021,14 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
         invalid_count = 0
         skipped_count = 0
         price_auto_count = 0
+        limit_reached = False
         
         for i, file_data in enumerate(extracted_files):
+            # Check if limit is reached
+            if limit and valid_count >= limit:
+                limit_reached = True
+                break
+                
             # Yield to event loop - allow bot to respond to other users
             await asyncio.sleep(0.1)
             
