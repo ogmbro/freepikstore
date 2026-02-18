@@ -895,11 +895,16 @@ Free accounts are rejected.
         )
 
 
-async def add_archive_with_validation(update, context, replied_msg, filename):
-    """Handle ZIP/RAR files with validation - only add valid cookies"""
+async def add_archive_with_validation(update, context, replied_msg, filename, limit=None):
+    """Handle ZIP/RAR files with validation - only add valid cookies
     
+    Args:
+        limit: Optional max number of valid cookies to add
+    """
+    
+    limit_text = f" (max {limit})" if limit else ""
     processing_msg = await update.message.reply_text(
-        "🔄 *Downloading archive...*",
+        f"🔄 *Downloading archive...*{limit_text}",
         parse_mode='Markdown'
     )
     
