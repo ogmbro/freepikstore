@@ -1794,22 +1794,31 @@ async def freepik_download_command(update: Update, context):
                     if not cookies:
                         continue
                     
-                    # Create session with cookies
-                    session = requests.Session()
-                    for key, value in cookies.items():
-                        session.cookies.set(key, value, domain='.freepik.com')
-                    
+                    # Use same headers as /ck command
                     headers = {
-                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-                        "Accept-Language": "en-US,en;q=0.5",
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                        'Accept': 'application/json, text/plain, */*',
+                        'sec-ch-ua-platform': '"Windows"',
+                        'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+                        'sec-ch-ua-mobile': '?0',
+                        'sec-fetch-site': 'same-origin',
+                        'sec-fetch-mode': 'cors',
+                        'sec-fetch-dest': 'empty',
+                        'referer': url,
+                        'accept-language': 'en-GB,en;q=0.9'
                     }
                     
-                    # Try direct download URL
+                    # Try direct download URL with cookies dict
                     download_url = f"https://www.freepik.com/download/{resource_id}"
                     
                     def try_download():
-                        return session.get(download_url, headers=headers, timeout=60, allow_redirects=True)
+                        return requests.get(
+                            download_url, 
+                            cookies=cookies, 
+                            headers=headers, 
+                            timeout=60, 
+                            allow_redirects=True
+                        )
                     
                     response = await asyncio.to_thread(try_download)
                     content_type = response.headers.get('Content-Type', '')
@@ -1829,6 +1838,26 @@ async def freepik_download_command(update: Update, context):
                         
                         logger.info(f"[DL] Downloaded via cookies: {len(file_buffer)} bytes")
                         break
+                    elif response.status_code == 200 and 'text/html' in content_type:
+                        # Got HTML page - might need to extract download link
+                        html_content = response.text
+                        logger.info(f"[DL] Got HTML response, checking for download link...")
+                        
+                        # Try to find direct download link in response
+                        import re
+                        download_match = re.search(r'href="(https://[^"]*download[^"]*)"', html_content)
+                        if download_match:
+                            direct_url = download_match.group(1)
+                            logger.info(f"[DL] Found direct download URL: {direct_url[:50]}...")
+                            
+                            def download_direct():
+                                return requests.get(direct_url, cookies=cookies, headers=headers, timeout=120)
+                            
+                            direct_response = await asyncio.to_thread(download_direct)
+                            if direct_response.status_code == 200 and 'text/html' not in direct_response.headers.get('Content-Type', ''):
+                                file_buffer = direct_response.content
+                                logger.info(f"[DL] Downloaded from direct URL: {len(file_buffer)} bytes")
+                                break
                         
                 except Exception as e:
                     logger.error(f"[DL] Error with account {stock_account.get('email')}: {e}")
