@@ -84,6 +84,7 @@ function App() {
                 <Route path="/store/register" element={<RegisterPage />} />
                 <Route path="/store/account" element={<AccountPage />} />
                 <Route path="/store/purchases" element={<PurchasesPage />} />
+                <Route path="/store/freepik" element={<FreepikDownloaderPage />} />
                 
                 {/* Seller Routes */}
                 <Route path="/store/become-seller" element={<BecomeSellerPage />} />
