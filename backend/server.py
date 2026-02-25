@@ -1828,26 +1828,101 @@ async def freepik_download_command(update: Update, context):
         except Exception as e:
             logger.error(f"[DL] Session parse error: {e}")
         
-        # Since page fetch is blocked, we'll show default formats based on URL
-        # Vector assets typically have: EPS, AI, SVG, JPG
-        # Photo assets typically have: JPG, PSD
-        # PSD assets typically have: PSD, JPG
+        # Get actual asset info from Freepik API
+        file_types = []
+        title = f"Freepik Asset {resource_id}"
         
-        is_vector = 'vector' in url.lower() or 'icon' in url.lower()
-        is_photo = 'photo' in url.lower()
-        is_psd = 'psd' in url.lower()
+        freepik_api_key = settings.get('freepik_api_key', '')
         
-        if is_psd:
-            file_types = ['PSD', 'JPG']
-        elif is_photo:
-            file_types = ['JPG', 'PNG']
-        elif is_vector:
-            file_types = ['EPS', 'AI', 'SVG', 'JPG']
-        else:
-            file_types = ['EPS', 'AI', 'SVG', 'JPG', 'PNG', 'PSD']
+        if freepik_api_key:
+            try:
+                logger.info(f"[DL] Fetching asset info from API for {resource_id}")
+                
+                def fetch_asset_info():
+                    return requests.get(
+                        f"https://api.freepik.com/v1/resources/{resource_id}",
+                        headers={"x-freepik-api-key": freepik_api_key},
+                        timeout=15
+                    )
+                
+                api_resp = await asyncio.to_thread(fetch_asset_info)
+                logger.info(f"[DL] API response: {api_resp.status_code}")
+                
+                if api_resp.status_code == 200:
+                    api_data = api_resp.json()
+                    resource = api_data.get('data', {})
+                    
+                    # Get title
+                    title = resource.get('name') or resource.get('title') or title
+                    
+                    # Get available formats from API
+                    available_formats = resource.get('available_formats', {})
+                    if available_formats:
+                        for fmt_name in available_formats.keys():
+                            file_types.append(fmt_name.upper())
+                        logger.info(f"[DL] Available formats from API: {file_types}")
+                    
+            except Exception as e:
+                logger.error(f"[DL] API fetch error: {e}")
         
-        # Extract title from URL
-        title_match = re.search(r'/([^/]+)_\d+\.htm', url)
+        # If no formats from API, try fetching page with cookies/proxy
+        if not file_types:
+            try:
+                logger.info(f"[DL] Trying to get formats from page")
+                
+                page_headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                }
+                
+                def fetch_page():
+                    return requests.get(url, cookies=working_cookies, headers=page_headers, proxies=proxies, timeout=30)
+                
+                page_resp = await asyncio.to_thread(fetch_page)
+                logger.info(f"[DL] Page response: {page_resp.status_code}")
+                
+                if page_resp.status_code == 200:
+                    html = page_resp.text
+                    
+                    # Parse __NEXT_DATA__ for fileTypes
+                    next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+                    if next_data_match:
+                        import json as json_mod
+                        next_data = json_mod.loads(next_data_match.group(1))
+                        props = next_data.get('props', {}).get('pageProps', {})
+                        
+                        # Get fileTypes - this contains actual available formats
+                        file_types_data = props.get('fileTypes', {})
+                        if isinstance(file_types_data, dict):
+                            for fmt_name in file_types_data.keys():
+                                file_types.append(fmt_name.upper())
+                            logger.info(f"[DL] Available formats from page: {file_types}")
+                        
+                        # Get title
+                        title = props.get('name') or props.get('title') or title
+                        
+            except Exception as e:
+                logger.error(f"[DL] Page fetch error: {e}")
+        
+        # Fallback: guess based on URL if still no formats
+        if not file_types:
+            logger.info(f"[DL] Using fallback format detection")
+            is_vector = 'vector' in url.lower() or 'icon' in url.lower()
+            is_photo = 'photo' in url.lower()
+            is_psd = 'psd' in url.lower()
+            
+            if is_psd:
+                file_types = ['PSD', 'JPG']
+            elif is_photo:
+                file_types = ['JPG']
+            elif is_vector:
+                file_types = ['EPS', 'JPG']
+            else:
+                file_types = ['ZIP']
+        
+        # Extract title from URL if not found
+        if title == f"Freepik Asset {resource_id}":
+            title_match = re.search(r'/([^/]+)_\d+\.htm', url)
         title = title_match.group(1).replace('-', ' ').title() if title_match else f"Freepik Asset"
         title = title[:50]
         
