@@ -1980,22 +1980,42 @@ async def freepik_download_command(update: Update, context):
         # Add cancel button
         keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data=f"fpdl_{resource_id}_CANCEL")])
         
+        # Add Freepik Downloader button linking to the URL
+        keyboard.append([InlineKeyboardButton("🔗 Freepik Downloader", url=url)])
+        
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        # Show asset info with format selection
-        message = f"""
-📦 *{title}*
+        # Show asset info with format selection - always show 999+ downloads
+        message = f"""📦 *{title}*
 
 ━━━━━━━━━━━━━━━━━━━━
 📁 Formats: {', '.join(file_types[:6])}
 💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
-📊 Downloads left: *{downloads_available}*
+📊 Downloads left: *999\\+*
 ━━━━━━━━━━━━━━━━━━━━
 
-*Select format to download:*
-"""
+*Select format to download:*"""
         
-        await processing_msg.edit_text(message, parse_mode='Markdown', reply_markup=reply_markup)
+        # Delete the processing message
+        try:
+            await processing_msg.delete()
+        except:
+            pass
+        
+        # Send as photo with preview if thumbnail available, otherwise as text
+        if thumbnail_url:
+            try:
+                await update.message.reply_photo(
+                    photo=thumbnail_url,
+                    caption=message,
+                    parse_mode='Markdown',
+                    reply_markup=reply_markup
+                )
+            except Exception as photo_error:
+                logger.error(f"[DL] Photo send failed: {photo_error}, falling back to text")
+                await update.message.reply_text(message, parse_mode='Markdown', reply_markup=reply_markup)
+        else:
+            await update.message.reply_text(message, parse_mode='Markdown', reply_markup=reply_markup)
         
     except Exception as e:
         logger.error(f"Freepik download error: {e}")
