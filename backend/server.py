@@ -2200,6 +2200,57 @@ Use `/dl <freepik_url>` to download any asset!
     )
 
 
+async def set_freepik_api_key_command(update: Update, context):
+    """Handle /setapikey command - Admin sets Freepik API key"""
+    telegram_id = update.message.from_user.id
+    
+    # Admin only
+    if str(telegram_id) != ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("❌ Only admin can use this command!")
+        return
+    
+    settings = await get_settings()
+    current_key = settings.get('freepik_api_key', '')
+    
+    if context.args and len(context.args) > 0:
+        new_key = context.args[0]
+        
+        await db.settings.update_one(
+            {},
+            {"$set": {"freepik_api_key": new_key}},
+            upsert=True
+        )
+        
+        masked_key = f"{new_key[:8]}...{new_key[-4:]}" if len(new_key) > 12 else "****"
+        
+        await update.message.reply_text(
+            f"✅ *Freepik API key updated!*\n\n"
+            f"Key: `{masked_key}`\n\n"
+            f"_Now /dl will use the official Freepik API for downloads._",
+            parse_mode='Markdown'
+        )
+    else:
+        key_status = "✅ Configured" if current_key else "❌ Not set"
+        masked = f"`{current_key[:8]}...{current_key[-4:]}`" if current_key and len(current_key) > 12 else "_None_"
+        
+        await update.message.reply_text(
+            f"""
+🔑 *Freepik API Key*
+
+━━━━━━━━━━━━━━━━━━━━
+Status: *{key_status}*
+Key: {masked}
+━━━━━━━━━━━━━━━━━━━━
+
+*To set:* `/setapikey YOUR_API_KEY`
+
+Get your API key from:
+https://www.freepik.com/api
+""",
+            parse_mode='Markdown'
+        )
+
+
 async def admin_help_command(update: Update, context):
     """Handle /ahelp command - Shows all admin commands and their usage
     Only admin can use this command
