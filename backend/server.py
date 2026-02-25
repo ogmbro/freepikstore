@@ -2164,7 +2164,7 @@ async def freepik_download_command(update: Update, context):
                                             dl_url = dl_data.get('url') or dl_data.get('download_url') or dl_data.get('data', {}).get('url')
                                             if dl_url:
                                                 def fetch_dl():
-                                                    return requests.get(dl_url, cookies=cookies, timeout=120)
+                                                    return requests.get(dl_url, cookies=cookies, proxies=proxies, timeout=120)
                                                 dl_resp = await asyncio.to_thread(fetch_dl)
                                                 if dl_resp.status_code == 200:
                                                     file_buffer = dl_resp.content
