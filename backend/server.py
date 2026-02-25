@@ -1910,6 +1910,11 @@ async def freepik_download_command(update: Update, context):
                         # Get title
                         title = props.get('name') or props.get('title') or title
                         
+                        # Get preview/thumbnail URL from page data
+                        if not thumbnail_url:
+                            preview_data = props.get('preview', {})
+                            thumbnail_url = preview_data.get('url') or preview_data.get('src')
+                        
             except Exception as e:
                 logger.error(f"[DL] Page fetch error: {e}")
         
