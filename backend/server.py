@@ -2341,24 +2341,23 @@ async def freepik_download_command(update: Update, context):
         await update.message.reply_document(
             document=file_obj,
             filename=filename,
-            caption=f"""
-✅ *Download Complete\\!*
+            caption=f"""✅ *Download Complete!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📁 File: `{display_filename}`
+📁 File: `{filename}`
 💰 Charged: *{download_price:.2f} {user.get('currency', 'BDT')}*
 💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
-━━━━━━━━━━━━━━━━━━━━
-""",
-            parse_mode='MarkdownV2'
+━━━━━━━━━━━━━━━━━━━━""",
+            parse_mode='Markdown'
         )
         
         await processing_msg.delete()
         
     except Exception as e:
         logger.error(f"Freepik download error: {e}")
+        error_text = str(e)[:200].replace('_', ' ').replace('*', '').replace('`', "'")
         await processing_msg.edit_text(
-            f"❌ *Error:* {str(e)[:200]}",
+            f"❌ *Error:* {error_text}",
             parse_mode='Markdown'
         )
 
