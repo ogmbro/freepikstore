@@ -1716,7 +1716,7 @@ async def freepik_download_command(update: Update, context):
     processing_msg = await update.message.reply_text("🔄 *Fetching asset info...*", parse_mode='Markdown')
     
     try:
-        # Get settings for API key
+        # Get settings
         settings = await get_settings()
         freepik_api_key = settings.get('freepik_api_key', '')
         download_price = settings.get('freepik_download_price', 5)
@@ -1731,37 +1731,57 @@ async def freepik_download_command(update: Update, context):
             )
             return
         
-        # Method 1: Try Freepik Official API if API key is configured
         file_buffer = None
         filename = f"freepik_{resource_id}.zip"
         
+        # ============================================
+        # METHOD 1: Freepik Official API (if API key configured)
+        # Based on your Freepik-Downloader script
+        # ============================================
         if freepik_api_key:
-            logger.info(f"[DL] Trying Freepik API with key")
+            logger.info(f"[DL] Using Freepik API with key")
             
             api_headers = {
                 "x-freepik-api-key": freepik_api_key,
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             }
             
-            # Get download URL from API
-            def fetch_download_api():
+            # Step 1: Get resource details
+            def fetch_resource_details():
                 return requests.get(
-                    f"https://api.freepik.com/v1/resources/{resource_id}/download",
+                    f"https://api.freepik.com/v1/resources/{resource_id}",
                     headers=api_headers,
                     timeout=30
                 )
             
-            response = await asyncio.to_thread(fetch_download_api)
-            logger.info(f"[DL] Freepik API response: {response.status_code}")
+            detail_response = await asyncio.to_thread(fetch_resource_details)
+            logger.info(f"[DL] API details response: {detail_response.status_code}")
             
-            if response.status_code == 200:
-                try:
-                    data = response.json()
-                    file_url = data.get('data', {}).get('url')
-                    filename = data.get('data', {}).get('filename', filename)
+            if detail_response.status_code == 200:
+                detail_data = detail_response.json()
+                resource = detail_data.get('data', {})
+                title = resource.get('name') or resource.get('title') or 'Freepik Asset'
+                
+                # Step 2: Get download URL
+                def fetch_download_url():
+                    return requests.get(
+                        f"https://api.freepik.com/v1/resources/{resource_id}/download",
+                        headers=api_headers,
+                        timeout=30
+                    )
+                
+                download_response = await asyncio.to_thread(fetch_download_url)
+                logger.info(f"[DL] API download response: {download_response.status_code}")
+                
+                if download_response.status_code == 200:
+                    download_data = download_response.json()
+                    file_url = download_data.get('data', {}).get('url')
+                    filename = download_data.get('data', {}).get('filename', filename)
                     
                     if file_url:
-                        # Download the file
+                        logger.info(f"[DL] Got file URL from API: {file_url[:80]}...")
+                        
+                        # Step 3: Download the actual file
                         def download_file():
                             return requests.get(file_url, timeout=120)
                         
@@ -1769,14 +1789,18 @@ async def freepik_download_command(update: Update, context):
                         if file_response.status_code == 200:
                             file_buffer = file_response.content
                             logger.info(f"[DL] Downloaded via API: {len(file_buffer)} bytes")
-                except Exception as e:
-                    logger.error(f"[DL] API parsing error: {e}")
+                else:
+                    logger.error(f"[DL] API download failed: {download_response.status_code} - {download_response.text[:200]}")
+            else:
+                logger.error(f"[DL] API details failed: {detail_response.status_code} - {detail_response.text[:200]}")
         
-        # Method 2: Try with stock account cookies - access asset page directly
+        # ============================================
+        # METHOD 2: Cookie-based download (fallback)
+        # ============================================
         if not file_buffer:
-            logger.info(f"[DL] Trying with stock account cookies")
+            logger.info(f"[DL] Trying cookie-based download")
             
-            # Get multiple stock accounts to try
+            # Get stock accounts
             stock_accounts = await db.stock.find(
                 {"sold": {"$ne": True}},
                 {"_id": 0}
@@ -1784,126 +1808,91 @@ async def freepik_download_command(update: Update, context):
             
             for stock_account in stock_accounts:
                 try:
-                    file_content = stock_account.get('file_content', '')
-                    if not file_content:
+                    file_content_b64 = stock_account.get('file_content', '')
+                    if not file_content_b64:
                         continue
                     
-                    cookie_content = base64.b64decode(file_content).decode('utf-8', errors='replace')
+                    cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
                     cookies = parse_cookie_content(cookie_content)
                     
                     if not cookies:
                         continue
                     
-                    # Use same headers as /ck command
                     headers = {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
                         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-                        'sec-ch-ua-platform': '"Windows"',
-                        'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
-                        'sec-ch-ua-mobile': '?0',
-                        'sec-fetch-site': 'same-origin',
-                        'sec-fetch-mode': 'navigate',
-                        'sec-fetch-dest': 'document',
-                        'accept-language': 'en-GB,en;q=0.9'
+                        'Accept-Language': 'en-US,en;q=0.5',
+                        'Referer': 'https://www.freepik.com/'
                     }
                     
-                    # Step 1: Get the asset page to find download links
-                    def get_asset_page():
+                    # Visit asset page first to get download link
+                    def get_page():
                         return requests.get(url, cookies=cookies, headers=headers, timeout=30)
                     
-                    page_response = await asyncio.to_thread(get_asset_page)
-                    logger.info(f"[DL] Asset page status: {page_response.status_code}")
+                    page_resp = await asyncio.to_thread(get_page)
+                    logger.info(f"[DL] Page response for {stock_account.get('email')}: {page_resp.status_code}")
                     
-                    if page_response.status_code == 200:
-                        html_content = page_response.text
+                    if page_resp.status_code == 200:
+                        html = page_resp.text
                         
-                        # Look for download URL patterns in the page
+                        # Look for CDN download link in page
                         import re
-                        
-                        # Pattern 1: CDN download URL
-                        cdn_match = re.search(r'"(https://[^"]*downloadscdn[^"]*)"', html_content)
+                        cdn_match = re.search(r'href="(https://[^"]*downloadscdn[^"]*)"', html)
                         if cdn_match:
-                            cdn_url = cdn_match.group(1)
-                            logger.info(f"[DL] Found CDN URL: {cdn_url[:80]}...")
+                            cdn_url = cdn_match.group(1).replace('&amp;', '&')
+                            logger.info(f"[DL] Found CDN URL: {cdn_url[:60]}...")
                             
-                            def download_from_cdn():
+                            def download_cdn():
                                 return requests.get(cdn_url, timeout=120)
                             
-                            cdn_response = await asyncio.to_thread(download_from_cdn)
-                            if cdn_response.status_code == 200:
-                                file_buffer = cdn_response.content
-                                filename = cdn_url.split('/')[-1].split('?')[0] or f"freepik_{resource_id}.zip"
+                            cdn_resp = await asyncio.to_thread(download_cdn)
+                            if cdn_resp.status_code == 200:
+                                file_buffer = cdn_resp.content
+                                filename = cdn_url.split('/')[-1].split('?')[0] or filename
                                 logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
                                 break
                         
-                        # Pattern 2: Look for data attributes with download info
-                        download_data_match = re.search(r'data-download-url="([^"]+)"', html_content)
-                        if download_data_match:
-                            download_url = download_data_match.group(1)
-                            if download_url.startswith('/'):
-                                download_url = f"https://www.freepik.com{download_url}"
+                        # Try data-cy download button approach
+                        dl_btn_match = re.search(r'data-cy="download-button"[^>]*href="([^"]+)"', html)
+                        if dl_btn_match:
+                            dl_url = dl_btn_match.group(1)
+                            if dl_url.startswith('/'):
+                                dl_url = f"https://www.freepik.com{dl_url}"
+                            dl_url = dl_url.replace('&amp;', '&')
                             
-                            logger.info(f"[DL] Found download URL: {download_url[:80]}...")
+                            logger.info(f"[DL] Found download button URL: {dl_url[:60]}...")
                             
-                            def download_file():
-                                return requests.get(download_url, cookies=cookies, headers=headers, timeout=120)
+                            def download_btn():
+                                return requests.get(dl_url, cookies=cookies, headers=headers, timeout=120, allow_redirects=True)
                             
-                            dl_response = await asyncio.to_thread(download_file)
-                            if dl_response.status_code == 200 and 'text/html' not in dl_response.headers.get('Content-Type', ''):
-                                file_buffer = dl_response.content
-                                logger.info(f"[DL] Downloaded: {len(file_buffer)} bytes")
+                            btn_resp = await asyncio.to_thread(download_btn)
+                            if btn_resp.status_code == 200 and 'text/html' not in btn_resp.headers.get('Content-Type', ''):
+                                file_buffer = btn_resp.content
+                                content_disp = btn_resp.headers.get('Content-Disposition', '')
+                                if 'filename=' in content_disp:
+                                    try:
+                                        filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                    except:
+                                        pass
+                                logger.info(f"[DL] Downloaded from button: {len(file_buffer)} bytes")
                                 break
-                        
-                        # Pattern 3: Try the API endpoint with cookies
-                        api_headers = {
-                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Referer': url
-                        }
-                        
-                        # Try internal API
-                        api_url = f"https://www.freepik.com/_xhr/download-button/{resource_id}"
-                        
-                        def get_download_info():
-                            return requests.get(api_url, cookies=cookies, headers=api_headers, timeout=30)
-                        
-                        api_response = await asyncio.to_thread(get_download_info)
-                        logger.info(f"[DL] API response: {api_response.status_code}")
-                        
-                        if api_response.status_code == 200:
-                            try:
-                                api_data = api_response.json()
-                                file_url = api_data.get('url') or api_data.get('download_url') or api_data.get('data', {}).get('url')
-                                if file_url:
-                                    logger.info(f"[DL] Got file URL from API: {file_url[:80]}...")
-                                    
-                                    def download_api_file():
-                                        return requests.get(file_url, cookies=cookies, headers=headers, timeout=120)
-                                    
-                                    file_response = await asyncio.to_thread(download_api_file)
-                                    if file_response.status_code == 200:
-                                        file_buffer = file_response.content
-                                        logger.info(f"[DL] Downloaded from API: {len(file_buffer)} bytes")
-                                        break
-                            except Exception as e:
-                                logger.error(f"[DL] API parse error: {e}")
                     
                 except Exception as e:
-                    logger.error(f"[DL] Error with account {stock_account.get('email')}: {e}")
+                    logger.error(f"[DL] Error with {stock_account.get('email')}: {e}")
                     continue
         
-        # Check if we got the file
+        # Check if download succeeded
         if not file_buffer:
-            await processing_msg.edit_text(
-                "❌ *Could not download asset*\n\n"
-                "Possible reasons:\n"
-                "• Daily download limits reached (100/day)\n"
-                "• Asset requires higher subscription\n"
-                "• Stock account cookies expired\n\n"
-                "_Please contact admin or try again later._",
-                parse_mode='Markdown'
-            )
+            error_msg = "❌ *Could not download asset*\n\n"
+            if not freepik_api_key:
+                error_msg += "_No Freepik API key configured._\n"
+                error_msg += "_Admin can set it with /setapikey_\n\n"
+            error_msg += "Possible reasons:\n"
+            error_msg += "• Asset requires premium subscription\n"
+            error_msg += "• Daily download limits reached\n"
+            error_msg += "• Stock account cookies expired"
+            
+            await processing_msg.edit_text(error_msg, parse_mode='Markdown')
             return
         
         # Deduct balance
@@ -1912,7 +1901,7 @@ async def freepik_download_command(update: Update, context):
             {"$inc": {"balance": -download_price}}
         )
         
-        # Log the download
+        # Log download
         await db.download_logs.insert_one({
             "user_id": telegram_id,
             "resource_id": resource_id,
@@ -1926,7 +1915,7 @@ async def freepik_download_command(update: Update, context):
         updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
         new_balance = updated_user.get('balance', 0) if updated_user else 0
         
-        # Send the file
+        # Send file
         await processing_msg.edit_text("📤 *Sending file...*", parse_mode='Markdown')
         
         from io import BytesIO
