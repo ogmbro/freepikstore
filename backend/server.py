@@ -2110,14 +2110,17 @@ async def handle_freepik_download_callback(query, data):
             if cookie_string:
                 freepik_downloader.set_cookies_from_string(cookie_string)
             
-            # Set proxy if available
+            # Set proxy if available (check multiple sources)
+            download_proxy = settings.get('download_proxy', '')
             if VALIDATION_PROXY:
                 freepik_downloader.set_proxy(VALIDATION_PROXY)
-                logger.info(f"[DL-CB] Using proxy for download")
+                logger.info(f"[DL-CB] Using VALIDATION_PROXY for download")
             elif PROXY_LIST:
-                # Use first proxy from list
                 freepik_downloader.set_proxy(PROXY_LIST[0])
                 logger.info(f"[DL-CB] Using proxy from pool for download")
+            elif download_proxy:
+                freepik_downloader.set_proxy(download_proxy)
+                logger.info(f"[DL-CB] Using proxy from settings for download")
             
             try:
                 # Download using the module
