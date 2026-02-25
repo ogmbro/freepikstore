@@ -5037,6 +5037,37 @@ async def handle_callback(update: Update, context):
     user = update.effective_user
     telegram_id = str(user.id)
     
+    # Handle Freepik guidelines callback
+    if data == "freepik_guidelines":
+        guidelines = """📖 *Freepik Premium Download Guidelines*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to Download:*
+
+1️⃣ Send `/dl <freepik_url>` with any Freepik premium asset URL
+
+2️⃣ Select your preferred format \\(EPS, JPG, AI, etc\\.\\)
+
+3️⃣ The file will be downloaded and sent to you
+
+━━━━━━━━━━━━━━━━━━━━
+*Pricing:*
+• Each download costs the displayed price
+• Balance is deducted after successful download
+
+*Supported:*
+• Premium Photos
+• Premium Vectors
+• Premium PSD files
+• Premium Icons
+
+━━━━━━━━━━━━━━━━━━━━
+*Need help?* Contact admin"""
+        
+        await query.answer()
+        await query.message.reply_text(guidelines, parse_mode='MarkdownV2')
+        return
+    
     # Handle Freepik download callbacks
     if data.startswith("fpdl_"):
         await handle_freepik_download_callback(query, data)
