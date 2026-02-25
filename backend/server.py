@@ -16301,16 +16301,50 @@ async def get_shop_info():
 from fastapi.responses import StreamingResponse
 import io
 
+@app.get("/api/freepik/price")
+async def get_freepik_download_price():
+    """Get the current download price"""
+    try:
+        settings = await get_settings()
+        price = settings.get('freepik_download_price', 5.0)
+        return {"price": price, "currency": "BDT"}
+    except Exception as e:
+        return {"price": 5.0, "currency": "BDT"}
+
+
 @app.post("/api/freepik/download")
 async def download_freepik_asset(request: dict):
-    """Download Freepik asset via web API"""
+    """Download Freepik asset via web API - REQUIRES AUTH & BALANCE"""
     try:
         resource_id = request.get('resourceId')
         url = request.get('url')
         selected_format = request.get('format', 'JPG')
+        user_id = request.get('user_id')  # telegram_id or user id
         
         if not resource_id or not url:
             return {"error": "Missing resourceId or url"}
+        
+        # SECURITY: Require user authentication
+        if not user_id:
+            return {"error": "Authentication required. Please login."}
+        
+        # Find user by telegram_id or id
+        user = await db.users.find_one(
+            {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+            {"_id": 0}
+        )
+        
+        if not user:
+            return {"error": "User not found. Please login first."}
+        
+        # Get download price from settings
+        settings = await get_settings()
+        download_price = settings.get('freepik_download_price', 5.0)
+        
+        # SECURITY: Check user balance
+        user_balance = user.get('balance', 0)
+        if user_balance < download_price:
+            return {"error": f"Insufficient balance. Need {download_price} BDT but have {user_balance:.2f} BDT"}
         
         # Get cookies from stock
         stock = await db.stock.find_one(
@@ -16334,8 +16368,6 @@ async def download_freepik_asset(request: dict):
                     cookie_parts.append(f'{parts[5]}={parts[6]}')
         cookie_string = '; '.join(cookie_parts)
         
-        # Get settings for proxy
-        settings = await get_settings()
         proxy = settings.get('download_proxy', '')
         
         # Set up downloader
@@ -16353,6 +16385,27 @@ async def download_freepik_asset(request: dict):
             
             if result and result.get('buffer'):
                 filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
+                
+                # DEDUCT BALANCE after successful download
+                new_balance = user_balance - download_price
+                await db.users.update_one(
+                    {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+                    {"$set": {"balance": new_balance}}
+                )
+                
+                # Log the download
+                await db.download_logs.insert_one({
+                    "id": generate_id(),
+                    "user_id": str(user_id),
+                    "resource_id": resource_id,
+                    "url": url,
+                    "format": selected_format,
+                    "price": download_price,
+                    "source": "web",
+                    "downloaded_at": datetime.now(timezone.utc).isoformat()
+                })
+                
+                logger.info(f"[WEB DL] User {user_id} downloaded {resource_id}, deducted {download_price} BDT, new balance: {new_balance}")
                 
                 return StreamingResponse(
                     io.BytesIO(result['buffer']),
