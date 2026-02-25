@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -13,6 +13,21 @@ const FreepikDownloaderPage = () => {
   const [success, setSuccess] = useState('');
   const [assetInfo, setAssetInfo] = useState(null);
   const [selectedFormat, setSelectedFormat] = useState('');
+  const [shopInfo, setShopInfo] = useState({ name: 'Premium Store', logo: '', tagline: 'Premium Digital Assets' });
+
+  // Fetch shop info on mount
+  useEffect(() => {
+    const fetchShopInfo = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/shop/info`);
+        const data = await response.json();
+        if (data.name) setShopInfo(data);
+      } catch (err) {
+        console.log('Using default shop info');
+      }
+    };
+    fetchShopInfo();
+  }, []);
 
   const extractResourceId = (url) => {
     const match = url.match(/_(\d+)\.htm/);
@@ -109,7 +124,7 @@ const FreepikDownloaderPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30">
-      {/* Header with Logo */}
+      {/* Header with Shop Logo & Name */}
       <motion.header 
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -117,15 +132,24 @@ const FreepikDownloaderPage = () => {
       >
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/store" className="flex items-center gap-3 group">
-            <motion.div 
-              whileHover={{ scale: 1.05, rotate: 5 }}
-              className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20"
-            >
-              <Download className="w-5 h-5 text-white" />
-            </motion.div>
+            {shopInfo.logo ? (
+              <motion.img 
+                src={shopInfo.logo}
+                alt={shopInfo.name}
+                whileHover={{ scale: 1.05 }}
+                className="w-10 h-10 rounded-xl object-cover shadow-lg"
+              />
+            ) : (
+              <motion.div 
+                whileHover={{ scale: 1.05, rotate: 5 }}
+                className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20"
+              >
+                <Store className="w-5 h-5 text-white" />
+              </motion.div>
+            )}
             <div>
-              <h1 className="font-bold text-slate-800 text-lg">Freepik Downloader</h1>
-              <p className="text-xs text-slate-500">Premium Assets</p>
+              <h1 className="font-bold text-slate-800 text-lg">{shopInfo.name}</h1>
+              <p className="text-xs text-slate-500">{shopInfo.tagline}</p>
             </div>
           </Link>
           
@@ -154,13 +178,13 @@ const FreepikDownloaderPage = () => {
             className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full text-sm font-medium mb-4"
           >
             <Sparkles className="w-4 h-4" />
-            Premium Downloads Available
+            Premium File Downloads
           </motion.div>
           <h2 className="text-3xl md:text-4xl font-bold text-slate-800 mb-3">
-            Download Premium Assets
+            Freepik Premium Downloader
           </h2>
           <p className="text-slate-500 max-w-lg mx-auto">
-            Paste any Freepik premium asset URL and download instantly
+            Download premium photos, vectors, PSD, icons, EPS & AI files instantly
           </p>
         </motion.div>
 
@@ -173,14 +197,14 @@ const FreepikDownloaderPage = () => {
         >
           <form onSubmit={handleSubmit}>
             <label className="block text-sm font-semibold text-slate-700 mb-3">
-              Freepik Asset URL
+              Paste Freepik Asset URL
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://www.freepik.com/premium-vector/..."
+                placeholder="https://www.freepik.com/premium-vector/your-asset..."
                 className="flex-1 px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:bg-white transition-all text-sm md:text-base"
                 data-testid="freepik-url-input"
               />
@@ -202,6 +226,11 @@ const FreepikDownloaderPage = () => {
                 )}
               </motion.button>
             </div>
+
+            {/* Example URL hint */}
+            <p className="mt-3 text-xs text-slate-400">
+              Example: freepik.com/premium-vector/funny-design_12345.htm
+            </p>
             
             <AnimatePresence>
               {error && (
@@ -247,15 +276,15 @@ const FreepikDownloaderPage = () => {
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="relative bg-gradient-to-br from-slate-100 to-slate-50"
+                  className="relative bg-gradient-to-br from-slate-100 to-slate-50 p-4 md:p-8"
                 >
                   <img 
                     src={assetInfo.thumbnail} 
                     alt={assetInfo.title}
-                    className="w-full h-auto max-h-[400px] md:max-h-[500px] object-contain mx-auto"
+                    className="w-full h-auto max-h-[500px] md:max-h-[600px] object-contain mx-auto rounded-xl shadow-lg"
                   />
-                  <div className="absolute top-4 right-4">
-                    <span className={`px-4 py-2 rounded-full text-sm font-semibold backdrop-blur-md ${
+                  <div className="absolute top-6 right-6 md:top-10 md:right-10">
+                    <span className={`px-4 py-2 rounded-full text-sm font-semibold backdrop-blur-md shadow-lg ${
                       assetInfo.isPremium 
                         ? 'bg-amber-500/90 text-white' 
                         : 'bg-emerald-500/90 text-white'
@@ -276,7 +305,7 @@ const FreepikDownloaderPage = () => {
                 >
                   {assetInfo.title}
                 </motion.h3>
-                <p className="text-slate-500 text-sm mb-6">ID: {assetInfo.resourceId}</p>
+                <p className="text-slate-500 text-sm mb-6">Resource ID: {assetInfo.resourceId}</p>
                 
                 {/* Format Selection */}
                 {assetInfo.formats && assetInfo.formats.length > 0 && (
@@ -338,31 +367,39 @@ const FreepikDownloaderPage = () => {
           )}
         </AnimatePresence>
 
-        {/* Features Grid */}
+        {/* Supported Formats */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+          className="grid grid-cols-3 md:grid-cols-6 gap-3 mb-8"
         >
           {[
             { icon: Image, label: 'Photos', color: 'from-blue-400 to-blue-500' },
             { icon: Layers, label: 'Vectors', color: 'from-purple-400 to-purple-500' },
             { icon: FileText, label: 'PSD', color: 'from-pink-400 to-pink-500' },
             { icon: Star, label: 'Icons', color: 'from-amber-400 to-amber-500' },
+            { label: 'EPS', color: 'from-red-400 to-red-500', text: true },
+            { label: 'AI', color: 'from-orange-400 to-orange-500', text: true },
           ].map((item, index) => (
             <motion.div
               key={item.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * index + 0.3 }}
-              whileHover={{ scale: 1.05, y: -5 }}
-              className="bg-white rounded-2xl p-5 shadow-lg shadow-slate-200/50 border border-slate-100 text-center"
+              transition={{ delay: 0.05 * index + 0.3 }}
+              whileHover={{ scale: 1.05, y: -3 }}
+              className="bg-white rounded-2xl p-4 shadow-lg shadow-slate-200/50 border border-slate-100 text-center"
             >
-              <div className={`w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center shadow-lg`}>
-                <item.icon className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-slate-700 font-medium">{item.label}</span>
+              {item.icon ? (
+                <div className={`w-10 h-10 mx-auto mb-2 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center shadow-md`}>
+                  <item.icon className="w-5 h-5 text-white" />
+                </div>
+              ) : (
+                <div className={`w-10 h-10 mx-auto mb-2 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center shadow-md`}>
+                  <span className="text-white font-bold text-xs">{item.label}</span>
+                </div>
+              )}
+              <span className="text-slate-700 font-medium text-sm">{item.label}</span>
             </motion.div>
           ))}
         </motion.div>
