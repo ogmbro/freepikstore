@@ -1734,7 +1734,7 @@ async def freepik_download_command(update: Update, context):
     try:
         # Get settings
         settings = await get_settings()
-        download_price = settings.get('download_price', 5.0)
+        download_price = settings.get('freepik_download_price', settings.get('download_price', 5.0))
         
         # Check balance
         balance = user.get('balance', 0)
