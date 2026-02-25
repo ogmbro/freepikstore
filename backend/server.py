@@ -1918,6 +1918,7 @@ async def freepik_download_command(update: Update, context):
                             "https://www.freepik.com/api/user/session",
                             cookies=cookies,
                             headers=headers,
+                            proxies=proxies,
                             timeout=15
                         )
                     
