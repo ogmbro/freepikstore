@@ -31,6 +31,16 @@ try:
 except ImportError:
     PLAYWRIGHT_AVAILABLE = False
     print("[BOOT] Playwright not available", file=sys.stderr)
+
+# Import Freepik downloader module
+try:
+    import freepik_downloader
+    FREEPIK_DOWNLOADER_AVAILABLE = True
+    print("[BOOT] Freepik downloader module loaded", file=sys.stderr)
+except ImportError as e:
+    FREEPIK_DOWNLOADER_AVAILABLE = False
+    print(f"[BOOT] Freepik downloader not available: {e}", file=sys.stderr)
+
 import json
 from pathlib import Path
 from pydantic import BaseModel, Field
