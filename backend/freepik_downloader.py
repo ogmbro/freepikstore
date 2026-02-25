@@ -136,34 +136,45 @@ async def download_asset(resource_id: str, original_url: str) -> Dict[str, Any]:
     Download asset - tries API first, then Puppeteer fallback
     Returns: { buffer, filename }
     """
-    if not FREEPIK_API_KEY:
-        raise Exception("Freepik API key is not configured")
+    print(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}")
     
-    # Try API download first
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            f"{FREEPIK_API_BASE}/resources/{resource_id}/download",
-            headers={"x-freepik-api-key": FREEPIK_API_KEY}
-        ) as resp:
-            if resp.status == 200:
-                download_data = await resp.json()
-                file_url = download_data.get("data", {}).get("url")
-                filename = download_data.get("data", {}).get("filename") or f"freepik_{resource_id}.zip"
-                
-                if file_url:
-                    async with session.get(file_url) as file_resp:
-                        if file_resp.status == 200:
-                            buffer = await file_resp.read()
-                            return {"buffer": buffer, "filename": filename}
+    # Try API download first (if API key is set)
+    if FREEPIK_API_KEY:
+        print(f"[FREEPIK-DL] Trying API download...")
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    f"{FREEPIK_API_BASE}/resources/{resource_id}/download",
+                    headers={"x-freepik-api-key": FREEPIK_API_KEY}
+                ) as resp:
+                    print(f"[FREEPIK-DL] API response: {resp.status}")
+                    if resp.status == 200:
+                        download_data = await resp.json()
+                        file_url = download_data.get("data", {}).get("url")
+                        filename = download_data.get("data", {}).get("filename") or f"freepik_{resource_id}.zip"
+                        
+                        if file_url:
+                            print(f"[FREEPIK-DL] Got file URL from API, downloading...")
+                            async with session.get(file_url) as file_resp:
+                                if file_resp.status == 200:
+                                    buffer = await file_resp.read()
+                                    print(f"[FREEPIK-DL] Downloaded {len(buffer)} bytes via API")
+                                    return {"buffer": buffer, "filename": filename}
+                    else:
+                        print(f"[FREEPIK-DL] API returned {resp.status}, will try Puppeteer")
+        except Exception as e:
+            print(f"[FREEPIK-DL] API error: {e}")
+    else:
+        print("[FREEPIK-DL] No API key, skipping API download")
     
-    print("API download failed, trying Puppeteer...")
+    print("[FREEPIK-DL] Trying Puppeteer fallback...")
     
     # Fallback to Puppeteer
     puppeteer_result = await download_with_puppeteer(original_url)
     if puppeteer_result:
         return puppeteer_result
     
-    raise Exception("Could not download this asset. The API returned an error and Puppeteer fallback failed.")
+    raise Exception("Could not download this asset. API and Puppeteer both failed.")
 
 
 async def download_preview_image(image_url: str, title: str) -> Dict[str, Any]:
