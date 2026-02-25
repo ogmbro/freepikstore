@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store } from 'lucide-react';
+import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store, LogIn, Wallet } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const FreepikDownloaderPage = () => {
+  const navigate = useNavigate();
+  const { user, isLoggedIn, updateBalance } = useAuth();
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -14,19 +18,26 @@ const FreepikDownloaderPage = () => {
   const [assetInfo, setAssetInfo] = useState(null);
   const [selectedFormat, setSelectedFormat] = useState('');
   const [shopInfo, setShopInfo] = useState({ name: 'Premium Store', logo: '', tagline: 'Premium Digital Assets' });
+  const [downloadPrice, setDownloadPrice] = useState(5.0);
 
-  // Fetch shop info on mount
+  // Fetch shop info and download price on mount
   useEffect(() => {
-    const fetchShopInfo = async () => {
+    const fetchData = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/shop/info`);
-        const data = await response.json();
-        if (data.name) setShopInfo(data);
+        // Fetch shop info
+        const shopResponse = await fetch(`${API_URL}/api/shop/info`);
+        const shopData = await shopResponse.json();
+        if (shopData.name) setShopInfo(shopData);
+        
+        // Fetch download price
+        const priceResponse = await fetch(`${API_URL}/api/freepik/price`);
+        const priceData = await priceResponse.json();
+        if (priceData.price) setDownloadPrice(priceData.price);
       } catch (err) {
-        console.log('Using default shop info');
+        console.log('Using default values');
       }
     };
-    fetchShopInfo();
+    fetchData();
   }, []);
 
   const extractResourceId = (url) => {
@@ -74,6 +85,21 @@ const FreepikDownloaderPage = () => {
   };
 
   const handleDownload = async () => {
+    // Check authentication
+    if (!isLoggedIn || !user) {
+      toast.error('Please login to download');
+      navigate('/store/login');
+      return;
+    }
+
+    // Check balance
+    const userBalance = user.balance || 0;
+    if (userBalance < downloadPrice) {
+      toast.error(`Insufficient balance. You need ${downloadPrice} BDT but have ${userBalance.toFixed(2)} BDT`);
+      setError(`Insufficient balance. You need ${downloadPrice} BDT. Please deposit funds first.`);
+      return;
+    }
+
     if (!assetInfo || !selectedFormat) return;
 
     setDownloading(true);
@@ -87,7 +113,8 @@ const FreepikDownloaderPage = () => {
         body: JSON.stringify({
           resourceId: assetInfo.resourceId,
           url: url,
-          format: selectedFormat
+          format: selectedFormat,
+          user_id: user.telegram_id || user.id
         })
       });
 
@@ -114,13 +141,23 @@ const FreepikDownloaderPage = () => {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(downloadUrl);
 
-      setSuccess(`Downloaded: ${filename}`);
+      // Update user balance in context
+      const newBalance = userBalance - downloadPrice;
+      updateBalance(newBalance);
+      
+      setSuccess(`Downloaded: ${filename} (${downloadPrice} BDT deducted)`);
+      toast.success(`Download complete! ${downloadPrice} BDT deducted from balance.`);
     } catch (err) {
       setError(err.message || 'Download failed');
+      toast.error(err.message || 'Download failed');
     } finally {
       setDownloading(false);
     }
   };
+
+  // Calculate if user can afford download
+  const userBalance = user?.balance || 0;
+  const canAfford = isLoggedIn && userBalance >= downloadPrice;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30">
@@ -153,13 +190,29 @@ const FreepikDownloaderPage = () => {
             </div>
           </Link>
           
-          <Link 
-            to="/store" 
-            className="flex items-center gap-2 text-slate-500 hover:text-slate-700 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Back to Store</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            {isLoggedIn ? (
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-lg border border-emerald-200">
+                <Wallet className="w-4 h-4 text-emerald-600" />
+                <span className="text-sm font-semibold text-emerald-700">{userBalance.toFixed(2)} BDT</span>
+              </div>
+            ) : (
+              <Link 
+                to="/store/login" 
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-colors text-sm font-medium"
+              >
+                <LogIn className="w-4 h-4" />
+                Login
+              </Link>
+            )}
+            <Link 
+              to="/store" 
+              className="flex items-center gap-2 text-slate-500 hover:text-slate-700 transition-colors text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Back</span>
+            </Link>
+          </div>
         </div>
       </motion.header>
 
@@ -187,6 +240,26 @@ const FreepikDownloaderPage = () => {
             Download premium photos, vectors, PSD, icons, EPS & AI files instantly
           </p>
         </motion.div>
+
+        {/* Login Required Notice */}
+        {!isLoggedIn && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-8 text-center"
+          >
+            <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+            <h3 className="text-lg font-semibold text-amber-800 mb-2">Login Required</h3>
+            <p className="text-amber-700 mb-4">You need to login and have sufficient balance to download files.</p>
+            <Link 
+              to="/store/login"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium"
+            >
+              <LogIn className="w-5 h-5" />
+              Login to Continue
+            </Link>
+          </motion.div>
+        )}
 
         {/* URL Input Card */}
         <motion.div 
@@ -341,16 +414,50 @@ const FreepikDownloaderPage = () => {
                   </motion.div>
                 )}
 
+                {/* Balance Warning */}
+                {isLoggedIn && !canAfford && (
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl"
+                  >
+                    <div className="flex items-center gap-2 text-red-700">
+                      <AlertCircle className="w-5 h-5" />
+                      <span className="font-medium">Insufficient Balance</span>
+                    </div>
+                    <p className="text-red-600 text-sm mt-1">
+                      You need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT. 
+                      <Link to="/store" className="underline ml-1">Deposit funds</Link>
+                    </p>
+                  </motion.div>
+                )}
+
                 {/* Download Button */}
                 <motion.button
                   onClick={handleDownload}
-                  disabled={downloading || !selectedFormat}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-2xl hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/25 text-lg"
+                  disabled={downloading || !selectedFormat || !isLoggedIn || !canAfford}
+                  whileHover={{ scale: canAfford ? 1.02 : 1 }}
+                  whileTap={{ scale: canAfford ? 0.98 : 1 }}
+                  className={`w-full py-4 font-bold rounded-2xl transition-all flex items-center justify-center gap-3 text-lg ${
+                    !isLoggedIn 
+                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                      : !canAfford
+                        ? 'bg-red-100 text-red-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 shadow-lg shadow-emerald-500/25'
+                  } disabled:opacity-50`}
                   data-testid="download-btn"
                 >
-                  {downloading ? (
+                  {!isLoggedIn ? (
+                    <>
+                      <LogIn className="w-6 h-6" />
+                      Login Required
+                    </>
+                  ) : !canAfford ? (
+                    <>
+                      <Wallet className="w-6 h-6" />
+                      Insufficient Balance
+                    </>
+                  ) : downloading ? (
                     <>
                       <Loader2 className="w-6 h-6 animate-spin" />
                       Downloading...
@@ -358,7 +465,7 @@ const FreepikDownloaderPage = () => {
                   ) : (
                     <>
                       <Download className="w-6 h-6" />
-                      Download {selectedFormat}
+                      Download {selectedFormat} - {downloadPrice} BDT
                     </>
                   )}
                 </motion.button>
@@ -420,9 +527,9 @@ const FreepikDownloaderPage = () => {
             <Sparkles className="w-4 h-4" />
             Simple Pricing
           </motion.div>
-          <div className="text-5xl font-bold mb-2">5.00 BDT</div>
+          <div className="text-5xl font-bold mb-2">{downloadPrice.toFixed(2)} BDT</div>
           <p className="text-emerald-100 mb-1">per download</p>
-          <p className="text-emerald-200/70 text-sm">999+ downloads available</p>
+          <p className="text-emerald-200/70 text-sm">Login required • Balance deducted per download</p>
         </motion.div>
       </div>
     </div>
