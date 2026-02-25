@@ -25,6 +25,12 @@ try:
     import rarfile
 except ImportError:
     rarfile = None
+try:
+    from playwright.async_api import async_playwright
+    PLAYWRIGHT_AVAILABLE = True
+except ImportError:
+    PLAYWRIGHT_AVAILABLE = False
+    print("[BOOT] Playwright not available", file=sys.stderr)
 import json
 from pathlib import Path
 from pydantic import BaseModel, Field
