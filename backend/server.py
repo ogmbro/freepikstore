@@ -1862,8 +1862,14 @@ async def freepik_download_command(update: Update, context):
                         resource.get('image', {}).get('source', {}).get('url') or
                         resource.get('preview', {}).get('url') or
                         resource.get('thumbnail', {}).get('url') or
-                        resource.get('thumbnails', [{}])[0].get('url') if resource.get('thumbnails') else None
+                        (resource.get('thumbnails', [{}])[0].get('url') if resource.get('thumbnails') else None)
                     )
+                    
+                    # Ensure HTTPS for Telegram
+                    if thumbnail_url and thumbnail_url.startswith('http://'):
+                        thumbnail_url = thumbnail_url.replace('http://', 'https://')
+                    
+                    logger.info(f"[DL] Thumbnail URL: {thumbnail_url}")
                     
                     # Get available formats from API
                     available_formats = resource.get('available_formats', {})
