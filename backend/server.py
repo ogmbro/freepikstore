@@ -8364,12 +8364,20 @@ async def show_freepik_downloader_menu(update, telegram_id, context):
     
     guidelines = f"""📥 *Freepik Premium Downloader*
 
-📎 *Just paste any Freepik URL*
+━━━━━━━━━━━━━━━━━━━━
+📎 *Just paste any Freepik URL below*
 
-💰 *{download_price:.2f} {currency}* per file
-📊 *999+* downloads available
+1️⃣ Copy URL from Freepik website
+2️⃣ Paste it here directly
+3️⃣ Select format & download!
 
-✨ Photos, Vectors, PSD, Icons"""
+━━━━━━━━━━━━━━━━━━━━
+💰 Price: *{download_price:.2f} {currency}* per file
+📊 Downloads: *999+* available
+
+✨ *Supported:* Photos, Vectors, PSD, Icons
+
+_Paste your Freepik URL now..._"""
     
     # Set state to expect Freepik URL
     context.user_data['awaiting_freepik_url'] = True
