@@ -1745,20 +1745,30 @@ async def freepik_download_command(update: Update, context):
         # Build cookie string for requests
         cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
         
-        # Fetch asset info from Freepik - first get the page to extract download info
+        # Create a session with cookies
+        session = requests.Session()
+        
+        # Set cookies from the stock account
+        for key, value in cookies.items():
+            session.cookies.set(key, value, domain='.freepik.com')
+        
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Cookie": cookie_string,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
-            "Referer": "https://www.freepik.com/",
             "Connection": "keep-alive"
         }
         
-        # First try the download API endpoint
+        # First visit the asset page to establish session
+        def visit_page():
+            return session.get(url, headers=headers, timeout=30)
+        
+        page_response = await asyncio.to_thread(visit_page)
+        logger.info(f"[DL] Page visit status: {page_response.status_code}")
+        
+        # Now try to get download info
         api_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Cookie": cookie_string,
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "en-US,en;q=0.5",
             "Referer": url,
@@ -1766,20 +1776,21 @@ async def freepik_download_command(update: Update, context):
             "Origin": "https://www.freepik.com"
         }
         
-        # Try multiple API endpoints
+        # Try multiple API endpoints with session
         api_urls = [
             f"https://www.freepik.com/api/download/{resource_id}",
-            f"https://www.freepik.com/xhr/download/{resource_id}",
             f"https://www.freepik.com/_xhr/download-button?id={resource_id}",
+            f"https://www.freepik.com/xhr/download/{resource_id}",
         ]
         
         data = None
         for api_url in api_urls:
             try:
                 def fetch_resource():
-                    return requests.get(api_url, headers=api_headers, timeout=30)
+                    return session.get(api_url, headers=api_headers, timeout=30)
                 
                 response = await asyncio.to_thread(fetch_resource)
+                logger.info(f"[DL] API {api_url} - Status: {response.status_code}")
                 
                 if response.status_code == 200:
                     try:
@@ -1788,6 +1799,7 @@ async def freepik_download_command(update: Update, context):
                             logger.info(f"[DL] Got data from {api_url}")
                             break
                     except:
+                        # Not JSON, might be HTML
                         pass
             except Exception as e:
                 logger.error(f"[DL] Error fetching {api_url}: {e}")
@@ -1799,9 +1811,10 @@ async def freepik_download_command(update: Update, context):
             download_url = f"https://www.freepik.com/download/{resource_id}"
             
             def try_direct_download():
-                return requests.get(download_url, headers=headers, timeout=30, allow_redirects=False)
+                return session.get(download_url, headers=headers, timeout=30, allow_redirects=False)
             
             response = await asyncio.to_thread(try_direct_download)
+            logger.info(f"[DL] Direct download status: {response.status_code}")
             
             if response.status_code in [200, 302, 303]:
                 # Got redirect or direct download
@@ -1815,7 +1828,7 @@ async def freepik_download_command(update: Update, context):
             else:
                 logger.error(f"[DL] Direct download failed: {response.status_code}")
                 await processing_msg.edit_text(
-                    f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The asset may require a premium subscription or is unavailable._",
+                    f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The stock account may be expired. Please contact admin._",
                     parse_mode='Markdown'
                 )
                 return
