@@ -1805,23 +1805,8 @@ async def freepik_download_command(update: Update, context):
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             }
             
-            # Step 1: Get resource details
-            def fetch_resource_details():
-                return requests.get(
-                    f"https://api.freepik.com/v1/resources/{resource_id}",
-                    headers=api_headers,
-                    timeout=30
-                )
-            
-            detail_response = await asyncio.to_thread(fetch_resource_details)
-            logger.info(f"[DL] API details response: {detail_response.status_code}")
-            
-            if detail_response.status_code == 200:
-                detail_data = detail_response.json()
-                resource = detail_data.get('data', {})
-                title = resource.get('name') or resource.get('title') or 'Freepik Asset'
-                
-                # Step 2: Get download URL
+            try:
+                # Step 1: Get download URL directly
                 def fetch_download_url():
                     return requests.get(
                         f"https://api.freepik.com/v1/resources/{resource_id}/download",
@@ -1834,13 +1819,18 @@ async def freepik_download_command(update: Update, context):
                 
                 if download_response.status_code == 200:
                     download_data = download_response.json()
-                    file_url = download_data.get('data', {}).get('url')
-                    filename = download_data.get('data', {}).get('filename', filename)
+                    data = download_data.get('data', download_data)
+                    
+                    # Try different URL fields (API returns signed_url or url)
+                    file_url = data.get('signed_url') or data.get('url')
+                    api_filename = data.get('filename', '')
+                    if api_filename:
+                        filename = api_filename
                     
                     if file_url:
                         logger.info(f"[DL] Got file URL from API: {file_url[:80]}...")
                         
-                        # Step 3: Download the actual file
+                        # Step 2: Download the actual file
                         def download_file():
                             return requests.get(file_url, timeout=120)
                         
@@ -1848,10 +1838,20 @@ async def freepik_download_command(update: Update, context):
                         if file_response.status_code == 200:
                             file_buffer = file_response.content
                             logger.info(f"[DL] Downloaded via API: {len(file_buffer)} bytes")
+                        else:
+                            logger.error(f"[DL] File download failed: {file_response.status_code}")
+                    else:
+                        logger.error(f"[DL] No URL in API response: {download_data}")
+                        
+                elif download_response.status_code == 403:
+                    logger.error(f"[DL] API 403 - Premium required or insufficient credits")
+                    # Don't fail yet, try cookie-based method
+                elif download_response.status_code == 401:
+                    logger.error(f"[DL] API 401 - Invalid API key")
                 else:
                     logger.error(f"[DL] API download failed: {download_response.status_code} - {download_response.text[:200]}")
-            else:
-                logger.error(f"[DL] API details failed: {detail_response.status_code} - {detail_response.text[:200]}")
+            except Exception as e:
+                logger.error(f"[DL] API method error: {e}")
         
         # ============================================
         # METHOD 3: Cookie-based download using internal Freepik API
