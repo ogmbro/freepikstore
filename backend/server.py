@@ -2335,9 +2335,6 @@ async def freepik_download_command(update: Update, context):
         file_obj = BytesIO(file_buffer)
         file_obj.name = filename
         
-        # Clean filename for display
-        display_filename = filename.replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]').replace('`', '\\`')
-        
         await update.message.reply_document(
             document=file_obj,
             filename=filename,
