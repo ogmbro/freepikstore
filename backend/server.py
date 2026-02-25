@@ -2110,6 +2110,23 @@ async def handle_freepik_download_callback(query, data):
                             # Log what we found
                             logger.info(f"[DL-CB] pageProps keys: {list(props.keys())[:15]}")
                             
+                            # Get file types
+                            file_types_data = props.get('fileTypes', [])
+                            logger.info(f"[DL-CB] fileTypes: {file_types_data}")
+                            
+                            # Get preview URLs (might have high-res)
+                            preview = props.get('preview', {})
+                            if isinstance(preview, dict):
+                                logger.info(f"[DL-CB] preview keys: {list(preview.keys())}")
+                                for key in ['url', 'src', 'high', 'original', 'large']:
+                                    if key in preview:
+                                        logger.info(f"[DL-CB] preview.{key}: {str(preview[key])[:100]}")
+                            
+                            # Check for download URL in the data
+                            for key in ['downloadUrl', 'download_url', 'download', 'url']:
+                                if key in props:
+                                    logger.info(f"[DL-CB] props.{key}: {str(props[key])[:100]}")
+                            
                             # Try to find download-related data
                             downloads = props.get('downloads', [])
                             detail = props.get('detail', {})
