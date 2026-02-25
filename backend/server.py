@@ -1989,7 +1989,7 @@ async def freepik_download_command(update: Update, context):
 ━━━━━━━━━━━━━━━━━━━━
 📁 Formats: {', '.join(file_types[:6])}
 💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
-📊 Downloads left: *999\\+*
+📊 Downloads left: *999+*
 ━━━━━━━━━━━━━━━━━━━━
 
 *Select format to download:*"""
