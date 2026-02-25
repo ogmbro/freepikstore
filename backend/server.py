@@ -1924,15 +1924,18 @@ async def freepik_download_command(update: Update, context):
                     
                     try:
                         session_data = session_resp.json()
-                        is_premium = session_data.get('data', {}).get('premium', False) or session_data.get('premium', False)
-                        downloads_limit = session_data.get('data', {}).get('limit_downloads', 0) or session_data.get('limit_downloads', 0)
-                        downloads_used = session_data.get('data', {}).get('downloads', 0) or session_data.get('downloads', 0)
+                        data = session_data.get('data', session_data)
+                        is_premium = data.get('premium', False)
+                        downloads_limit = data.get('limit_downloads', 0)
+                        downloads_used = data.get('downloads', 0)
                         downloads_available = max(0, downloads_limit - downloads_used)
                         
                         logger.info(f"[DL] {account_email}: premium={is_premium}, downloads={downloads_available}/{downloads_limit}")
                         
-                        if not is_premium:
-                            logger.info(f"[DL] {account_email} is not premium, skipping")
+                        # Consider account valid if it has download capacity (limit > 0)
+                        # Some accounts may have premium=False but still have downloads available
+                        if downloads_limit == 0 and not is_premium:
+                            logger.info(f"[DL] {account_email} has no download capacity, skipping")
                             continue
                         
                         if downloads_available <= 0:
