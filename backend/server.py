@@ -2078,6 +2078,21 @@ async def freepik_download_command(update: Update, context):
                                     # Log available keys for debugging
                                     logger.info(f"[DL] pageProps keys: {list(props.keys())[:10]}")
                                     
+                                    # Check preview for image URLs
+                                    preview = props.get('preview', {})
+                                    if preview:
+                                        logger.info(f"[DL] Preview keys: {list(preview.keys()) if isinstance(preview, dict) else type(preview)}")
+                                        if isinstance(preview, dict):
+                                            # Try to get high-res preview URL
+                                            preview_url = preview.get('url') or preview.get('src') or preview.get('high') or preview.get('original')
+                                            if preview_url:
+                                                logger.info(f"[DL] Found preview URL: {preview_url[:80]}...")
+                                    
+                                    # Check fileTypes for download info
+                                    file_types = props.get('fileTypes', [])
+                                    if file_types:
+                                        logger.info(f"[DL] FileTypes: {file_types[:3] if isinstance(file_types, list) else file_types}")
+                                    
                                     # Try multiple paths to find resource data
                                     resource = props.get('resource', {}) or props.get('detail', {}) or props.get('data', {})
                                     
