@@ -2549,38 +2549,40 @@ def extract_freepik_resource_id(url: str) -> str:
 
 async def handle_freepik_download_callback(query, data):
     """Handle Freepik download format selection callback"""
-    telegram_id = query.from_user.id
+    telegram_id = str(query.from_user.id)
     
-    if data == "fpdl_cancel":
-        await query.message.edit_text("❌ Download cancelled.", parse_mode='Markdown')
-        return
-    
-    # Parse callback data: fpdl_{resource_id}_{format_id}
+    # Parse callback data: fpdl_{resource_id}_{format}
     parts = data.split('_')
     if len(parts) < 3:
         await query.message.edit_text("❌ Invalid selection.", parse_mode='Markdown')
         return
     
     resource_id = parts[1]
-    format_id = '_'.join(parts[2:])  # Format ID might contain underscores
+    selected_format = '_'.join(parts[2:]).upper()
     
-    # Get download session
-    session = await db.download_sessions.find_one({
-        "user_id": telegram_id,
-        "resource_id": resource_id
-    }, {"_id": 0})
-    
-    if not session:
-        await query.message.edit_text("❌ Session expired. Please try again with /dl", parse_mode='Markdown')
+    # Handle cancel
+    if selected_format == 'CANCEL':
+        await query.message.edit_text("❌ Download cancelled.")
+        await db.pending_downloads.delete_one({"resource_id": resource_id, "user_id": telegram_id})
         return
     
-    # Get user and check balance again
+    # Get pending download info
+    pending = await db.pending_downloads.find_one({
+        "resource_id": resource_id,
+        "user_id": telegram_id
+    }, {"_id": 0})
+    
+    if not pending:
+        await query.message.edit_text("❌ Session expired. Please try /dl again.", parse_mode='Markdown')
+        return
+    
+    # Get user and verify balance
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
         await query.message.edit_text("❌ User not found.", parse_mode='Markdown')
         return
     
-    price = session.get('price', 5)
+    price = pending.get('price', 5.0)
     if user.get('balance', 0) < price:
         await query.message.edit_text(
             f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
@@ -2588,82 +2590,162 @@ async def handle_freepik_download_callback(query, data):
         )
         return
     
-    await query.message.edit_text("🔄 *Downloading file...*\n\n_This may take a moment..._", parse_mode='Markdown')
+    await query.message.edit_text(
+        f"🔄 *Downloading {selected_format}...*\n\n_This may take a moment..._",
+        parse_mode='Markdown'
+    )
     
     try:
-        # Find the selected format
-        downloads = session.get('downloads', [])
-        selected_download = None
-        for dl in downloads:
-            if str(dl.get('id', dl.get('format', ''))) == format_id or dl.get('format', '').upper() == format_id.upper():
-                selected_download = dl
+        url = pending.get('url', '')
+        
+        # Get stock account with cookies
+        stock_accounts = await db.stock.find(
+            {"sold": {"$ne": True}},
+            {"_id": 0}
+        ).sort("credits", -1).limit(5).to_list(length=5)
+        
+        working_cookies = None
+        account_email = None
+        
+        for stock_account in stock_accounts:
+            file_content_b64 = stock_account.get('file_content', '')
+            if not file_content_b64:
+                continue
+            
+            cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
+            cookies = parse_cookie_content(cookie_content)
+            
+            if cookies:
+                working_cookies = cookies
+                account_email = stock_account.get('email', 'unknown')
                 break
         
-        if not selected_download:
-            # Try matching by format name
-            for dl in downloads:
-                if format_id.upper() in dl.get('format', '').upper():
-                    selected_download = dl
-                    break
-        
-        if not selected_download and downloads:
-            selected_download = downloads[0]  # Fallback to first format
-        
-        if not selected_download:
-            await query.message.edit_text("❌ Format not found.", parse_mode='Markdown')
+        if not working_cookies:
+            await query.message.edit_text("❌ No valid cookies. Admin needs to add stock.", parse_mode='Markdown')
             return
         
-        # Get download URL
-        download_url = selected_download.get('url', '')
-        if not download_url:
-            await query.message.edit_text("❌ Download URL not available.", parse_mode='Markdown')
-            return
-        
-        # Download the file
-        cookie_string = session.get('cookie_string', '')
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Cookie": cookie_string,
-            "Referer": session.get('url', 'https://www.freepik.com')
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+            'Accept': '*/*',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Referer': url
         }
         
-        def download_file():
-            return requests.get(download_url, headers=headers, timeout=120, stream=True)
+        proxies = None
+        if VALIDATION_PROXY:
+            proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
         
-        response = await asyncio.to_thread(download_file)
+        file_buffer = None
+        filename = f"freepik_{resource_id}.{selected_format.lower()}"
         
-        if response.status_code != 200:
+        # Try multiple download methods
+        logger.info(f"[DL-CB] Downloading {resource_id} format {selected_format}")
+        
+        # Method 1: Try direct download API endpoints
+        download_endpoints = [
+            f"https://www.freepik.com/api/download/{resource_id}?format={selected_format.lower()}",
+            f"https://www.freepik.com/api/resources/{resource_id}/download?format={selected_format.lower()}",
+            f"https://www.freepik.com/download/{resource_id}?format={selected_format.lower()}",
+        ]
+        
+        for endpoint in download_endpoints:
+            if file_buffer:
+                break
+            try:
+                def try_download(ep=endpoint):
+                    return requests.get(ep, cookies=working_cookies, headers=headers, proxies=proxies, timeout=60, allow_redirects=True)
+                
+                resp = await asyncio.to_thread(try_download)
+                logger.info(f"[DL-CB] {endpoint}: {resp.status_code}, size={len(resp.content)}")
+                
+                if resp.status_code == 200 and len(resp.content) > 5000:
+                    content_type = resp.headers.get('Content-Type', '')
+                    if 'text/html' not in content_type:
+                        file_buffer = resp.content
+                        # Get filename from response
+                        content_disp = resp.headers.get('Content-Disposition', '')
+                        if 'filename=' in content_disp:
+                            try:
+                                filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                            except:
+                                pass
+                        logger.info(f"[DL-CB] Got file: {len(file_buffer)} bytes")
+                        break
+            except Exception as e:
+                logger.error(f"[DL-CB] Error with {endpoint}: {e}")
+        
+        # Method 2: Fetch page and look for download links
+        if not file_buffer:
+            logger.info(f"[DL-CB] Trying page-based download")
+            
+            def fetch_page():
+                return requests.get(url, cookies=working_cookies, headers=headers, proxies=proxies, timeout=30)
+            
+            page_resp = await asyncio.to_thread(fetch_page)
+            
+            if page_resp.status_code == 200:
+                html = page_resp.text
+                
+                # Look for download links in the HTML
+                # Pattern to find img.freepik.com URLs with high resolution
+                patterns = [
+                    rf'"(https://[^"]*\.{selected_format.lower()}[^"]*)"',
+                    r'"(https://img\.freepik\.com/[^"]+\?w=\d{3,}[^"]*)"',
+                    r'"(https://[^"]*downloadscdn[^"]*)"',
+                ]
+                
+                for pattern in patterns:
+                    if file_buffer:
+                        break
+                    matches = re.findall(pattern, html, re.IGNORECASE)
+                    for match_url in matches[:3]:
+                        cdn_url = match_url.replace('\\u002F', '/').replace('\\u0026', '&').replace('&amp;', '&')
+                        logger.info(f"[DL-CB] Trying CDN: {cdn_url[:60]}...")
+                        
+                        try:
+                            def download_cdn(u=cdn_url):
+                                return requests.get(u, cookies=working_cookies, headers=headers, proxies=proxies, timeout=60)
+                            
+                            cdn_resp = await asyncio.to_thread(download_cdn)
+                            
+                            if cdn_resp.status_code == 200 and len(cdn_resp.content) > 5000:
+                                content_type = cdn_resp.headers.get('Content-Type', '')
+                                if 'text/html' not in content_type:
+                                    file_buffer = cdn_resp.content
+                                    # Determine extension from content type
+                                    ext_map = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg',
+                                              'application/postscript': 'eps', 'application/zip': 'zip',
+                                              'application/illustrator': 'ai'}
+                                    ext = ext_map.get(content_type, selected_format.lower())
+                                    filename = f"freepik_{resource_id}.{ext}"
+                                    logger.info(f"[DL-CB] Downloaded from CDN: {len(file_buffer)} bytes")
+                                    break
+                        except Exception as e:
+                            logger.error(f"[DL-CB] CDN error: {e}")
+        
+        if not file_buffer:
             await query.message.edit_text(
-                f"❌ *Download failed*\n\nStatus: {response.status_code}",
+                f"❌ *Could not download {selected_format}*\n\n"
+                "The format may not be available or requires a proxy.\n"
+                "_Try a different format or contact admin._",
                 parse_mode='Markdown'
             )
             return
         
-        # Get file content
-        file_content = response.content
-        
-        # Determine filename
-        content_disposition = response.headers.get('Content-Disposition', '')
-        if 'filename=' in content_disposition:
-            filename = content_disposition.split('filename=')[1].strip('"\'')
-        else:
-            format_ext = selected_download.get('format', 'zip').lower()
-            filename = f"freepik_{resource_id}.{format_ext}"
-        
-        # Deduct balance
+        # Success! Deduct balance
         await db.users.update_one(
             {"telegram_id": telegram_id},
             {"$inc": {"balance": -price}}
         )
         
-        # Log the download
+        # Log download
         await db.download_logs.insert_one({
             "user_id": telegram_id,
             "resource_id": resource_id,
-            "url": session.get('url'),
-            "format": selected_download.get('format'),
+            "url": url,
+            "format": selected_format,
             "price": price,
-            "stock_account_id": session.get('stock_account_id'),
+            "account_used": account_email,
             "downloaded_at": datetime.now(timezone.utc).isoformat()
         })
         
@@ -2671,32 +2753,31 @@ async def handle_freepik_download_callback(query, data):
         updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
         new_balance = updated_user.get('balance', 0) if updated_user else 0
         
-        # Send the file
+        # Send file
         await query.message.edit_text("📤 *Sending file...*", parse_mode='Markdown')
         
         from io import BytesIO
-        file_obj = BytesIO(file_content)
+        file_obj = BytesIO(file_buffer)
         file_obj.name = filename
         
         await query.message.reply_document(
             document=file_obj,
             filename=filename,
-            caption=f"""
-✅ *Download Complete!*
+            caption=f"""✅ *Download Complete!*
 
 ━━━━━━━━━━━━━━━━━━━━
 📁 File: `{filename}`
+📦 Format: *{selected_format}*
 💰 Charged: *{price:.2f} {user.get('currency', 'BDT')}*
 💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
-━━━━━━━━━━━━━━━━━━━━
-""",
+━━━━━━━━━━━━━━━━━━━━""",
             parse_mode='Markdown'
         )
         
         await query.message.delete()
         
-        # Cleanup session
-        await db.download_sessions.delete_one({"user_id": telegram_id, "resource_id": resource_id})
+        # Cleanup
+        await db.pending_downloads.delete_one({"resource_id": resource_id, "user_id": telegram_id})
         
     except Exception as e:
         logger.error(f"Freepik download callback error: {e}")
