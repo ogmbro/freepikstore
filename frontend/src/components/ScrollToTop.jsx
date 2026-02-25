@@ -13,19 +13,19 @@ export const ScrollToTop = () => {
   return null;
 };
 
-// Lenis smooth scroll provider - ULTRA SMOOTH settings
+// Lenis smooth scroll provider - Responsive and fast settings
 export const useLenis = () => {
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 3.0,              // Very long duration for butter smooth
-      easing: (t) => 1 - Math.pow(1 - t, 5), // Quintic easing - very smooth
+      duration: 1.0,              // Quick and responsive
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Expo easing - fast start
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.5,       // Much slower wheel for smoothness
-      touchMultiplier: 1.2,
+      wheelMultiplier: 1.2,       // Faster wheel scrolling
+      touchMultiplier: 1.5,
       infinite: false,
-      lerp: 0.04,                 // Ultra low lerp = maximum smoothness
+      lerp: 0.1,                  // Responsive lerp
     });
 
     function raf(time) {
