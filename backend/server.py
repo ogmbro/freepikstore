@@ -5031,6 +5031,18 @@ async def handle_text_message(update: Update, context):
         await process_reseller_custom_amount(update, telegram_id, text, context)
         return
     
+    # Auto-detect Freepik URLs (direct paste without /dl command)
+    if 'freepik.com' in text.lower() and ('premium-' in text or '_' in text):
+        # Extract URL from message
+        import re
+        url_match = re.search(r'https?://[^\s]+freepik\.com[^\s]+', text)
+        if url_match:
+            freepik_url = url_match.group(0)
+            # Process as download command
+            context.args = [freepik_url]
+            await freepik_download_command(update, context)
+            return
+    
     # Unknown text - show menu
     await update.message.reply_text("Please use the menu buttons below.", reply_markup=get_main_keyboard())
 
