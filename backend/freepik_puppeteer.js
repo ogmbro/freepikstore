@@ -1,0 +1,206 @@
+/**
+ * Freepik Downloader using Puppeteer + Stealth
+ * This script downloads premium assets from Freepik using browser automation
+ */
+
+const puppeteer = require('puppeteer-extra');
+const StealthPlugin = require('puppeteer-extra-plugin-stealth');
+const fs = require('fs');
+const path = require('path');
+
+puppeteer.use(StealthPlugin());
+
+const CHROME_PATH = '/pw-browsers/chromium-1208/chrome-linux/chrome';
+
+async function downloadAsset(options) {
+    const {
+        url,
+        resourceId,
+        cookies,
+        proxy,
+        format = 'jpg'
+    } = options;
+
+    let browser;
+    let downloadUrl = null;
+    let downloadFilename = null;
+
+    try {
+        console.log(`[PUPPETEER] Starting download for resource ${resourceId}`);
+
+        const launchArgs = [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-gpu',
+        ];
+
+        if (proxy) {
+            // Parse proxy: host:port:user:pass or http://user:pass@host:port
+            let proxyServer;
+            if (proxy.startsWith('http')) {
+                const proxyUrl = new URL(proxy);
+                proxyServer = `${proxyUrl.protocol}//${proxyUrl.host}`;
+            } else {
+                const parts = proxy.split(':');
+                if (parts.length >= 2) {
+                    proxyServer = `http://${parts[0]}:${parts[1]}`;
+                }
+            }
+            if (proxyServer) {
+                launchArgs.push(`--proxy-server=${proxyServer}`);
+                console.log(`[PUPPETEER] Using proxy: ${proxyServer}`);
+            }
+        }
+
+        browser = await puppeteer.launch({
+            headless: 'new',
+            executablePath: CHROME_PATH,
+            args: launchArgs
+        });
+
+        const page = await browser.newPage();
+
+        // Set proxy authentication if needed
+        if (proxy) {
+            let username, password;
+            if (proxy.startsWith('http')) {
+                const proxyUrl = new URL(proxy);
+                username = proxyUrl.username;
+                password = proxyUrl.password;
+            } else {
+                const parts = proxy.split(':');
+                if (parts.length === 4) {
+                    username = parts[2];
+                    password = parts[3];
+                }
+            }
+            if (username && password) {
+                await page.authenticate({ username, password });
+                console.log(`[PUPPETEER] Proxy auth configured`);
+            }
+        }
+
+        await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+
+        // Set cookies
+        if (cookies && typeof cookies === 'object') {
+            const cookieArray = Object.entries(cookies).map(([name, value]) => ({
+                name,
+                value,
+                domain: '.freepik.com',
+                path: '/'
+            }));
+            await page.setCookie(...cookieArray);
+            console.log(`[PUPPETEER] Set ${cookieArray.length} cookies`);
+        }
+
+        // Set up request interception to capture download URL
+        await page.setRequestInterception(true);
+        page.on('request', request => {
+            const reqUrl = request.url();
+            // Capture the actual CDN download URL
+            if (reqUrl.includes('downloadscdn') && reqUrl.includes('token=')) {
+                console.log(`[PUPPETEER] Captured CDN URL: ${reqUrl.substring(0, 100)}...`);
+                downloadUrl = reqUrl;
+                // Extract filename from URL
+                const filenameMatch = reqUrl.match(/filename=([^&]+)/);
+                if (filenameMatch) {
+                    downloadFilename = decodeURIComponent(filenameMatch[1]);
+                }
+            }
+            request.continue();
+        });
+
+        console.log(`[PUPPETEER] Navigating to ${url}`);
+        await page.goto(url, {
+            waitUntil: 'networkidle2',
+            timeout: 60000
+        });
+
+        const title = await page.title();
+        console.log(`[PUPPETEER] Page title: ${title}`);
+
+        if (title.includes('Access denied')) {
+            throw new Error('Access denied - IP blocked by Freepik');
+        }
+
+        // Wait for and click download button
+        console.log(`[PUPPETEER] Looking for download button...`);
+        await page.waitForSelector('[data-cy="download-button"]', { timeout: 15000 });
+
+        const btn = await page.$('[data-cy="download-button"]');
+        if (!btn) {
+            throw new Error('Download button not found');
+        }
+
+        // Check if it's an anchor with href or a button
+        const href = await page.evaluate(el => el.getAttribute('href'), btn);
+        if (href && href.includes('downloadscdn')) {
+            console.log(`[PUPPETEER] Direct download link found`);
+            downloadUrl = href;
+        } else {
+            console.log(`[PUPPETEER] Clicking download button...`);
+            await btn.click();
+
+            // Wait for download URL to be intercepted
+            let waited = 0;
+            while (!downloadUrl && waited < 15000) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                waited += 500;
+            }
+        }
+
+        if (!downloadUrl) {
+            throw new Error('Failed to capture download URL');
+        }
+
+        console.log(`[PUPPETEER] Download URL captured successfully`);
+
+        // Generate filename if not captured
+        if (!downloadFilename) {
+            downloadFilename = `freepik_${resourceId}.${format}`;
+        }
+
+        return {
+            success: true,
+            downloadUrl,
+            filename: downloadFilename
+        };
+
+    } catch (error) {
+        console.error(`[PUPPETEER] Error: ${error.message}`);
+        return {
+            success: false,
+            error: error.message
+        };
+    } finally {
+        if (browser) {
+            await browser.close();
+        }
+    }
+}
+
+// CLI interface
+if (require.main === module) {
+    const args = process.argv.slice(2);
+    
+    if (args.length < 1) {
+        console.log('Usage: node freepik_puppeteer.js <json_options>');
+        console.log('Options JSON: { url, resourceId, cookies, proxy, format }');
+        process.exit(1);
+    }
+
+    try {
+        const options = JSON.parse(args[0]);
+        downloadAsset(options).then(result => {
+            console.log(JSON.stringify(result));
+            process.exit(result.success ? 0 : 1);
+        });
+    } catch (e) {
+        console.error('Invalid JSON options:', e.message);
+        process.exit(1);
+    }
+}
+
+module.exports = { downloadAsset };
