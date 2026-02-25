@@ -1649,6 +1649,458 @@ async def clear_membership_command(update: Update, context):
         )
 
 
+# ============================================
+# FREEPIK DOWNLOADER FEATURE
+# ============================================
+
+async def freepik_download_command(update: Update, context):
+    """Handle /dl or /download command - Download Freepik assets using stock accounts
+    Usage: /dl <freepik_url>
+    Deducts from user balance per download
+    """
+    telegram_id = update.message.from_user.id
+    
+    # Get or create user
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
+        return
+    
+    # Check if URL provided
+    if not context.args or len(context.args) < 1:
+        await update.message.reply_text(
+            """
+📥 *Freepik Downloader*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to use:*
+
+1️⃣ Copy any Freepik asset URL
+2️⃣ Send: `/dl <url>`
+3️⃣ Choose format
+4️⃣ Get your file\\!
+
+━━━━━━━━━━━━━━━━━━━━
+*Example:*
+`/dl https://www.freepik.com/free-vector/...`
+
+━━━━━━━━━━━━━━━━━━━━
+💰 *Your Balance:* {balance:.2f} {currency}
+📦 *Price per download:* Check /dlprice
+━━━━━━━━━━━━━━━━━━━━
+""".format(balance=user.get('balance', 0), currency=user.get('currency', 'BDT')),
+            parse_mode='MarkdownV2'
+        )
+        return
+    
+    url = context.args[0]
+    
+    # Validate Freepik URL
+    if 'freepik.com' not in url.lower():
+        await update.message.reply_text("❌ Please provide a valid Freepik URL!")
+        return
+    
+    # Extract resource ID from URL
+    resource_id = extract_freepik_resource_id(url)
+    if not resource_id:
+        await update.message.reply_text("❌ Could not extract resource ID from URL. Please check the URL format.")
+        return
+    
+    processing_msg = await update.message.reply_text("🔄 *Fetching asset info...*", parse_mode='Markdown')
+    
+    try:
+        # Get a working stock account with credits
+        stock_account = await db.stock.find_one(
+            {"sold": False, "credits": {"$gt": 0}},
+            {"_id": 0},
+            sort=[("credits", -1)]  # Use account with most credits
+        )
+        
+        if not stock_account:
+            await processing_msg.edit_text(
+                "❌ *No stock accounts available!*\n\nPlease try again later.",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Decode cookie
+        cookie_content = base64.b64decode(stock_account.get('file_content', '')).decode('utf-8', errors='replace')
+        cookies = parse_cookie_content(cookie_content)
+        
+        if not cookies:
+            await processing_msg.edit_text("❌ *Error reading stock account.*", parse_mode='Markdown')
+            return
+        
+        # Build cookie string for requests
+        cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
+        
+        # Fetch asset info from Freepik API
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Cookie": cookie_string,
+            "Accept": "application/json",
+            "Referer": url
+        }
+        
+        # Try to get resource details
+        api_url = f"https://www.freepik.com/api/download/resource/{resource_id}"
+        
+        def fetch_resource_info():
+            return requests.get(api_url, headers=headers, timeout=30)
+        
+        response = await asyncio.to_thread(fetch_resource_info)
+        
+        if response.status_code != 200:
+            logger.error(f"Freepik API error: {response.status_code} - {response.text[:200]}")
+            await processing_msg.edit_text(
+                f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The asset may be unavailable or require higher subscription._",
+                parse_mode='Markdown'
+            )
+            return
+        
+        data = response.json()
+        
+        # Extract available formats
+        downloads = data.get('downloads', [])
+        if not downloads:
+            await processing_msg.edit_text(
+                "❌ *No download formats available for this asset.*",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Get download price from settings
+        settings = await get_settings()
+        download_price = settings.get('freepik_download_price', 5)  # Default 5 BDT per download
+        
+        # Check user balance
+        if user.get('balance', 0) < download_price:
+            await processing_msg.edit_text(
+                f"""
+❌ *Insufficient Balance!*
+
+━━━━━━━━━━━━━━━━━━━━
+💰 Your Balance: *{user.get('balance', 0):.2f} {user.get('currency', 'BDT')}*
+💵 Required: *{download_price:.2f} {user.get('currency', 'BDT')}*
+━━━━━━━━━━━━━━━━━━━━
+
+Please deposit more funds to continue.
+""",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Build format selection keyboard
+        keyboard = []
+        for dl in downloads[:8]:  # Max 8 formats
+            format_name = dl.get('format', 'Unknown').upper()
+            file_size = dl.get('size', 0)
+            size_str = f"{file_size / 1024 / 1024:.1f}MB" if file_size > 1024*1024 else f"{file_size / 1024:.0f}KB"
+            
+            keyboard.append([InlineKeyboardButton(
+                f"📁 {format_name} ({size_str})",
+                callback_data=f"fpdl_{resource_id}_{dl.get('id', format_name)}"
+            )])
+        
+        keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data="fpdl_cancel")])
+        
+        # Get asset title
+        asset_title = data.get('title', 'Freepik Asset')[:50]
+        
+        await processing_msg.edit_text(
+            f"""
+📥 *Freepik Download*
+
+━━━━━━━━━━━━━━━━━━━━
+📄 *{asset_title}*
+━━━━━━━━━━━━━━━━━━━━
+
+💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
+💵 Your Balance: *{user.get('balance', 0):.2f} {user.get('currency', 'BDT')}*
+
+*Select format to download:*
+""",
+            parse_mode='Markdown',
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
+        
+        # Store download session data for callback
+        await db.download_sessions.update_one(
+            {"user_id": telegram_id, "resource_id": resource_id},
+            {"$set": {
+                "user_id": telegram_id,
+                "resource_id": resource_id,
+                "url": url,
+                "downloads": downloads,
+                "stock_account_id": stock_account.get('id'),
+                "cookie_string": cookie_string,
+                "price": download_price,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }},
+            upsert=True
+        )
+        
+    except Exception as e:
+        logger.error(f"Freepik download error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error:* {str(e)[:200]}",
+            parse_mode='Markdown'
+        )
+
+
+def extract_freepik_resource_id(url: str) -> str:
+    """Extract resource ID from Freepik URL"""
+    import re
+    
+    # Pattern 1: freepik.com/free-vector/abstract-background_12345678.htm
+    match = re.search(r'_(\d+)\.htm', url)
+    if match:
+        return match.group(1)
+    
+    # Pattern 2: freepik.com/premium-vector/abstract-background_12345678.htm
+    match = re.search(r'_(\d+)$', url.split('?')[0].rstrip('/'))
+    if match:
+        return match.group(1)
+    
+    # Pattern 3: ID in query string
+    match = re.search(r'[?&]id=(\d+)', url)
+    if match:
+        return match.group(1)
+    
+    # Pattern 4: Just numbers at the end
+    match = re.search(r'/(\d+)(?:\.htm|$|\?)', url)
+    if match:
+        return match.group(1)
+    
+    return None
+
+
+async def handle_freepik_download_callback(query, data):
+    """Handle Freepik download format selection callback"""
+    telegram_id = query.from_user.id
+    
+    if data == "fpdl_cancel":
+        await query.message.edit_text("❌ Download cancelled.", parse_mode='Markdown')
+        return
+    
+    # Parse callback data: fpdl_{resource_id}_{format_id}
+    parts = data.split('_')
+    if len(parts) < 3:
+        await query.message.edit_text("❌ Invalid selection.", parse_mode='Markdown')
+        return
+    
+    resource_id = parts[1]
+    format_id = '_'.join(parts[2:])  # Format ID might contain underscores
+    
+    # Get download session
+    session = await db.download_sessions.find_one({
+        "user_id": telegram_id,
+        "resource_id": resource_id
+    }, {"_id": 0})
+    
+    if not session:
+        await query.message.edit_text("❌ Session expired. Please try again with /dl", parse_mode='Markdown')
+        return
+    
+    # Get user and check balance again
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await query.message.edit_text("❌ User not found.", parse_mode='Markdown')
+        return
+    
+    price = session.get('price', 5)
+    if user.get('balance', 0) < price:
+        await query.message.edit_text(
+            f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
+            parse_mode='Markdown'
+        )
+        return
+    
+    await query.message.edit_text("🔄 *Downloading file...*\n\n_This may take a moment..._", parse_mode='Markdown')
+    
+    try:
+        # Find the selected format
+        downloads = session.get('downloads', [])
+        selected_download = None
+        for dl in downloads:
+            if str(dl.get('id', dl.get('format', ''))) == format_id or dl.get('format', '').upper() == format_id.upper():
+                selected_download = dl
+                break
+        
+        if not selected_download:
+            # Try matching by format name
+            for dl in downloads:
+                if format_id.upper() in dl.get('format', '').upper():
+                    selected_download = dl
+                    break
+        
+        if not selected_download and downloads:
+            selected_download = downloads[0]  # Fallback to first format
+        
+        if not selected_download:
+            await query.message.edit_text("❌ Format not found.", parse_mode='Markdown')
+            return
+        
+        # Get download URL
+        download_url = selected_download.get('url', '')
+        if not download_url:
+            await query.message.edit_text("❌ Download URL not available.", parse_mode='Markdown')
+            return
+        
+        # Download the file
+        cookie_string = session.get('cookie_string', '')
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Cookie": cookie_string,
+            "Referer": session.get('url', 'https://www.freepik.com')
+        }
+        
+        def download_file():
+            return requests.get(download_url, headers=headers, timeout=120, stream=True)
+        
+        response = await asyncio.to_thread(download_file)
+        
+        if response.status_code != 200:
+            await query.message.edit_text(
+                f"❌ *Download failed*\n\nStatus: {response.status_code}",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Get file content
+        file_content = response.content
+        
+        # Determine filename
+        content_disposition = response.headers.get('Content-Disposition', '')
+        if 'filename=' in content_disposition:
+            filename = content_disposition.split('filename=')[1].strip('"\'')
+        else:
+            format_ext = selected_download.get('format', 'zip').lower()
+            filename = f"freepik_{resource_id}.{format_ext}"
+        
+        # Deduct balance
+        await db.users.update_one(
+            {"telegram_id": telegram_id},
+            {"$inc": {"balance": -price}}
+        )
+        
+        # Log the download
+        await db.download_logs.insert_one({
+            "user_id": telegram_id,
+            "resource_id": resource_id,
+            "url": session.get('url'),
+            "format": selected_download.get('format'),
+            "price": price,
+            "stock_account_id": session.get('stock_account_id'),
+            "downloaded_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Get updated balance
+        updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+        new_balance = updated_user.get('balance', 0) if updated_user else 0
+        
+        # Send the file
+        await query.message.edit_text("📤 *Sending file...*", parse_mode='Markdown')
+        
+        from io import BytesIO
+        file_obj = BytesIO(file_content)
+        file_obj.name = filename
+        
+        await query.message.reply_document(
+            document=file_obj,
+            filename=filename,
+            caption=f"""
+✅ *Download Complete!*
+
+━━━━━━━━━━━━━━━━━━━━
+📁 File: `{filename}`
+💰 Charged: *{price:.2f} {user.get('currency', 'BDT')}*
+💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
+━━━━━━━━━━━━━━━━━━━━
+""",
+            parse_mode='Markdown'
+        )
+        
+        await query.message.delete()
+        
+        # Cleanup session
+        await db.download_sessions.delete_one({"user_id": telegram_id, "resource_id": resource_id})
+        
+    except Exception as e:
+        logger.error(f"Freepik download callback error: {e}")
+        await query.message.edit_text(
+            f"❌ *Download error:* {str(e)[:200]}",
+            parse_mode='Markdown'
+        )
+
+
+async def set_download_price_command(update: Update, context):
+    """Handle /dlprice command - Admin sets download price, Users view price"""
+    telegram_id = update.message.from_user.id
+    settings = await get_settings()
+    current_price = settings.get('freepik_download_price', 5)
+    
+    # Check if admin
+    if str(telegram_id) == ADMIN_TELEGRAM_ID:
+        if context.args and len(context.args) > 0:
+            try:
+                new_price = float(context.args[0])
+                if new_price < 0:
+                    await update.message.reply_text("❌ Price cannot be negative!")
+                    return
+                
+                await db.settings.update_one(
+                    {},
+                    {"$set": {"freepik_download_price": new_price}},
+                    upsert=True
+                )
+                
+                await update.message.reply_text(
+                    f"✅ *Download price updated!*\n\n"
+                    f"Old: *{current_price:.2f} BDT*\n"
+                    f"New: *{new_price:.2f} BDT*",
+                    parse_mode='Markdown'
+                )
+                return
+            except ValueError:
+                await update.message.reply_text("❌ Invalid price! Use: `/dlprice 10`", parse_mode='Markdown')
+                return
+        else:
+            await update.message.reply_text(
+                f"""
+💰 *Download Pricing*
+
+━━━━━━━━━━━━━━━━━━━━
+Current Price: *{current_price:.2f} BDT* per download
+━━━━━━━━━━━━━━━━━━━━
+
+*To change:* `/dlprice <new_price>`
+Example: `/dlprice 10`
+""",
+                parse_mode='Markdown'
+            )
+            return
+    
+    # For regular users - just show the price
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    balance = user.get('balance', 0) if user else 0
+    currency = user.get('currency', 'BDT') if user else 'BDT'
+    
+    await update.message.reply_text(
+        f"""
+💰 *Freepik Download Pricing*
+
+━━━━━━━━━━━━━━━━━━━━
+📥 Price per download: *{current_price:.2f} {currency}*
+💵 Your Balance: *{balance:.2f} {currency}*
+━━━━━━━━━━━━━━━━━━━━
+
+Use `/dl <freepik_url>` to download any asset!
+""",
+        parse_mode='Markdown'
+    )
+
+
 async def admin_help_command(update: Update, context):
     """Handle /ahelp command - Shows all admin commands and their usage
     Only admin can use this command
