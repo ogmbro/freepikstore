@@ -1894,56 +1894,6 @@ async def freepik_download_command(update: Update, context):
             f"❌ *Error:* {str(e)[:200]}",
             parse_mode='Markdown'
         )
-            
-            keyboard.append([InlineKeyboardButton(
-                f"📁 {format_name} ({size_str})",
-                callback_data=f"fpdl_{resource_id}_{dl.get('id', format_name)}"
-            )])
-        
-        keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data="fpdl_cancel")])
-        
-        # Get asset title
-        asset_title = data.get('title', 'Freepik Asset')[:50]
-        
-        await processing_msg.edit_text(
-            f"""
-📥 *Freepik Download*
-
-━━━━━━━━━━━━━━━━━━━━
-📄 *{asset_title}*
-━━━━━━━━━━━━━━━━━━━━
-
-💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
-💵 Your Balance: *{user.get('balance', 0):.2f} {user.get('currency', 'BDT')}*
-
-*Select format to download:*
-""",
-            parse_mode='Markdown',
-            reply_markup=InlineKeyboardMarkup(keyboard)
-        )
-        
-        # Store download session data for callback
-        await db.download_sessions.update_one(
-            {"user_id": telegram_id, "resource_id": resource_id},
-            {"$set": {
-                "user_id": telegram_id,
-                "resource_id": resource_id,
-                "url": url,
-                "downloads": downloads,
-                "stock_account_id": stock_account.get('id'),
-                "cookie_string": cookie_string,
-                "price": download_price,
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }},
-            upsert=True
-        )
-        
-    except Exception as e:
-        logger.error(f"Freepik download error: {e}")
-        await processing_msg.edit_text(
-            f"❌ *Error:* {str(e)[:200]}",
-            parse_mode='Markdown'
-        )
 
 
 def extract_freepik_resource_id(url: str) -> str:
