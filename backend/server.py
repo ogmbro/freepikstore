@@ -1977,27 +1977,103 @@ async def handle_freepik_download_callback(query, data):
     
     try:
         url = pending.get('url', '')
+        file_buffer = None
+        filename = f"freepik_{resource_id}.{selected_format.lower()}"
+        account_email = "API"
         
-        # Get stock account with cookies
-        stock_accounts = await db.stock.find(
-            {"sold": {"$ne": True}},
-            {"_id": 0}
-        ).sort("credits", -1).limit(5).to_list(length=5)
+        # Get settings for API key
+        settings = await get_settings()
+        freepik_api_key = settings.get('freepik_api_key', '')
         
-        working_cookies = None
-        account_email = None
+        proxies = None
+        if VALIDATION_PROXY:
+            proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
         
-        for stock_account in stock_accounts:
-            file_content_b64 = stock_account.get('file_content', '')
-            if not file_content_b64:
-                continue
+        # ============================================
+        # METHOD 1: Official Freepik API (Recommended)
+        # ============================================
+        if freepik_api_key and not file_buffer:
+            logger.info(f"[DL-CB] Trying official Freepik API")
             
-            cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
-            cookies = parse_cookie_content(cookie_content)
+            api_headers = {
+                "x-freepik-api-key": freepik_api_key,
+                "Accept": "application/json",
+                "User-Agent": "Mozilla/5.0"
+            }
             
-            if cookies:
-                working_cookies = cookies
-                account_email = stock_account.get('email', 'unknown')
+            try:
+                # Get download URL from API
+                def get_download_url():
+                    return requests.get(
+                        f"https://api.freepik.com/v1/resources/{resource_id}/download",
+                        headers=api_headers,
+                        timeout=30
+                    )
+                
+                api_resp = await asyncio.to_thread(get_download_url)
+                logger.info(f"[DL-CB] API response: {api_resp.status_code}")
+                
+                if api_resp.status_code == 200:
+                    api_data = api_resp.json()
+                    data_obj = api_data.get('data', api_data)
+                    
+                    # Get the signed download URL
+                    download_url = data_obj.get('url') or data_obj.get('signed_url')
+                    api_filename = data_obj.get('filename', '')
+                    
+                    if download_url:
+                        logger.info(f"[DL-CB] Got download URL: {download_url[:60]}...")
+                        
+                        # Download the actual file
+                        def fetch_file():
+                            return requests.get(download_url, timeout=120)
+                        
+                        file_resp = await asyncio.to_thread(fetch_file)
+                        
+                        if file_resp.status_code == 200 and len(file_resp.content) > 1000:
+                            file_buffer = file_resp.content
+                            if api_filename:
+                                filename = api_filename
+                            logger.info(f"[DL-CB] Downloaded via API: {len(file_buffer)} bytes")
+                        else:
+                            logger.error(f"[DL-CB] File download failed: {file_resp.status_code}")
+                    else:
+                        logger.error(f"[DL-CB] No download URL in API response")
+                        
+                elif api_resp.status_code == 403:
+                    logger.error(f"[DL-CB] API 403 - May need premium API or quota exceeded")
+                else:
+                    logger.error(f"[DL-CB] API error: {api_resp.status_code} - {api_resp.text[:200]}")
+                    
+            except Exception as e:
+                logger.error(f"[DL-CB] API error: {e}")
+        
+        # ============================================
+        # METHOD 2: Cookie-based download (Fallback)
+        # ============================================
+        if not file_buffer:
+            logger.info(f"[DL-CB] Trying cookie-based download")
+            
+            # Get stock account with cookies
+            stock_accounts = await db.stock.find(
+                {"sold": {"$ne": True}},
+                {"_id": 0}
+            ).sort("credits", -1).limit(5).to_list(length=5)
+            
+            working_cookies = None
+            
+            for stock_account in stock_accounts:
+                file_content_b64 = stock_account.get('file_content', '')
+                if not file_content_b64:
+                    continue
+                
+                cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
+                cookies = parse_cookie_content(cookie_content)
+                
+                if cookies:
+                    working_cookies = cookies
+                    account_email = stock_account.get('email', 'unknown')
+                    break
                 break
         
         if not working_cookies:
