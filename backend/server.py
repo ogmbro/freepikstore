@@ -16235,6 +16235,55 @@ async def api_health_check():
     """Health check endpoint under /api prefix"""
     return {"status": "healthy", "service": "freepik-bot-api"}
 
+@app.get("/api/freepik/info/{resource_id}")
+async def get_freepik_info(resource_id: str):
+    """Get Freepik asset info by resource ID"""
+    try:
+        settings = await get_settings()
+        api_key = settings.get('freepik_api_key', '')
+        
+        if not api_key:
+            return {"error": "Freepik API not configured"}
+        
+        import aiohttp
+        async with aiohttp.ClientSession() as session:
+            headers = {"x-freepik-api-key": api_key}
+            url = f"https://api.freepik.com/v1/resources/{resource_id}"
+            
+            async with session.get(url, headers=headers) as resp:
+                if resp.status != 200:
+                    return {"error": "Asset not found or API error"}
+                
+                data = await resp.json()
+                resource = data.get('data', {})
+                
+                title = resource.get('name') or resource.get('title') or f"Asset {resource_id}"
+                thumbnail = (
+                    resource.get('image', {}).get('source', {}).get('url') or
+                    resource.get('preview', {}).get('url') or
+                    resource.get('thumbnail', {}).get('url')
+                )
+                
+                # Ensure HTTPS
+                if thumbnail and thumbnail.startswith('http://'):
+                    thumbnail = thumbnail.replace('http://', 'https://')
+                
+                formats = list(resource.get('available_formats', {}).keys())
+                is_premium = resource.get('premium', False)
+                
+                return {
+                    "resourceId": resource_id,
+                    "title": title,
+                    "thumbnail": thumbnail,
+                    "formats": [f.upper() for f in formats] if formats else ["JPG"],
+                    "isPremium": is_premium
+                }
+    except Exception as e:
+        logger.error(f"[API] Freepik info error: {e}")
+        return {"error": str(e)}
+
+
+
 @app.on_event("startup")
 async def startup():
     global bot, TELEGRAM_BOT_TOKEN
