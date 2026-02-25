@@ -1772,7 +1772,7 @@ async def freepik_download_command(update: Update, context):
                 except Exception as e:
                     logger.error(f"[DL] API parsing error: {e}")
         
-        # Method 2: Try with stock account cookies
+        # Method 2: Try with stock account cookies - access asset page directly
         if not file_buffer:
             logger.info(f"[DL] Trying with stock account cookies")
             
@@ -1797,68 +1797,98 @@ async def freepik_download_command(update: Update, context):
                     # Use same headers as /ck command
                     headers = {
                         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-                        'Accept': 'application/json, text/plain, */*',
+                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
                         'sec-ch-ua-platform': '"Windows"',
                         'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
                         'sec-ch-ua-mobile': '?0',
                         'sec-fetch-site': 'same-origin',
-                        'sec-fetch-mode': 'cors',
-                        'sec-fetch-dest': 'empty',
-                        'referer': url,
+                        'sec-fetch-mode': 'navigate',
+                        'sec-fetch-dest': 'document',
                         'accept-language': 'en-GB,en;q=0.9'
                     }
                     
-                    # Try direct download URL with cookies dict
-                    download_url = f"https://www.freepik.com/download/{resource_id}"
+                    # Step 1: Get the asset page to find download links
+                    def get_asset_page():
+                        return requests.get(url, cookies=cookies, headers=headers, timeout=30)
                     
-                    def try_download():
-                        return requests.get(
-                            download_url, 
-                            cookies=cookies, 
-                            headers=headers, 
-                            timeout=60, 
-                            allow_redirects=True
-                        )
+                    page_response = await asyncio.to_thread(get_asset_page)
+                    logger.info(f"[DL] Asset page status: {page_response.status_code}")
                     
-                    response = await asyncio.to_thread(try_download)
-                    content_type = response.headers.get('Content-Type', '')
-                    
-                    logger.info(f"[DL] Account {stock_account.get('email')}: Status {response.status_code}, Type: {content_type}")
-                    
-                    if response.status_code == 200 and 'text/html' not in content_type:
-                        file_buffer = response.content
+                    if page_response.status_code == 200:
+                        html_content = page_response.text
                         
-                        # Try to get filename from headers
-                        content_disposition = response.headers.get('Content-Disposition', '')
-                        if 'filename=' in content_disposition:
-                            try:
-                                filename = content_disposition.split('filename=')[1].strip('"\'').split(';')[0]
-                            except:
-                                pass
-                        
-                        logger.info(f"[DL] Downloaded via cookies: {len(file_buffer)} bytes")
-                        break
-                    elif response.status_code == 200 and 'text/html' in content_type:
-                        # Got HTML page - might need to extract download link
-                        html_content = response.text
-                        logger.info(f"[DL] Got HTML response, checking for download link...")
-                        
-                        # Try to find direct download link in response
+                        # Look for download URL patterns in the page
                         import re
-                        download_match = re.search(r'href="(https://[^"]*download[^"]*)"', html_content)
-                        if download_match:
-                            direct_url = download_match.group(1)
-                            logger.info(f"[DL] Found direct download URL: {direct_url[:50]}...")
+                        
+                        # Pattern 1: CDN download URL
+                        cdn_match = re.search(r'"(https://[^"]*downloadscdn[^"]*)"', html_content)
+                        if cdn_match:
+                            cdn_url = cdn_match.group(1)
+                            logger.info(f"[DL] Found CDN URL: {cdn_url[:80]}...")
                             
-                            def download_direct():
-                                return requests.get(direct_url, cookies=cookies, headers=headers, timeout=120)
+                            def download_from_cdn():
+                                return requests.get(cdn_url, timeout=120)
                             
-                            direct_response = await asyncio.to_thread(download_direct)
-                            if direct_response.status_code == 200 and 'text/html' not in direct_response.headers.get('Content-Type', ''):
-                                file_buffer = direct_response.content
-                                logger.info(f"[DL] Downloaded from direct URL: {len(file_buffer)} bytes")
+                            cdn_response = await asyncio.to_thread(download_from_cdn)
+                            if cdn_response.status_code == 200:
+                                file_buffer = cdn_response.content
+                                filename = cdn_url.split('/')[-1].split('?')[0] or f"freepik_{resource_id}.zip"
+                                logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
                                 break
                         
+                        # Pattern 2: Look for data attributes with download info
+                        download_data_match = re.search(r'data-download-url="([^"]+)"', html_content)
+                        if download_data_match:
+                            download_url = download_data_match.group(1)
+                            if download_url.startswith('/'):
+                                download_url = f"https://www.freepik.com{download_url}"
+                            
+                            logger.info(f"[DL] Found download URL: {download_url[:80]}...")
+                            
+                            def download_file():
+                                return requests.get(download_url, cookies=cookies, headers=headers, timeout=120)
+                            
+                            dl_response = await asyncio.to_thread(download_file)
+                            if dl_response.status_code == 200 and 'text/html' not in dl_response.headers.get('Content-Type', ''):
+                                file_buffer = dl_response.content
+                                logger.info(f"[DL] Downloaded: {len(file_buffer)} bytes")
+                                break
+                        
+                        # Pattern 3: Try the API endpoint with cookies
+                        api_headers = {
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Referer': url
+                        }
+                        
+                        # Try internal API
+                        api_url = f"https://www.freepik.com/_xhr/download-button/{resource_id}"
+                        
+                        def get_download_info():
+                            return requests.get(api_url, cookies=cookies, headers=api_headers, timeout=30)
+                        
+                        api_response = await asyncio.to_thread(get_download_info)
+                        logger.info(f"[DL] API response: {api_response.status_code}")
+                        
+                        if api_response.status_code == 200:
+                            try:
+                                api_data = api_response.json()
+                                file_url = api_data.get('url') or api_data.get('download_url') or api_data.get('data', {}).get('url')
+                                if file_url:
+                                    logger.info(f"[DL] Got file URL from API: {file_url[:80]}...")
+                                    
+                                    def download_api_file():
+                                        return requests.get(file_url, cookies=cookies, headers=headers, timeout=120)
+                                    
+                                    file_response = await asyncio.to_thread(download_api_file)
+                                    if file_response.status_code == 200:
+                                        file_buffer = file_response.content
+                                        logger.info(f"[DL] Downloaded from API: {len(file_buffer)} bytes")
+                                        break
+                            except Exception as e:
+                                logger.error(f"[DL] API parse error: {e}")
+                    
                 except Exception as e:
                     logger.error(f"[DL] Error with account {stock_account.get('email')}: {e}")
                     continue
