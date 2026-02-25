@@ -1660,12 +1660,10 @@ async def freepik_download_command(update: Update, context):
     Usage: /dl <freepik_url>
     Deducts from user balance per download
     """
-    telegram_id = update.message.from_user.id
+    telegram_id = str(update.message.from_user.id)  # Always use string for consistency
     
-    # Try both integer and string lookup for telegram_id
+    # Get user
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-    if not user:
-        user = await db.users.find_one({"telegram_id": str(telegram_id)}, {"_id": 0})
     
     if not user:
         await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
