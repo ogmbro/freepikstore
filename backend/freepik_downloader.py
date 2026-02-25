@@ -187,18 +187,24 @@ async def download_with_puppeteer(asset_url: str) -> Optional[Dict[str, Any]]:
     Download using Puppeteer/Playwright with CDP interception
     Exact port of the TypeScript version
     """
+    print(f"[FREEPIK-DL] download_with_puppeteer called with URL: {asset_url[:60]}...")
+    print(f"[FREEPIK-DL] FREEPIK_COOKIES set: {bool(FREEPIK_COOKIES)}, length: {len(FREEPIK_COOKIES)}")
+    
     if not FREEPIK_COOKIES:
-        print("No FREEPIK_COOKIES set, cannot use browser download")
+        print("[FREEPIK-DL] No FREEPIK_COOKIES set, cannot use browser download")
         return None
     
     cookies = parse_cookie_string(FREEPIK_COOKIES)
+    print(f"[FREEPIK-DL] Parsed {len(cookies)} cookies")
     
     if PLAYWRIGHT_AVAILABLE:
+        print("[FREEPIK-DL] Using Playwright")
         return await _download_with_playwright(asset_url, cookies)
     elif PYPPETEER_AVAILABLE:
+        print("[FREEPIK-DL] Using Pyppeteer")
         return await _download_with_pyppeteer(asset_url, cookies)
     else:
-        print("No browser automation available")
+        print("[FREEPIK-DL] No browser automation available")
         return None
 
 
