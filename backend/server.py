@@ -2138,6 +2138,46 @@ async def handle_freepik_download_callback(query, data):
                                 logger.info(f"[DL-CB] Found detail keys: {list(detail.keys())[:10]}")
                             if resource:
                                 logger.info(f"[DL-CB] Found resource keys: {list(resource.keys())[:10]}")
+                            
+                            # *** KEY: Extract file ID from fileTypes ***
+                            format_lower = selected_format.lower()
+                            if format_lower in file_types_data:
+                                format_info = file_types_data[format_lower]
+                                items = format_info.get('items', [])
+                                if items:
+                                    file_id = items[0].get('id')
+                                    file_name = items[0].get('name', '')
+                                    file_size = items[0].get('size', 0)
+                                    logger.info(f"[DL-CB] Found file ID: {file_id}, name: {file_name}, size: {file_size}")
+                                    
+                                    # Try to download using the file ID
+                                    download_urls_to_try = [
+                                        f"https://www.freepik.com/download/{resource_id}/{file_id}",
+                                        f"https://www.freepik.com/api/download/{file_id}",
+                                        f"https://contributor.freepik.com/api/download/{file_id}",
+                                        f"https://www.freepik.com/_download/{resource_id}?format={format_lower}",
+                                    ]
+                                    
+                                    for dl_url in download_urls_to_try:
+                                        if file_buffer:
+                                            break
+                                        try:
+                                            logger.info(f"[DL-CB] Trying file ID URL: {dl_url}")
+                                            def try_file_dl(u=dl_url):
+                                                return requests.get(u, cookies=working_cookies, headers=headers, proxies=proxies, timeout=60, allow_redirects=True)
+                                            
+                                            dl_resp = await asyncio.to_thread(try_file_dl)
+                                            logger.info(f"[DL-CB] Response: {dl_resp.status_code}, size={len(dl_resp.content)}, type={dl_resp.headers.get('Content-Type', '')[:50]}")
+                                            
+                                            if dl_resp.status_code == 200 and len(dl_resp.content) > 10000:
+                                                content_type = dl_resp.headers.get('Content-Type', '')
+                                                if 'text/html' not in content_type:
+                                                    file_buffer = dl_resp.content
+                                                    filename = f"freepik_{resource_id}.{format_lower}"
+                                                    logger.info(f"[DL-CB] Downloaded via file ID: {len(file_buffer)} bytes")
+                                                    break
+                                        except Exception as e:
+                                            logger.error(f"[DL-CB] File ID download error: {e}")
                                 
                         except Exception as e:
                             logger.error(f"[DL-CB] Error parsing page data: {e}")
