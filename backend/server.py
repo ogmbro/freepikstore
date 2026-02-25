@@ -2055,7 +2055,7 @@ async def freepik_download_command(update: Update, context):
                         }
                         
                         def get_page():
-                            return requests.get(url, cookies=cookies, headers=page_headers, timeout=30)
+                            return requests.get(url, cookies=cookies, headers=page_headers, proxies=proxies, timeout=30)
                         
                         page_resp = await asyncio.to_thread(get_page)
                         logger.info(f"[DL] Page response: {page_resp.status_code}, length={len(page_resp.text)}")
