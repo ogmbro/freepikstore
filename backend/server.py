@@ -1738,40 +1738,86 @@ async def freepik_download_command(update: Update, context):
         # Build cookie string for requests
         cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
         
-        # Fetch asset info from Freepik API
+        # Fetch asset info from Freepik - first get the page to extract download info
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             "Cookie": cookie_string,
-            "Accept": "application/json",
-            "Referer": url
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.5",
+            "Referer": "https://www.freepik.com/",
+            "Connection": "keep-alive"
         }
         
-        # Try to get resource details
-        api_url = f"https://www.freepik.com/api/download/resource/{resource_id}"
+        # First try the download API endpoint
+        api_headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Cookie": cookie_string,
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "en-US,en;q=0.5",
+            "Referer": url,
+            "X-Requested-With": "XMLHttpRequest",
+            "Origin": "https://www.freepik.com"
+        }
         
-        def fetch_resource_info():
-            return requests.get(api_url, headers=headers, timeout=30)
+        # Try multiple API endpoints
+        api_urls = [
+            f"https://www.freepik.com/api/download/{resource_id}",
+            f"https://www.freepik.com/xhr/download/{resource_id}",
+            f"https://www.freepik.com/_xhr/download-button?id={resource_id}",
+        ]
         
-        response = await asyncio.to_thread(fetch_resource_info)
+        data = None
+        for api_url in api_urls:
+            try:
+                def fetch_resource():
+                    return requests.get(api_url, headers=api_headers, timeout=30)
+                
+                response = await asyncio.to_thread(fetch_resource)
+                
+                if response.status_code == 200:
+                    try:
+                        data = response.json()
+                        if data:
+                            logger.info(f"[DL] Got data from {api_url}")
+                            break
+                    except:
+                        pass
+            except Exception as e:
+                logger.error(f"[DL] Error fetching {api_url}: {e}")
+                continue
         
-        if response.status_code != 200:
-            logger.error(f"Freepik API error: {response.status_code} - {response.text[:200]}")
-            await processing_msg.edit_text(
-                f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The asset may be unavailable or require higher subscription._",
-                parse_mode='Markdown'
-            )
-            return
-        
-        data = response.json()
+        # If API didn't work, try direct download approach
+        if not data:
+            # Try getting download URL directly
+            download_url = f"https://www.freepik.com/download/{resource_id}"
+            
+            def try_direct_download():
+                return requests.get(download_url, headers=headers, timeout=30, allow_redirects=False)
+            
+            response = await asyncio.to_thread(try_direct_download)
+            
+            if response.status_code in [200, 302, 303]:
+                # Got redirect or direct download
+                final_url = response.headers.get('Location', download_url)
+                
+                # Create a simple download option
+                data = {
+                    'downloads': [{'format': 'ZIP', 'url': final_url, 'id': 'zip'}],
+                    'title': f'Freepik Asset #{resource_id}'
+                }
+            else:
+                logger.error(f"[DL] Direct download failed: {response.status_code}")
+                await processing_msg.edit_text(
+                    f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The asset may require a premium subscription or is unavailable._",
+                    parse_mode='Markdown'
+                )
+                return
         
         # Extract available formats
         downloads = data.get('downloads', [])
         if not downloads:
-            await processing_msg.edit_text(
-                "❌ *No download formats available for this asset.*",
-                parse_mode='Markdown'
-            )
-            return
+            # Fallback - create single download option
+            downloads = [{'format': 'ZIP', 'url': f'https://www.freepik.com/download/{resource_id}', 'id': 'default'}]
         
         # Get download price from settings
         settings = await get_settings()
