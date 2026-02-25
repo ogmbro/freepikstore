@@ -16283,6 +16283,80 @@ async def get_freepik_info(resource_id: str):
         return {"error": str(e)}
 
 
+from fastapi.responses import StreamingResponse
+import io
+
+@app.post("/api/freepik/download")
+async def download_freepik_asset(request: dict):
+    """Download Freepik asset via web API"""
+    try:
+        resource_id = request.get('resourceId')
+        url = request.get('url')
+        selected_format = request.get('format', 'JPG')
+        
+        if not resource_id or not url:
+            return {"error": "Missing resourceId or url"}
+        
+        # Get cookies from stock
+        stock = await db.stock.find_one(
+            {'sold': {'$ne': True}},
+            {'_id': 0}
+        )
+        
+        if not stock or not stock.get('file_content'):
+            return {"error": "No valid cookies available"}
+        
+        import base64
+        cookie_content = base64.b64decode(stock['file_content']).decode('utf-8', errors='replace')
+        
+        # Parse cookies
+        cookie_parts = []
+        for line in cookie_content.split('\n'):
+            line = line.strip()
+            if line and not line.startswith('#') and '\t' in line:
+                parts = line.split('\t')
+                if len(parts) >= 7:
+                    cookie_parts.append(f'{parts[5]}={parts[6]}')
+        cookie_string = '; '.join(cookie_parts)
+        
+        # Get settings for proxy
+        settings = await get_settings()
+        proxy = settings.get('download_proxy', '')
+        
+        # Set up downloader
+        if FREEPIK_DOWNLOADER_AVAILABLE:
+            freepik_downloader.set_cookies_from_string(cookie_string)
+            if proxy:
+                freepik_downloader.set_proxy(proxy)
+            
+            api_key = settings.get('freepik_api_key', '')
+            if api_key:
+                freepik_downloader.set_api_key(api_key)
+            
+            # Download
+            result = await freepik_downloader.download_asset(resource_id, url, selected_format)
+            
+            if result and result.get('buffer'):
+                filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
+                
+                return StreamingResponse(
+                    io.BytesIO(result['buffer']),
+                    media_type='application/octet-stream',
+                    headers={
+                        'Content-Disposition': f'attachment; filename="{filename}"'
+                    }
+                )
+            else:
+                return {"error": "Download failed - no data returned"}
+        else:
+            return {"error": "Downloader not available"}
+            
+    except Exception as e:
+        logger.error(f"[API] Freepik download error: {e}")
+        return {"error": str(e)}
+
+
+
 
 @app.on_event("startup")
 async def startup():
