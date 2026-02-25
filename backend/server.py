@@ -1923,7 +1923,8 @@ async def freepik_download_command(update: Update, context):
         # Extract title from URL if not found
         if title == f"Freepik Asset {resource_id}":
             title_match = re.search(r'/([^/]+)_\d+\.htm', url)
-        title = title_match.group(1).replace('-', ' ').title() if title_match else f"Freepik Asset"
+            if title_match:
+                title = title_match.group(1).replace('-', ' ').title()
         title = title[:50]
         
         logger.info(f"[DL] Asset: {title}, Formats: {file_types}")
