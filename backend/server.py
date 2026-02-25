@@ -14052,6 +14052,7 @@ async def start_bot():
         telegram_app.add_handler(CommandHandler("dl", freepik_download_command))
         telegram_app.add_handler(CommandHandler("download", freepik_download_command))
         telegram_app.add_handler(CommandHandler("dlprice", set_download_price_command))
+        telegram_app.add_handler(CommandHandler("setapikey", set_freepik_api_key_command))
         telegram_app.add_handler(CallbackQueryHandler(handle_callback))
         telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_message))
         telegram_app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
