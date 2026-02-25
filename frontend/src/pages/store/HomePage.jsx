@@ -193,6 +193,19 @@ const HomePage = () => {
                 Shop
               </Link>
               
+              <Link
+                to="/store/freepik"
+                className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
+                  isDark 
+                    ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20' 
+                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200'
+                }`}
+                data-testid="freepik-nav-link"
+              >
+                <Download className="h-4 w-4" />
+                Freepik Downloader
+              </Link>
+              
               {/* Categories Dropdown - More Prominent Button */}
               <div className="relative">
                 <button
