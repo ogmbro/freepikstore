@@ -339,6 +339,21 @@ const HomePage = () => {
               className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
             >
               <div className="px-4 py-3 space-y-1">
+                {/* Freepik Downloader - Featured */}
+                <Link
+                  to="/store/freepik"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold ${
+                    isDark 
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                      : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                  }`}
+                  data-testid="freepik-mobile-link"
+                >
+                  <Download className="h-5 w-5" />
+                  Freepik Downloader
+                </Link>
+                
                 <Link
                   to="/store/shop"
                   onClick={() => setMobileMenuOpen(false)}
