@@ -210,7 +210,10 @@ async def download_with_puppeteer(asset_url: str) -> Optional[Dict[str, Any]]:
 
 async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Optional[Dict[str, Any]]:
     """Playwright implementation of browser download"""
+    print(f"[FREEPIK-DL] _download_with_playwright starting...")
+    
     async with async_playwright() as p:
+        print("[FREEPIK-DL] Launching browser...")
         browser = await p.chromium.launch(
             headless=True,
             args=[
@@ -220,19 +223,23 @@ async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Opti
                 '--disable-gpu',
             ]
         )
+        print("[FREEPIK-DL] Browser launched")
         
         context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
         
         # Add cookies
+        print(f"[FREEPIK-DL] Adding {len(cookies)} cookies")
         await context.add_cookies(cookies)
         
         page = await context.new_page()
         
         try:
             # Navigate to asset page
+            print(f"[FREEPIK-DL] Navigating to {asset_url[:60]}...")
             await page.goto(asset_url, wait_until="networkidle", timeout=30000)
+            print("[FREEPIK-DL] Page loaded")
             
             # Wait for download button
             download_selectors = [
@@ -245,15 +252,18 @@ async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Opti
             btn = None
             for selector in download_selectors:
                 try:
+                    print(f"[FREEPIK-DL] Trying selector: {selector}")
                     await page.wait_for_selector(selector, timeout=5000)
                     btn = page.locator(selector).first
                     if await btn.count() > 0:
+                        print(f"[FREEPIK-DL] Found button with selector: {selector}")
                         break
-                except:
+                except Exception as e:
+                    print(f"[FREEPIK-DL] Selector {selector} failed: {e}")
                     continue
             
             if not btn or await btn.count() == 0:
-                print("Could not find download button")
+                print("[FREEPIK-DL] Could not find download button")
                 await browser.close()
                 return None
             
