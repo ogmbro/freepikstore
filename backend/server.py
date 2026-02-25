@@ -2066,16 +2066,19 @@ async def freepik_download_command(update: Update, context):
         
         # Check if download succeeded
         if not file_buffer:
-            error_msg = "❌ *Could not download asset*\n\n"
-            if not freepik_downloader_url:
-                error_msg += "_No external downloader configured._\n"
-                error_msg += "_Admin: Use /setdownloader URL_\n\n"
-            error_msg += "Possible reasons:\n"
-            error_msg += "• Downloader service unavailable\n"
-            error_msg += "• Asset requires premium subscription\n"
-            error_msg += "• Daily download limits reached"
+            # Count available premium accounts
+            total_stock = len(stock_accounts) if 'stock_accounts' in dir() else 0
             
-            await processing_msg.edit_text(error_msg, parse_mode='Markdown')
+            error_msg = "❌ *Could not download asset*\n\n"
+            error_msg += f"📊 Tried {total_stock} stock account\\(s\\)\n\n"
+            error_msg += "Possible reasons:\n"
+            error_msg += "• No premium accounts with downloads left\n"
+            error_msg += "• Cookies may have expired\n"
+            error_msg += "• Asset not accessible\n"
+            error_msg += "• Rate limiting active\n\n"
+            error_msg += "_Admin: Add more stock or check /ck_"
+            
+            await processing_msg.edit_text(error_msg, parse_mode='MarkdownV2')
             return
         
         # Deduct balance
@@ -2084,13 +2087,14 @@ async def freepik_download_command(update: Update, context):
             {"$inc": {"balance": -download_price}}
         )
         
-        # Log download
+        # Log download with account used
         await db.download_logs.insert_one({
             "user_id": telegram_id,
             "resource_id": resource_id,
             "url": url,
             "filename": filename,
             "price": download_price,
+            "account_used": account_used if 'account_used' in dir() else None,
             "downloaded_at": datetime.now(timezone.utc).isoformat()
         })
         
@@ -2105,19 +2109,22 @@ async def freepik_download_command(update: Update, context):
         file_obj = BytesIO(file_buffer)
         file_obj.name = filename
         
+        # Clean filename for display
+        display_filename = filename.replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace(']', '\\]').replace('`', '\\`')
+        
         await update.message.reply_document(
             document=file_obj,
             filename=filename,
             caption=f"""
-✅ *Download Complete!*
+✅ *Download Complete\\!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📁 File: `{filename}`
+📁 File: `{display_filename}`
 💰 Charged: *{download_price:.2f} {user.get('currency', 'BDT')}*
 💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
 ━━━━━━━━━━━━━━━━━━━━
 """,
-            parse_mode='Markdown'
+            parse_mode='MarkdownV2'
         )
         
         await processing_msg.delete()
