@@ -1662,11 +1662,16 @@ async def freepik_download_command(update: Update, context):
     """
     telegram_id = update.message.from_user.id
     
-    # Get or create user
+    # Try both integer and string lookup for telegram_id
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        user = await db.users.find_one({"telegram_id": str(telegram_id)}, {"_id": 0})
+    
     if not user:
         await update.message.reply_text("Please /start first!", reply_markup=get_main_keyboard())
         return
+    
+    logger.info(f"[DL] User {telegram_id} balance: {user.get('balance', 0)}")
     
     # Check if URL provided
     if not context.args or len(context.args) < 1:
