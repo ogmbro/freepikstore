@@ -2027,41 +2027,144 @@ async def freepik_download_command(update: Update, context):
                             logger.info(f"[DL] Downloaded via internal API: {len(file_buffer)} bytes")
                             account_used = account_email
                     
-                    # Step 3: Fallback - try to get download link from the page HTML
+                    # Step 3: Try Freepik's actual download mechanism
                     if not file_buffer:
+                        logger.info(f"[DL] Trying page-based download for {account_email}")
+                        
+                        # First visit the page to get any required tokens
+                        page_headers = {
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+                            'Accept-Language': 'en-US,en;q=0.9',
+                            'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142"',
+                            'sec-ch-ua-mobile': '?0',
+                            'sec-ch-ua-platform': '"Windows"',
+                            'sec-fetch-dest': 'document',
+                            'sec-fetch-mode': 'navigate',
+                            'sec-fetch-site': 'none',
+                            'sec-fetch-user': '?1',
+                            'upgrade-insecure-requests': '1'
+                        }
+                        
                         def get_page():
-                            return requests.get(url, cookies=cookies, headers=headers, timeout=30)
+                            return requests.get(url, cookies=cookies, headers=page_headers, timeout=30)
                         
                         page_resp = await asyncio.to_thread(get_page)
+                        logger.info(f"[DL] Page response: {page_resp.status_code}, length={len(page_resp.text)}")
                         
                         if page_resp.status_code == 200:
                             html = page_resp.text
                             
+                            # Try to find the download button data
+                            # Look for __NEXT_DATA__ or similar JS state
+                            next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+                            if next_data_match:
+                                try:
+                                    import json as json_mod
+                                    next_data = json_mod.loads(next_data_match.group(1))
+                                    logger.info(f"[DL] Found __NEXT_DATA__")
+                                    # Try to extract download URL from Next.js data
+                                    props = next_data.get('props', {}).get('pageProps', {})
+                                    resource = props.get('resource', {}) or props.get('detail', {})
+                                    if resource:
+                                        dl_url = resource.get('downloadUrl') or resource.get('download_url')
+                                        if dl_url:
+                                            logger.info(f"[DL] Found download URL in NEXT_DATA: {dl_url[:60]}...")
+                                            download_url = dl_url
+                                except Exception as e:
+                                    logger.error(f"[DL] Error parsing NEXT_DATA: {e}")
+                            
                             # Look for download URL patterns in the page
                             patterns = [
-                                r'href="(https://[^"]*downloadscdn[^"]*)"',
+                                r'href="(https://[^"]*downloadscdn[^"]*\.(?:zip|jpg|png|ai|eps|psd|svg)[^"]*)"',
                                 r'"downloadUrl"\s*:\s*"([^"]+)"',
                                 r'"download_url"\s*:\s*"([^"]+)"',
                                 r'data-download-url="([^"]+)"',
-                                r'"url"\s*:\s*"(https://[^"]*download[^"]*)"'
+                                r'"url"\s*:\s*"(https://[^"]*downloadscdn[^"]*)"',
+                                r'href="(https://[^"]*freepik[^"]*download[^"]*)"',
+                                r'"src"\s*:\s*"(https://[^"]*downloadscdn[^"]*)"'
                             ]
                             
                             for pattern in patterns:
                                 match = re.search(pattern, html)
                                 if match:
-                                    cdn_url = match.group(1).replace('&amp;', '&').replace('\\u002F', '/')
-                                    logger.info(f"[DL] Found URL pattern: {cdn_url[:60]}...")
+                                    cdn_url = match.group(1).replace('&amp;', '&').replace('\\u002F', '/').replace('\\u0026', '&')
+                                    logger.info(f"[DL] Found URL pattern: {cdn_url[:80]}...")
                                     
+                                    # Download the file
                                     def download_cdn():
-                                        return requests.get(cdn_url, cookies=cookies, timeout=120)
+                                        return requests.get(cdn_url, cookies=cookies, headers=headers, timeout=120, stream=True)
                                     
                                     cdn_resp = await asyncio.to_thread(download_cdn)
+                                    logger.info(f"[DL] CDN response: {cdn_resp.status_code}, content-type={cdn_resp.headers.get('Content-Type', 'unknown')}")
+                                    
                                     if cdn_resp.status_code == 200 and len(cdn_resp.content) > 1000:
-                                        file_buffer = cdn_resp.content
-                                        filename = cdn_url.split('/')[-1].split('?')[0] or filename
-                                        logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
-                                        account_used = account_email
-                                        break
+                                        content_type = cdn_resp.headers.get('Content-Type', '')
+                                        # Verify it's an actual file, not HTML
+                                        if 'text/html' not in content_type:
+                                            file_buffer = cdn_resp.content
+                                            content_disp = cdn_resp.headers.get('Content-Disposition', '')
+                                            if 'filename=' in content_disp:
+                                                try:
+                                                    filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                                except:
+                                                    pass
+                                            else:
+                                                filename = cdn_url.split('/')[-1].split('?')[0] or filename
+                                            logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes, filename={filename}")
+                                            account_used = account_email
+                                            break
+                            
+                            # If no direct download found, try POST to download endpoint
+                            if not file_buffer:
+                                logger.info(f"[DL] Trying POST download method")
+                                
+                                # Try to find CSRF token
+                                csrf_match = re.search(r'name="csrf[_-]token"[^>]*value="([^"]+)"', html)
+                                csrf_token = csrf_match.group(1) if csrf_match else cookies.get('XSRF-TOKEN', '')
+                                
+                                download_headers = {
+                                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                                    'Accept': 'application/json, text/plain, */*',
+                                    'Content-Type': 'application/json',
+                                    'Referer': url,
+                                    'Origin': 'https://www.freepik.com',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                                if csrf_token:
+                                    download_headers['X-CSRF-TOKEN'] = csrf_token
+                                    download_headers['X-XSRF-TOKEN'] = csrf_token
+                                
+                                # Try POST to download endpoint
+                                def try_post_download():
+                                    return requests.post(
+                                        f"https://www.freepik.com/api/download",
+                                        json={"resource_id": resource_id, "format": "original"},
+                                        cookies=cookies,
+                                        headers=download_headers,
+                                        timeout=30
+                                    )
+                                
+                                try:
+                                    post_resp = await asyncio.to_thread(try_post_download)
+                                    logger.info(f"[DL] POST download: {post_resp.status_code}")
+                                    
+                                    if post_resp.status_code == 200:
+                                        try:
+                                            dl_data = post_resp.json()
+                                            dl_url = dl_data.get('url') or dl_data.get('download_url') or dl_data.get('data', {}).get('url')
+                                            if dl_url:
+                                                def fetch_dl():
+                                                    return requests.get(dl_url, cookies=cookies, timeout=120)
+                                                dl_resp = await asyncio.to_thread(fetch_dl)
+                                                if dl_resp.status_code == 200:
+                                                    file_buffer = dl_resp.content
+                                                    logger.info(f"[DL] Downloaded via POST: {len(file_buffer)} bytes")
+                                                    account_used = account_email
+                                        except:
+                                            pass
+                                except Exception as e:
+                                    logger.error(f"[DL] POST download error: {e}")
                     
                     if file_buffer:
                         break
