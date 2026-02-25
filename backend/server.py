@@ -2215,6 +2215,20 @@ async def set_freepik_api_key_command(update: Update, context):
     if context.args and len(context.args) > 0:
         new_key = context.args[0]
         
+        # Check if clearing the key
+        if new_key.lower() in ['clear', 'remove', 'delete', 'none']:
+            await db.settings.update_one(
+                {},
+                {"$unset": {"freepik_api_key": ""}},
+                upsert=True
+            )
+            await update.message.reply_text(
+                "✅ *Freepik API key removed!*\n\n"
+                "_Downloads will now use cookie-based method only._",
+                parse_mode='Markdown'
+            )
+            return
+        
         await db.settings.update_one(
             {},
             {"$set": {"freepik_api_key": new_key}},
@@ -2243,6 +2257,7 @@ Key: {masked}
 ━━━━━━━━━━━━━━━━━━━━
 
 *To set:* `/setapikey YOUR_API_KEY`
+*To clear:* `/setapikey clear`
 
 Get your API key from:
 https://www.freepik.com/api
