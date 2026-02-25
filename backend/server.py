@@ -2101,7 +2101,7 @@ async def freepik_download_command(update: Update, context):
                                     
                                     # Download the file
                                     def download_cdn():
-                                        return requests.get(cdn_url, cookies=cookies, headers=headers, timeout=120, stream=True)
+                                        return requests.get(cdn_url, cookies=cookies, headers=headers, proxies=proxies, timeout=120, stream=True)
                                     
                                     cdn_resp = await asyncio.to_thread(download_cdn)
                                     logger.info(f"[DL] CDN response: {cdn_resp.status_code}, content-type={cdn_resp.headers.get('Content-Type', 'unknown')}")
@@ -2148,6 +2148,7 @@ async def freepik_download_command(update: Update, context):
                                     return requests.post(
                                         f"https://www.freepik.com/api/download",
                                         json={"resource_id": resource_id, "format": "original"},
+                                        proxies=proxies,
                                         cookies=cookies,
                                         headers=download_headers,
                                         timeout=30
