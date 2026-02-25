@@ -1981,9 +1981,6 @@ async def freepik_download_command(update: Update, context):
         # Add cancel button
         keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data=f"fpdl_{resource_id}_CANCEL")])
         
-        # Add Freepik Downloader button showing guidelines
-        keyboard.append([InlineKeyboardButton("📖 Freepik Downloader", callback_data="freepik_guidelines")])
-        
         reply_markup = InlineKeyboardMarkup(keyboard)
         
         # Show asset info with format selection - always show 999+ downloads
