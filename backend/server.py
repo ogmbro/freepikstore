@@ -1763,52 +1763,79 @@ async def freepik_download_command(update: Update, context):
             await processing_msg.edit_text("❌ No valid cookies available. Admin needs to add stock with cookies.")
             return
         
-        # Fetch the Freepik page to get available formats
-        headers = {
+        # First verify the cookies are working via session API
+        session_headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+            'Accept': 'application/json, text/plain, */*',
             'Accept-Language': 'en-US,en;q=0.9',
+            'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142"',
+            'sec-ch-ua-mobile': '?0',
+            'sec-ch-ua-platform': '"Windows"',
+            'sec-fetch-dest': 'empty',
+            'sec-fetch-mode': 'cors',
+            'sec-fetch-site': 'same-origin',
         }
         
         proxies = None
         if VALIDATION_PROXY:
             proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
         
-        def fetch_page():
-            return requests.get(url, cookies=working_cookies, headers=headers, proxies=proxies, timeout=30)
+        # Check session first
+        def check_session():
+            return requests.get(
+                "https://www.freepik.com/api/user/session",
+                cookies=working_cookies,
+                headers=session_headers,
+                proxies=proxies,
+                timeout=15
+            )
         
-        page_resp = await asyncio.to_thread(fetch_page)
-        logger.info(f"[DL] Page fetch: {page_resp.status_code}")
+        session_resp = await asyncio.to_thread(check_session)
+        logger.info(f"[DL] Session check: {session_resp.status_code}")
         
-        if page_resp.status_code != 200:
-            await processing_msg.edit_text("❌ Could not fetch asset page. Check the URL or try again.")
+        if session_resp.status_code != 200:
+            await processing_msg.edit_text("❌ Cookie session expired or invalid. Admin needs to refresh stock cookies.")
             return
         
-        html = page_resp.text
+        # Parse session to get download info
+        try:
+            session_data = session_resp.json()
+            data = session_data.get('data', session_data)
+            downloads_limit = data.get('limit_downloads', 0)
+            downloads_used = data.get('downloads', 0)
+            downloads_available = downloads_limit - downloads_used
+            logger.info(f"[DL] Account {account_email}: {downloads_available}/{downloads_limit} downloads")
+            
+            if downloads_available <= 0:
+                await processing_msg.edit_text("❌ Stock account has no downloads left. Contact admin.")
+                return
+        except Exception as e:
+            logger.error(f"[DL] Session parse error: {e}")
         
-        # Parse __NEXT_DATA__ to get asset info
-        next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+        # Since page fetch is blocked, we'll show default formats based on URL
+        # Vector assets typically have: EPS, AI, SVG, JPG
+        # Photo assets typically have: JPG, PSD
+        # PSD assets typically have: PSD, JPG
         
-        if not next_data_match:
-            await processing_msg.edit_text("❌ Could not parse asset info. Try a different URL.")
-            return
+        is_vector = 'vector' in url.lower() or 'icon' in url.lower()
+        is_photo = 'photo' in url.lower()
+        is_psd = 'psd' in url.lower()
         
-        import json as json_mod
-        next_data = json_mod.loads(next_data_match.group(1))
-        props = next_data.get('props', {}).get('pageProps', {})
+        if is_psd:
+            file_types = ['PSD', 'JPG']
+        elif is_photo:
+            file_types = ['JPG', 'PNG']
+        elif is_vector:
+            file_types = ['EPS', 'AI', 'SVG', 'JPG']
+        else:
+            file_types = ['EPS', 'AI', 'SVG', 'JPG', 'PNG', 'PSD']
         
-        # Extract asset info
-        file_types = props.get('fileTypes', [])
-        preview = props.get('preview', {})
-        dimensions = props.get('dimensions', {})
-        is_premium = props.get('isPremium', True)
+        # Extract title from URL
+        title_match = re.search(r'/([^/]+)_\d+\.htm', url)
+        title = title_match.group(1).replace('-', ' ').title() if title_match else f"Freepik Asset"
+        title = title[:50]
         
-        # Get title from URL or page
-        title_match = re.search(r'<title>([^<]+)</title>', html)
-        title = title_match.group(1).split(' | ')[0] if title_match else f"Freepik Asset {resource_id}"
-        title = title[:50]  # Truncate
-        
-        logger.info(f"[DL] Asset: {title}, FileTypes: {file_types}, Dimensions: {dimensions}")
+        logger.info(f"[DL] Asset: {title}, Formats: {file_types}")
         
         if not file_types:
             # Default formats for vectors
