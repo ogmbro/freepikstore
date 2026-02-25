@@ -1668,28 +1668,30 @@ async def freepik_download_command(update: Update, context):
     
     # Check if URL provided
     if not context.args or len(context.args) < 1:
+        balance = user.get('balance', 0)
+        currency = user.get('currency', 'BDT')
         await update.message.reply_text(
-            """
+            f"""
 📥 *Freepik Downloader*
 
 ━━━━━━━━━━━━━━━━━━━━
 *How to use:*
 
 1️⃣ Copy any Freepik asset URL
-2️⃣ Send: `/dl <url>`
+2️⃣ Send: /dl <url>
 3️⃣ Choose format
-4️⃣ Get your file\\!
+4️⃣ Get your file!
 
 ━━━━━━━━━━━━━━━━━━━━
 *Example:*
-`/dl https://www.freepik.com/free-vector/...`
+`/dl https://freepik.com/free-vector/...`
 
 ━━━━━━━━━━━━━━━━━━━━
 💰 *Your Balance:* {balance:.2f} {currency}
 📦 *Price per download:* Check /dlprice
 ━━━━━━━━━━━━━━━━━━━━
-""".format(balance=user.get('balance', 0), currency=user.get('currency', 'BDT')),
-            parse_mode='MarkdownV2'
+""",
+            parse_mode='Markdown'
         )
         return
     
