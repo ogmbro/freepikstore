@@ -40,6 +40,12 @@ Build a Telegram bot-based marketplace for Freepik premium account cookies with:
 - Made "Freepik Downloader" button consistent with other nav items (removed green highlight)
 - Configured shop branding: Name="Ai Bazaar", Logo=custom uploaded image
 - Shop info now displays correctly on Freepik Downloader web page
+- **CRITICAL FIX**: Added authentication & balance check to web Freepik downloader
+  - Users must login to download
+  - Balance is checked before download
+  - Balance is deducted after successful download
+  - Downloads are logged to `download_logs` collection
+- Added `/api/freepik/price` endpoint to fetch current download price
 
 ## Current Status
 - **Bot**: Running on Telegram (@Freepik11Bot for preview)
