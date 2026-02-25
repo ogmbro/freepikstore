@@ -1719,6 +1719,7 @@ async def freepik_download_command(update: Update, context):
         # Get settings
         settings = await get_settings()
         freepik_api_key = settings.get('freepik_api_key', '')
+        freepik_downloader_url = settings.get('freepik_downloader_url', '')  # External downloader API
         download_price = settings.get('freepik_download_price', 5)
         
         # Check user balance first
@@ -1735,10 +1736,68 @@ async def freepik_download_command(update: Update, context):
         filename = f"freepik_{resource_id}.zip"
         
         # ============================================
-        # METHOD 1: Freepik Official API (if API key configured)
-        # Based on your Freepik-Downloader script
+        # METHOD 1: External Freepik Downloader API
+        # (Your hosted Node.js Freepik-Downloader)
         # ============================================
-        if freepik_api_key:
+        if freepik_downloader_url:
+            logger.info(f"[DL] Using external downloader: {freepik_downloader_url}")
+            
+            try:
+                # Step 1: Extract asset info
+                def extract_asset():
+                    return requests.post(
+                        f"{freepik_downloader_url}/api/extract",
+                        json={"url": url},
+                        timeout=30
+                    )
+                
+                extract_response = await asyncio.to_thread(extract_asset)
+                logger.info(f"[DL] Extract response: {extract_response.status_code}")
+                
+                if extract_response.status_code == 200:
+                    extract_data = extract_response.json()
+                    title = extract_data.get('title', 'Freepik Asset')
+                    formats = extract_data.get('formats', [])
+                    
+                    if formats:
+                        # Use first format (usually the main download)
+                        download_endpoint = formats[0].get('downloadUrl', '')
+                        
+                        if download_endpoint:
+                            # Step 2: Download the file
+                            download_url = f"{freepik_downloader_url}{download_endpoint}" if download_endpoint.startswith('/') else download_endpoint
+                            
+                            logger.info(f"[DL] Downloading from: {download_url[:80]}...")
+                            
+                            def download_file():
+                                return requests.get(download_url, timeout=120, stream=True)
+                            
+                            file_response = await asyncio.to_thread(download_file)
+                            
+                            if file_response.status_code == 200:
+                                file_buffer = file_response.content
+                                
+                                # Get filename from headers
+                                content_disp = file_response.headers.get('Content-Disposition', '')
+                                if 'filename=' in content_disp:
+                                    try:
+                                        filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                    except:
+                                        pass
+                                
+                                logger.info(f"[DL] Downloaded via external API: {len(file_buffer)} bytes")
+                            else:
+                                logger.error(f"[DL] External download failed: {file_response.status_code}")
+                else:
+                    logger.error(f"[DL] Extract failed: {extract_response.status_code} - {extract_response.text[:200]}")
+                    
+            except Exception as e:
+                logger.error(f"[DL] External downloader error: {e}")
+        
+        # ============================================
+        # METHOD 2: Freepik Official API (if configured)
+        # ============================================
+        if not file_buffer and freepik_api_key:
             logger.info(f"[DL] Using Freepik API with key")
             
             api_headers = {
@@ -1795,7 +1854,7 @@ async def freepik_download_command(update: Update, context):
                 logger.error(f"[DL] API details failed: {detail_response.status_code} - {detail_response.text[:200]}")
         
         # ============================================
-        # METHOD 2: Cookie-based download (fallback)
+        # METHOD 3: Cookie-based download (last resort)
         # ============================================
         if not file_buffer:
             logger.info(f"[DL] Trying cookie-based download")
@@ -1851,31 +1910,6 @@ async def freepik_download_command(update: Update, context):
                                 filename = cdn_url.split('/')[-1].split('?')[0] or filename
                                 logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
                                 break
-                        
-                        # Try data-cy download button approach
-                        dl_btn_match = re.search(r'data-cy="download-button"[^>]*href="([^"]+)"', html)
-                        if dl_btn_match:
-                            dl_url = dl_btn_match.group(1)
-                            if dl_url.startswith('/'):
-                                dl_url = f"https://www.freepik.com{dl_url}"
-                            dl_url = dl_url.replace('&amp;', '&')
-                            
-                            logger.info(f"[DL] Found download button URL: {dl_url[:60]}...")
-                            
-                            def download_btn():
-                                return requests.get(dl_url, cookies=cookies, headers=headers, timeout=120, allow_redirects=True)
-                            
-                            btn_resp = await asyncio.to_thread(download_btn)
-                            if btn_resp.status_code == 200 and 'text/html' not in btn_resp.headers.get('Content-Type', ''):
-                                file_buffer = btn_resp.content
-                                content_disp = btn_resp.headers.get('Content-Disposition', '')
-                                if 'filename=' in content_disp:
-                                    try:
-                                        filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
-                                    except:
-                                        pass
-                                logger.info(f"[DL] Downloaded from button: {len(file_buffer)} bytes")
-                                break
                     
                 except Exception as e:
                     logger.error(f"[DL] Error with {stock_account.get('email')}: {e}")
@@ -1884,13 +1918,13 @@ async def freepik_download_command(update: Update, context):
         # Check if download succeeded
         if not file_buffer:
             error_msg = "❌ *Could not download asset*\n\n"
-            if not freepik_api_key:
-                error_msg += "_No Freepik API key configured._\n"
-                error_msg += "_Admin can set it with /setapikey_\n\n"
+            if not freepik_downloader_url:
+                error_msg += "_No external downloader configured._\n"
+                error_msg += "_Admin: Use /setdownloader URL_\n\n"
             error_msg += "Possible reasons:\n"
+            error_msg += "• Downloader service unavailable\n"
             error_msg += "• Asset requires premium subscription\n"
-            error_msg += "• Daily download limits reached\n"
-            error_msg += "• Stock account cookies expired"
+            error_msg += "• Daily download limits reached"
             
             await processing_msg.edit_text(error_msg, parse_mode='Markdown')
             return
