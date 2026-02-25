@@ -4975,7 +4975,7 @@ async def handle_text_message(update: Update, context):
         return
     
     # Define menu buttons - these should always work even during deposit flow
-    menu_buttons = ["💎 Buy AI Credit", "📥 Download Cookies", "🏪 Reseller Panel", 
+    menu_buttons = ["📥 Freepik Downloader", "💎 Buy AI Credit", "📥 Download Cookies", "🏪 Reseller Panel", 
                     "💰 Deposit", "👤 Profile", "🎫 Membership", "🆘 Support"]
     
     # If user clicks a menu button, clear any ongoing flow and process it
@@ -4985,7 +4985,9 @@ async def handle_text_message(update: Update, context):
         context.user_data.pop('deposit_data', None)
         context.user_data.pop('reseller_application', None)
         
-        if text == "💎 Buy AI Credit":
+        if text == "📥 Freepik Downloader":
+            await show_freepik_downloader_menu(update, telegram_id, context)
+        elif text == "💎 Buy AI Credit":
             await show_custom_credit_menu(update, telegram_id, context)
         elif text == "📥 Download Cookies":
             await show_download_cookies_menu(update, telegram_id, context)
