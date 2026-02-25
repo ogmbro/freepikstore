@@ -1931,6 +1931,13 @@ async def freepik_download_command(update: Update, context):
                     )
                 return
         
+        if not data:
+            await processing_msg.edit_text(
+                "❌ *Could not fetch asset info*\n\n_Please try again later._",
+                parse_mode='Markdown'
+            )
+            return
+        
         # Extract available formats
         downloads = data.get('downloads', [])
         if not downloads:
