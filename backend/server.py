@@ -8362,13 +8362,13 @@ async def show_freepik_downloader_menu(update, telegram_id, context):
     user = await db.users.find_one({"telegram_id": str(telegram_id)}, {"_id": 0})
     currency = user.get('currency', 'BDT') if user else 'BDT'
     
-    guidelines = f"""📥 *Freepik Premium Downloader*
+    guidelines = f"""📥 *Freepik Premium File Downloader*
 
 ━━━━━━━━━━━━━━━━━━━━
 📎 *Paste any Freepik asset URL below*
 
 1️⃣ Go to freepik.com & find your asset
-2️⃣ Copy the asset URL from browser
+2️⃣ Copy the Premium File URL
 3️⃣ Paste it here & select format
 
 Example URL:
@@ -8378,7 +8378,7 @@ Example URL:
 💰 Price: *{download_price:.2f} {currency}* per file
 📊 Downloads: *999+* available
 
-✨ *Supported:* Premium Photos, Vectors, PSD, Icons
+✨ *Supported:* Premium Photos, Vectors, PSD, Icons, EPS, AI
 
 _Paste your Freepik asset URL now..._"""
     
