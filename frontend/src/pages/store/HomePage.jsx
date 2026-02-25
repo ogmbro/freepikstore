@@ -10,7 +10,7 @@ import {
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
   Sparkles, Tv, Gamepad2, Shield, BookOpen, Code,
   ChevronRight, ChevronLeft, ArrowRight, Zap, CheckCircle2, Headphones,
-  Package, TrendingUp, Grid3X3, ChevronDown, FolderOpen, Store
+  Package, TrendingUp, Grid3X3, ChevronDown, FolderOpen, Store, Download
 } from 'lucide-react';
 import axios from 'axios';
 
