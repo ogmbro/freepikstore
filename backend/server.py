@@ -1831,6 +1831,7 @@ async def freepik_download_command(update: Update, context):
         # Get actual asset info from Freepik API
         file_types = []
         title = f"Freepik Asset {resource_id}"
+        thumbnail_url = None  # Will be set from API or page
         
         freepik_api_key = settings.get('freepik_api_key', '')
         
