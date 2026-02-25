@@ -2104,15 +2104,24 @@ async def handle_freepik_download_callback(query, data):
         if FREEPIK_DOWNLOADER_AVAILABLE:
             logger.info(f"[DL-CB] Using freepik_downloader module")
             
-            # Set API key and cookies
+            # Set API key, cookies, and proxy
             if freepik_api_key:
                 freepik_downloader.set_api_key(freepik_api_key)
             if cookie_string:
                 freepik_downloader.set_cookies_from_string(cookie_string)
             
+            # Set proxy if available
+            if VALIDATION_PROXY:
+                freepik_downloader.set_proxy(VALIDATION_PROXY)
+                logger.info(f"[DL-CB] Using proxy for download")
+            elif PROXY_LIST:
+                # Use first proxy from list
+                freepik_downloader.set_proxy(PROXY_LIST[0])
+                logger.info(f"[DL-CB] Using proxy from pool for download")
+            
             try:
                 # Download using the module
-                result = await freepik_downloader.download_asset(resource_id, url)
+                result = await freepik_downloader.download_asset(resource_id, url, selected_format)
                 
                 if result and result.get('buffer'):
                     file_buffer = result['buffer']
