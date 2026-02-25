@@ -38,6 +38,7 @@ import AddEditProduct from "./pages/store/AddEditProduct";
 import SellerStorePage from "./pages/store/SellerStorePage";
 import SellerProductPage from "./pages/store/SellerProductPage";
 import SellerManagement from "./pages/SellerManagement";
+import FreepikDownloaderPage from "./pages/store/FreepikDownloaderPage";
 
 // Lenis smooth scroll wrapper
 const LenisWrapper = ({ children }) => {
