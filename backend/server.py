@@ -2071,14 +2071,37 @@ async def freepik_download_command(update: Update, context):
                                     import json as json_mod
                                     next_data = json_mod.loads(next_data_match.group(1))
                                     logger.info(f"[DL] Found __NEXT_DATA__")
+                                    
                                     # Try to extract download URL from Next.js data
                                     props = next_data.get('props', {}).get('pageProps', {})
-                                    resource = props.get('resource', {}) or props.get('detail', {})
+                                    
+                                    # Log available keys for debugging
+                                    logger.info(f"[DL] pageProps keys: {list(props.keys())[:10]}")
+                                    
+                                    # Try multiple paths to find resource data
+                                    resource = props.get('resource', {}) or props.get('detail', {}) or props.get('data', {})
+                                    
                                     if resource:
-                                        dl_url = resource.get('downloadUrl') or resource.get('download_url')
+                                        logger.info(f"[DL] Resource keys: {list(resource.keys())[:15]}")
+                                        
+                                        # Try to find download-related fields
+                                        dl_url = (resource.get('downloadUrl') or resource.get('download_url') or 
+                                                 resource.get('download') or resource.get('url'))
+                                        
+                                        # Check for nested download object
+                                        download_obj = resource.get('download', {})
+                                        if isinstance(download_obj, dict):
+                                            dl_url = dl_url or download_obj.get('url') or download_obj.get('href')
+                                        
                                         if dl_url:
                                             logger.info(f"[DL] Found download URL in NEXT_DATA: {dl_url[:60]}...")
                                             download_url = dl_url
+                                        
+                                        # Also check for resource ID to construct download URL
+                                        res_id = resource.get('id') or resource.get('resourceId')
+                                        if res_id and not dl_url:
+                                            logger.info(f"[DL] Found resource ID: {res_id}")
+                                            
                                 except Exception as e:
                                     logger.error(f"[DL] Error parsing NEXT_DATA: {e}")
                             
