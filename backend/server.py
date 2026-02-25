@@ -2055,232 +2055,110 @@ async def handle_freepik_download_callback(query, data):
                 logger.error(f"[DL-CB] API error: {e}")
         
         # ============================================
-        # METHOD 2: Cookie-based download (Fallback)
+        # METHOD 2: Playwright Browser Download
         # ============================================
-        if not file_buffer:
-            logger.info(f"[DL-CB] Trying cookie-based download")
+        if not file_buffer and PLAYWRIGHT_AVAILABLE:
+            logger.info(f"[DL-CB] Trying Playwright browser download")
             
-            # Get stock account with cookies
-            stock_accounts = await db.stock.find(
-                {"sold": {"$ne": True}},
-                {"_id": 0}
-            ).sort("credits", -1).limit(5).to_list(length=5)
-            
-            working_cookies = None
-            
-            for stock_account in stock_accounts:
-                file_content_b64 = stock_account.get('file_content', '')
-                if not file_content_b64:
-                    continue
+            try:
+                # Get stock account with cookies
+                stock_accounts = await db.stock.find(
+                    {"sold": {"$ne": True}},
+                    {"_id": 0}
+                ).sort("credits", -1).limit(5).to_list(length=5)
                 
-                cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
-                cookies = parse_cookie_content(cookie_content)
+                working_cookies = None
+                cookie_list = []
                 
-                if cookies:
-                    working_cookies = cookies
-                    account_email = stock_account.get('email', 'unknown')
-                    break
-            
-            if working_cookies:
-                headers = {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-                    'Accept-Language': 'en-US,en;q=0.9',
-                    'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142"',
-                    'sec-ch-ua-mobile': '?0',
-                    'sec-ch-ua-platform': '"Windows"',
-                    'Referer': 'https://www.freepik.com/'
-                }
-                
-                logger.info(f"[DL-CB] Fetching page via proxy for {resource_id}")
-                
-                # Step 1: Fetch the asset page to get download info
-                def fetch_page():
-                    return requests.get(url, cookies=working_cookies, headers=headers, proxies=proxies, timeout=30)
-                
-                page_resp = await asyncio.to_thread(fetch_page)
-                logger.info(f"[DL-CB] Page fetch: {page_resp.status_code}, size={len(page_resp.content)}")
-                
-                if page_resp.status_code == 200:
-                    html = page_resp.text
+                for stock_account in stock_accounts:
+                    file_content_b64 = stock_account.get('file_content', '')
+                    if not file_content_b64:
+                        continue
                     
-                    # Look for __NEXT_DATA__ to extract download info
-                    next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+                    cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
+                    cookies = parse_cookie_content(cookie_content)
                     
-                    if next_data_match:
-                        try:
-                            import json as json_mod
-                            next_data = json_mod.loads(next_data_match.group(1))
-                            props = next_data.get('props', {}).get('pageProps', {})
-                            
-                            # Log what we found
-                            logger.info(f"[DL-CB] pageProps keys: {list(props.keys())[:15]}")
-                            
-                            # Get file types
-                            file_types_data = props.get('fileTypes', [])
-                            logger.info(f"[DL-CB] fileTypes: {file_types_data}")
-                            
-                            # Get preview URLs (might have high-res)
-                            preview = props.get('preview', {})
-                            if isinstance(preview, dict):
-                                logger.info(f"[DL-CB] preview keys: {list(preview.keys())}")
-                                for key in ['url', 'src', 'high', 'original', 'large']:
-                                    if key in preview:
-                                        logger.info(f"[DL-CB] preview.{key}: {str(preview[key])[:100]}")
-                            
-                            # Check for download URL in the data
-                            for key in ['downloadUrl', 'download_url', 'download', 'url']:
-                                if key in props:
-                                    logger.info(f"[DL-CB] props.{key}: {str(props[key])[:100]}")
-                            
-                            # Try to find download-related data
-                            downloads = props.get('downloads', [])
-                            detail = props.get('detail', {})
-                            resource = props.get('resource', {})
-                            
-                            if downloads:
-                                logger.info(f"[DL-CB] Found downloads: {downloads}")
-                            if detail:
-                                logger.info(f"[DL-CB] Found detail keys: {list(detail.keys())[:10]}")
-                            if resource:
-                                logger.info(f"[DL-CB] Found resource keys: {list(resource.keys())[:10]}")
-                            
-                            # *** KEY: Extract file ID from fileTypes ***
-                            format_lower = selected_format.lower()
-                            if format_lower in file_types_data:
-                                format_info = file_types_data[format_lower]
-                                items = format_info.get('items', [])
-                                if items:
-                                    file_id = items[0].get('id')
-                                    file_name = items[0].get('name', '')
-                                    file_size = items[0].get('size', 0)
-                                    logger.info(f"[DL-CB] Found file ID: {file_id}, name: {file_name}, size: {file_size}")
-                                    
-                                    # Try to download using the file ID
-                                    download_urls_to_try = [
-                                        f"https://www.freepik.com/download/{resource_id}/{file_id}",
-                                        f"https://www.freepik.com/api/download/{file_id}",
-                                        f"https://contributor.freepik.com/api/download/{file_id}",
-                                        f"https://www.freepik.com/_download/{resource_id}?format={format_lower}",
-                                    ]
-                                    
-                                    for dl_url in download_urls_to_try:
-                                        if file_buffer:
-                                            break
-                                        try:
-                                            logger.info(f"[DL-CB] Trying file ID URL: {dl_url}")
-                                            def try_file_dl(u=dl_url):
-                                                return requests.get(u, cookies=working_cookies, headers=headers, proxies=proxies, timeout=60, allow_redirects=True)
-                                            
-                                            dl_resp = await asyncio.to_thread(try_file_dl)
-                                            logger.info(f"[DL-CB] Response: {dl_resp.status_code}, size={len(dl_resp.content)}, type={dl_resp.headers.get('Content-Type', '')[:50]}")
-                                            
-                                            if dl_resp.status_code == 200 and len(dl_resp.content) > 10000:
-                                                content_type = dl_resp.headers.get('Content-Type', '')
-                                                if 'text/html' not in content_type:
-                                                    file_buffer = dl_resp.content
-                                                    filename = f"freepik_{resource_id}.{format_lower}"
-                                                    logger.info(f"[DL-CB] Downloaded via file ID: {len(file_buffer)} bytes")
-                                                    break
-                                        except Exception as e:
-                                            logger.error(f"[DL-CB] File ID download error: {e}")
-                                
-                        except Exception as e:
-                            logger.error(f"[DL-CB] Error parsing page data: {e}")
-                    
-                    # Look for direct download links in page
-                    # Freepik premium files often have direct CDN links
-                    download_patterns = [
-                        r'"(https://[^"]*\.freepik\.com/[^"]*download[^"]*)"',
-                        r'"(https://[^"]*downloadscdn[^"]*)"',
-                        r'href="([^"]*download[^"]*resource[^"]*)"',
-                        r'"downloadUrl"\s*:\s*"([^"]+)"',
-                        r'"url"\s*:\s*"(https://[^"]*cdn[^"]*\.' + selected_format.lower() + r'[^"]*)"',
-                    ]
-                    
-                    for pattern in download_patterns:
-                        if file_buffer:
-                            break
-                        matches = re.findall(pattern, html, re.IGNORECASE)
-                        for match_url in matches[:3]:
-                            dl_url = match_url.replace('\\u002F', '/').replace('\\u0026', '&').replace('&amp;', '&')
-                            if not dl_url.startswith('http'):
-                                dl_url = 'https://www.freepik.com' + dl_url
-                            
-                            logger.info(f"[DL-CB] Trying download URL: {dl_url[:80]}...")
-                            
-                            try:
-                                def download_file(u=dl_url):
-                                    return requests.get(u, cookies=working_cookies, headers=headers, proxies=proxies, timeout=120, allow_redirects=True)
-                                
-                                dl_resp = await asyncio.to_thread(download_file)
-                                logger.info(f"[DL-CB] Download response: {dl_resp.status_code}, size={len(dl_resp.content)}, type={dl_resp.headers.get('Content-Type', 'unknown')}")
-                                
-                                if dl_resp.status_code == 200 and len(dl_resp.content) > 10000:
-                                    content_type = dl_resp.headers.get('Content-Type', '')
-                                    if 'text/html' not in content_type:
-                                        file_buffer = dl_resp.content
-                                        content_disp = dl_resp.headers.get('Content-Disposition', '')
-                                        if 'filename=' in content_disp:
-                                            try:
-                                                filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
-                                            except:
-                                                pass
-                                        logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes")
-                                        break
-                            except Exception as e:
-                                logger.error(f"[DL-CB] Download error: {e}")
-                    
-                    # Step 2: Try clicking download button via POST request
-                    if not file_buffer:
-                        logger.info(f"[DL-CB] Trying POST download method")
+                    if cookies:
+                        working_cookies = cookies
+                        account_email = stock_account.get('email', 'unknown')
+                        # Convert to Playwright cookie format
+                        for name, value in cookies.items():
+                            cookie_list.append({
+                                'name': name,
+                                'value': value,
+                                'domain': '.freepik.com',
+                                'path': '/'
+                            })
+                        break
+                
+                if cookie_list:
+                    async with async_playwright() as p:
+                        # Launch browser
+                        browser = await p.chromium.launch(headless=True)
+                        context = await browser.new_context(
+                            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
+                        )
                         
-                        # Get CSRF token from cookies
-                        csrf_token = working_cookies.get('XSRF-TOKEN', '') or working_cookies.get('_token', '')
+                        # Add cookies
+                        await context.add_cookies(cookie_list)
                         
-                        post_headers = {
-                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                            'Accept': 'application/json, text/plain, */*',
-                            'Content-Type': 'application/json',
-                            'Origin': 'https://www.freepik.com',
-                            'Referer': url,
-                            'X-Requested-With': 'XMLHttpRequest',
-                        }
-                        if csrf_token:
-                            post_headers['X-XSRF-TOKEN'] = csrf_token
+                        page = await context.new_page()
                         
-                        # Try different download endpoints
-                        post_endpoints = [
-                            ('https://www.freepik.com/download', {'id': resource_id, 'format': selected_format.lower()}),
-                            ('https://www.freepik.com/api/user/download', {'resource_id': resource_id}),
+                        # Set up download handling
+                        download_path = None
+                        
+                        async def handle_download(download):
+                            nonlocal download_path, file_buffer, filename
+                            logger.info(f"[DL-CB] Download started: {download.suggested_filename}")
+                            download_path = await download.path()
+                            filename = download.suggested_filename or filename
+                            with open(download_path, 'rb') as f:
+                                file_buffer = f.read()
+                            logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes")
+                        
+                        page.on('download', handle_download)
+                        
+                        # Go to the asset page
+                        logger.info(f"[DL-CB] Navigating to {url}")
+                        await page.goto(url, wait_until='networkidle', timeout=30000)
+                        
+                        # Wait for page to load
+                        await page.wait_for_timeout(2000)
+                        
+                        # Find and click the download button
+                        download_selectors = [
+                            'button[data-testid="download-button"]',
+                            'button:has-text("Download")',
+                            '[class*="download"] button',
+                            'a[href*="download"]',
+                            'button[class*="Download"]',
                         ]
                         
-                        for post_url, post_data in post_endpoints:
-                            if file_buffer:
-                                break
+                        clicked = False
+                        for selector in download_selectors:
                             try:
-                                def try_post(u=post_url, d=post_data):
-                                    return requests.post(u, json=d, cookies=working_cookies, headers=post_headers, proxies=proxies, timeout=30)
-                                
-                                post_resp = await asyncio.to_thread(try_post)
-                                logger.info(f"[DL-CB] POST {post_url}: {post_resp.status_code}")
-                                
-                                if post_resp.status_code == 200:
-                                    try:
-                                        resp_data = post_resp.json()
-                                        dl_url = resp_data.get('url') or resp_data.get('download_url') or resp_data.get('data', {}).get('url')
-                                        if dl_url:
-                                            logger.info(f"[DL-CB] Got download URL from POST: {dl_url[:60]}...")
-                                            def fetch_final(u=dl_url):
-                                                return requests.get(u, cookies=working_cookies, proxies=proxies, timeout=120)
-                                            final_resp = await asyncio.to_thread(fetch_final)
-                                            if final_resp.status_code == 200 and len(final_resp.content) > 10000:
-                                                file_buffer = final_resp.content
-                                                logger.info(f"[DL-CB] Downloaded via POST: {len(file_buffer)} bytes")
-                                    except:
-                                        pass
+                                btn = page.locator(selector).first
+                                if await btn.count() > 0:
+                                    logger.info(f"[DL-CB] Found download button: {selector}")
+                                    async with page.expect_download(timeout=30000) as download_info:
+                                        await btn.click()
+                                    download = await download_info.value
+                                    await handle_download(download)
+                                    clicked = True
+                                    break
                             except Exception as e:
-                                logger.error(f"[DL-CB] POST error: {e}")
+                                logger.debug(f"[DL-CB] Selector {selector} failed: {e}")
+                                continue
+                        
+                        if not clicked:
+                            logger.error(f"[DL-CB] Could not find download button")
+                        
+                        await browser.close()
+                        
+            except Exception as e:
+                logger.error(f"[DL-CB] Playwright error: {e}")
+                import traceback
+                traceback.print_exc()
         
         if not file_buffer:
             await query.message.edit_text(
