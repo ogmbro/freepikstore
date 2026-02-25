@@ -4612,6 +4612,11 @@ async def handle_callback(update: Update, context):
     user = update.effective_user
     telegram_id = str(user.id)
     
+    # Handle Freepik download callbacks
+    if data.startswith("fpdl_"):
+        await handle_freepik_download_callback(query, data)
+        return
+    
     if data.startswith("currency_"):
         currency = data.split("_")[1]
         await db.users.insert_one({
