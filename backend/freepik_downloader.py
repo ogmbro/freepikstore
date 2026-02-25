@@ -139,38 +139,38 @@ async def download_asset(resource_id: str, original_url: str) -> Dict[str, Any]:
     Download asset - tries API first, then Puppeteer fallback
     Returns: { buffer, filename }
     """
-    print(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}")
+    logger.info(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}")
     
     # Try API download first (if API key is set)
     if FREEPIK_API_KEY:
-        print(f"[FREEPIK-DL] Trying API download...")
+        logger.info(f"[FREEPIK-DL] Trying API download...")
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
                     f"{FREEPIK_API_BASE}/resources/{resource_id}/download",
                     headers={"x-freepik-api-key": FREEPIK_API_KEY}
                 ) as resp:
-                    print(f"[FREEPIK-DL] API response: {resp.status}")
+                    logger.info(f"[FREEPIK-DL] API response: {resp.status}")
                     if resp.status == 200:
                         download_data = await resp.json()
                         file_url = download_data.get("data", {}).get("url")
                         filename = download_data.get("data", {}).get("filename") or f"freepik_{resource_id}.zip"
                         
                         if file_url:
-                            print(f"[FREEPIK-DL] Got file URL from API, downloading...")
+                            logger.info(f"[FREEPIK-DL] Got file URL from API, downloading...")
                             async with session.get(file_url) as file_resp:
                                 if file_resp.status == 200:
                                     buffer = await file_resp.read()
-                                    print(f"[FREEPIK-DL] Downloaded {len(buffer)} bytes via API")
+                                    logger.info(f"[FREEPIK-DL] Downloaded {len(buffer)} bytes via API")
                                     return {"buffer": buffer, "filename": filename}
                     else:
-                        print(f"[FREEPIK-DL] API returned {resp.status}, will try Puppeteer")
+                        logger.info(f"[FREEPIK-DL] API returned {resp.status}, will try Puppeteer")
         except Exception as e:
-            print(f"[FREEPIK-DL] API error: {e}")
+            logger.info(f"[FREEPIK-DL] API error: {e}")
     else:
-        print("[FREEPIK-DL] No API key, skipping API download")
+        logger.info("[FREEPIK-DL] No API key, skipping API download")
     
-    print("[FREEPIK-DL] Trying Puppeteer fallback...")
+    logger.info("[FREEPIK-DL] Trying Puppeteer fallback...")
     
     # Fallback to Puppeteer
     puppeteer_result = await download_with_puppeteer(original_url)
@@ -201,33 +201,33 @@ async def download_with_puppeteer(asset_url: str) -> Optional[Dict[str, Any]]:
     Download using Puppeteer/Playwright with CDP interception
     Exact port of the TypeScript version
     """
-    print(f"[FREEPIK-DL] download_with_puppeteer called with URL: {asset_url[:60]}...")
-    print(f"[FREEPIK-DL] FREEPIK_COOKIES set: {bool(FREEPIK_COOKIES)}, length: {len(FREEPIK_COOKIES)}")
+    logger.info(f"[FREEPIK-DL] download_with_puppeteer called with URL: {asset_url[:60]}...")
+    logger.info(f"[FREEPIK-DL] FREEPIK_COOKIES set: {bool(FREEPIK_COOKIES)}, length: {len(FREEPIK_COOKIES)}")
     
     if not FREEPIK_COOKIES:
-        print("[FREEPIK-DL] No FREEPIK_COOKIES set, cannot use browser download")
+        logger.info("[FREEPIK-DL] No FREEPIK_COOKIES set, cannot use browser download")
         return None
     
     cookies = parse_cookie_string(FREEPIK_COOKIES)
-    print(f"[FREEPIK-DL] Parsed {len(cookies)} cookies")
+    logger.info(f"[FREEPIK-DL] Parsed {len(cookies)} cookies")
     
     if PLAYWRIGHT_AVAILABLE:
-        print("[FREEPIK-DL] Using Playwright")
+        logger.info("[FREEPIK-DL] Using Playwright")
         return await _download_with_playwright(asset_url, cookies)
     elif PYPPETEER_AVAILABLE:
-        print("[FREEPIK-DL] Using Pyppeteer")
+        logger.info("[FREEPIK-DL] Using Pyppeteer")
         return await _download_with_pyppeteer(asset_url, cookies)
     else:
-        print("[FREEPIK-DL] No browser automation available")
+        logger.info("[FREEPIK-DL] No browser automation available")
         return None
 
 
 async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Optional[Dict[str, Any]]:
     """Playwright implementation of browser download"""
-    print(f"[FREEPIK-DL] _download_with_playwright starting...")
+    logger.info(f"[FREEPIK-DL] _download_with_playwright starting...")
     
     async with async_playwright() as p:
-        print("[FREEPIK-DL] Launching browser...")
+        logger.info("[FREEPIK-DL] Launching browser...")
         browser = await p.chromium.launch(
             headless=True,
             args=[
@@ -237,23 +237,23 @@ async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Opti
                 '--disable-gpu',
             ]
         )
-        print("[FREEPIK-DL] Browser launched")
+        logger.info("[FREEPIK-DL] Browser launched")
         
         context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
         
         # Add cookies
-        print(f"[FREEPIK-DL] Adding {len(cookies)} cookies")
+        logger.info(f"[FREEPIK-DL] Adding {len(cookies)} cookies")
         await context.add_cookies(cookies)
         
         page = await context.new_page()
         
         try:
             # Navigate to asset page
-            print(f"[FREEPIK-DL] Navigating to {asset_url[:60]}...")
+            logger.info(f"[FREEPIK-DL] Navigating to {asset_url[:60]}...")
             await page.goto(asset_url, wait_until="networkidle", timeout=30000)
-            print("[FREEPIK-DL] Page loaded")
+            logger.info("[FREEPIK-DL] Page loaded")
             
             # Wait for download button
             download_selectors = [
@@ -266,18 +266,18 @@ async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Opti
             btn = None
             for selector in download_selectors:
                 try:
-                    print(f"[FREEPIK-DL] Trying selector: {selector}")
+                    logger.info(f"[FREEPIK-DL] Trying selector: {selector}")
                     await page.wait_for_selector(selector, timeout=5000)
                     btn = page.locator(selector).first
                     if await btn.count() > 0:
-                        print(f"[FREEPIK-DL] Found button with selector: {selector}")
+                        logger.info(f"[FREEPIK-DL] Found button with selector: {selector}")
                         break
                 except Exception as e:
-                    print(f"[FREEPIK-DL] Selector {selector} failed: {e}")
+                    logger.info(f"[FREEPIK-DL] Selector {selector} failed: {e}")
                     continue
             
             if not btn or await btn.count() == 0:
-                print("[FREEPIK-DL] Could not find download button")
+                logger.info("[FREEPIK-DL] Could not find download button")
                 await browser.close()
                 return None
             
@@ -348,7 +348,7 @@ async def _download_with_playwright(asset_url: str, cookies: List[Dict]) -> Opti
             return None
             
         except Exception as e:
-            print(f"Playwright download error: {e}")
+            logger.error(f"Playwright download error: {e}")
             await browser.close()
             return None
 
@@ -461,7 +461,7 @@ async def _download_with_pyppeteer(asset_url: str, cookies: List[Dict]) -> Optio
         return None
         
     except Exception as e:
-        print(f"Pyppeteer download error: {e}")
+        logger.error(f"Pyppeteer download error: {e}")
         return None
     finally:
         await page.close()
