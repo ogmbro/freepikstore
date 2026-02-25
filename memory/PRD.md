@@ -38,7 +38,7 @@ Build a Telegram bot-based marketplace for Freepik premium account cookies with:
 
 ## Current Status
 - **Bot**: Running on Telegram (@Freepik11Bot for preview)
-- **Frontend**: https://asset-bot.preview.emergentagent.com
+- **Frontend**: https://dl-command-dev.preview.emergentagent.com
 - **Backend**: API healthy
 
 ### Known Issues

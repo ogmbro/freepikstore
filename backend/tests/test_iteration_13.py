@@ -10,7 +10,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://asset-bot.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://dl-command-dev.preview.emergentagent.com')
 
 class TestAdminLogin:
     """Test admin login functionality with specific password"""
