@@ -1854,16 +1854,18 @@ async def freepik_download_command(update: Update, context):
                 logger.error(f"[DL] API details failed: {detail_response.status_code} - {detail_response.text[:200]}")
         
         # ============================================
-        # METHOD 3: Cookie-based download (last resort)
+        # METHOD 3: Cookie-based download using internal Freepik API
         # ============================================
         if not file_buffer:
-            logger.info(f"[DL] Trying cookie-based download")
+            logger.info(f"[DL] Trying cookie-based download with internal API")
             
-            # Get stock accounts
+            # Get stock accounts with downloads available
             stock_accounts = await db.stock.find(
                 {"sold": {"$ne": True}},
                 {"_id": 0}
-            ).sort("credits", -1).limit(5).to_list(length=5)
+            ).sort("credits", -1).limit(10).to_list(length=10)
+            
+            account_used = None
             
             for stock_account in stock_accounts:
                 try:
@@ -1877,42 +1879,189 @@ async def freepik_download_command(update: Update, context):
                     if not cookies:
                         continue
                     
+                    # Check if this account has GR_TOKEN (required for auth)
+                    cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
+                    if 'GR_TOKEN' not in cookie_str:
+                        logger.info(f"[DL] Skipping {stock_account.get('email')} - no GR_TOKEN")
+                        continue
+                    
+                    account_email = stock_account.get('email', 'unknown')
+                    logger.info(f"[DL] Trying account: {account_email}")
+                    
                     headers = {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-                        'Accept-Language': 'en-US,en;q=0.5',
-                        'Referer': 'https://www.freepik.com/'
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+                        'Accept': 'application/json, text/plain, */*',
+                        'Accept-Language': 'en-US,en;q=0.9',
+                        'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+                        'sec-ch-ua-mobile': '?0',
+                        'sec-ch-ua-platform': '"Windows"',
+                        'sec-fetch-dest': 'empty',
+                        'sec-fetch-mode': 'cors',
+                        'sec-fetch-site': 'same-origin',
+                        'Referer': url
                     }
                     
-                    # Visit asset page first to get download link
-                    def get_page():
-                        return requests.get(url, cookies=cookies, headers=headers, timeout=30)
+                    # Step 1: Verify session is valid
+                    def check_session():
+                        return requests.get(
+                            "https://www.freepik.com/api/user/session",
+                            cookies=cookies,
+                            headers=headers,
+                            timeout=15
+                        )
                     
-                    page_resp = await asyncio.to_thread(get_page)
-                    logger.info(f"[DL] Page response for {stock_account.get('email')}: {page_resp.status_code}")
+                    session_resp = await asyncio.to_thread(check_session)
+                    logger.info(f"[DL] Session check for {account_email}: {session_resp.status_code}")
                     
-                    if page_resp.status_code == 200:
-                        html = page_resp.text
+                    if session_resp.status_code != 200:
+                        logger.info(f"[DL] Invalid session for {account_email}")
+                        continue
+                    
+                    try:
+                        session_data = session_resp.json()
+                        is_premium = session_data.get('data', {}).get('premium', False) or session_data.get('premium', False)
+                        downloads_limit = session_data.get('data', {}).get('limit_downloads', 0) or session_data.get('limit_downloads', 0)
+                        downloads_used = session_data.get('data', {}).get('downloads', 0) or session_data.get('downloads', 0)
+                        downloads_available = max(0, downloads_limit - downloads_used)
                         
-                        # Look for CDN download link in page
-                        import re
-                        cdn_match = re.search(r'href="(https://[^"]*downloadscdn[^"]*)"', html)
-                        if cdn_match:
-                            cdn_url = cdn_match.group(1).replace('&amp;', '&')
-                            logger.info(f"[DL] Found CDN URL: {cdn_url[:60]}...")
+                        logger.info(f"[DL] {account_email}: premium={is_premium}, downloads={downloads_available}/{downloads_limit}")
+                        
+                        if not is_premium:
+                            logger.info(f"[DL] {account_email} is not premium, skipping")
+                            continue
+                        
+                        if downloads_available <= 0:
+                            logger.info(f"[DL] {account_email} has no downloads left, skipping")
+                            continue
                             
-                            def download_cdn():
-                                return requests.get(cdn_url, timeout=120)
+                    except Exception as e:
+                        logger.error(f"[DL] Error parsing session for {account_email}: {e}")
+                        continue
+                    
+                    # Step 2: Call the internal download API
+                    # Freepik uses /api/download/{resource_id} endpoint for logged-in users
+                    download_endpoints = [
+                        f"https://www.freepik.com/api/download/{resource_id}",
+                        f"https://www.freepik.com/api/resources/{resource_id}/download",
+                        f"https://www.freepik.com/xhr/download/{resource_id}"
+                    ]
+                    
+                    download_url = None
+                    
+                    for endpoint in download_endpoints:
+                        try:
+                            def call_download_api(ep=endpoint):
+                                return requests.get(
+                                    ep,
+                                    cookies=cookies,
+                                    headers=headers,
+                                    timeout=30,
+                                    allow_redirects=False
+                                )
                             
-                            cdn_resp = await asyncio.to_thread(download_cdn)
-                            if cdn_resp.status_code == 200:
-                                file_buffer = cdn_resp.content
-                                filename = cdn_url.split('/')[-1].split('?')[0] or filename
-                                logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
-                                break
+                            dl_resp = await asyncio.to_thread(call_download_api)
+                            logger.info(f"[DL] {endpoint}: {dl_resp.status_code}")
+                            
+                            # Check for redirect to download URL
+                            if dl_resp.status_code in [301, 302, 303, 307, 308]:
+                                redirect_url = dl_resp.headers.get('Location', '')
+                                if redirect_url and ('downloadscdn' in redirect_url or 'download' in redirect_url):
+                                    download_url = redirect_url
+                                    logger.info(f"[DL] Got redirect URL: {download_url[:80]}...")
+                                    break
+                            
+                            # Check for JSON response with download URL
+                            elif dl_resp.status_code == 200:
+                                try:
+                                    dl_data = dl_resp.json()
+                                    download_url = dl_data.get('url') or dl_data.get('download_url') or dl_data.get('downloadUrl')
+                                    if not download_url and 'data' in dl_data:
+                                        download_url = dl_data['data'].get('url') or dl_data['data'].get('signed_url')
+                                    
+                                    if download_url:
+                                        filename = dl_data.get('filename') or dl_data.get('data', {}).get('filename') or filename
+                                        logger.info(f"[DL] Got download URL from JSON: {download_url[:80]}...")
+                                        break
+                                except:
+                                    # Maybe it's the actual file
+                                    if len(dl_resp.content) > 1000:
+                                        content_type = dl_resp.headers.get('Content-Type', '')
+                                        if 'application' in content_type or 'image' in content_type or 'octet' in content_type:
+                                            file_buffer = dl_resp.content
+                                            content_disp = dl_resp.headers.get('Content-Disposition', '')
+                                            if 'filename=' in content_disp:
+                                                try:
+                                                    filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                                except:
+                                                    pass
+                                            logger.info(f"[DL] Got file directly: {len(file_buffer)} bytes")
+                                            break
+                        except Exception as e:
+                            logger.error(f"[DL] Error with {endpoint}: {e}")
+                            continue
+                    
+                    # If we got a download URL, fetch the file
+                    if download_url and not file_buffer:
+                        def fetch_file():
+                            return requests.get(download_url, cookies=cookies, headers=headers, timeout=120, stream=True)
+                        
+                        file_resp = await asyncio.to_thread(fetch_file)
+                        logger.info(f"[DL] File fetch: {file_resp.status_code}, size={len(file_resp.content) if file_resp.status_code == 200 else 'N/A'}")
+                        
+                        if file_resp.status_code == 200 and len(file_resp.content) > 1000:
+                            file_buffer = file_resp.content
+                            content_disp = file_resp.headers.get('Content-Disposition', '')
+                            if 'filename=' in content_disp:
+                                try:
+                                    filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                except:
+                                    pass
+                            logger.info(f"[DL] Downloaded via internal API: {len(file_buffer)} bytes")
+                            account_used = account_email
+                    
+                    # Step 3: Fallback - try to get download link from the page HTML
+                    if not file_buffer:
+                        def get_page():
+                            return requests.get(url, cookies=cookies, headers=headers, timeout=30)
+                        
+                        page_resp = await asyncio.to_thread(get_page)
+                        
+                        if page_resp.status_code == 200:
+                            html = page_resp.text
+                            
+                            # Look for download URL patterns in the page
+                            patterns = [
+                                r'href="(https://[^"]*downloadscdn[^"]*)"',
+                                r'"downloadUrl"\s*:\s*"([^"]+)"',
+                                r'"download_url"\s*:\s*"([^"]+)"',
+                                r'data-download-url="([^"]+)"',
+                                r'"url"\s*:\s*"(https://[^"]*download[^"]*)"'
+                            ]
+                            
+                            for pattern in patterns:
+                                match = re.search(pattern, html)
+                                if match:
+                                    cdn_url = match.group(1).replace('&amp;', '&').replace('\\u002F', '/')
+                                    logger.info(f"[DL] Found URL pattern: {cdn_url[:60]}...")
+                                    
+                                    def download_cdn():
+                                        return requests.get(cdn_url, cookies=cookies, timeout=120)
+                                    
+                                    cdn_resp = await asyncio.to_thread(download_cdn)
+                                    if cdn_resp.status_code == 200 and len(cdn_resp.content) > 1000:
+                                        file_buffer = cdn_resp.content
+                                        filename = cdn_url.split('/')[-1].split('?')[0] or filename
+                                        logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes")
+                                        account_used = account_email
+                                        break
+                    
+                    if file_buffer:
+                        break
                     
                 except Exception as e:
                     logger.error(f"[DL] Error with {stock_account.get('email')}: {e}")
+                    import traceback
+                    traceback.print_exc()
                     continue
         
         # Check if download succeeded
