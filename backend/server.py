@@ -16283,6 +16283,21 @@ async def get_freepik_info(resource_id: str):
         return {"error": str(e)}
 
 
+@app.get("/api/shop/info")
+async def get_shop_info():
+    """Get shop name and logo for frontend"""
+    try:
+        settings = await get_settings()
+        return {
+            "name": settings.get('shop_name', 'Premium Store'),
+            "logo": settings.get('shop_logo', ''),
+            "tagline": settings.get('shop_tagline', 'Premium Digital Assets')
+        }
+    except Exception as e:
+        return {"name": "Premium Store", "logo": "", "tagline": "Premium Digital Assets"}
+
+
+
 from fastapi.responses import StreamingResponse
 import io
 
