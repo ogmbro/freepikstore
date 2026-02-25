@@ -8352,33 +8352,12 @@ async def show_freepik_downloader_menu(update, telegram_id, context):
     
     guidelines = f"""📥 *Freepik Premium Downloader*
 
-━━━━━━━━━━━━━━━━━━━━
-*How to Download:*
+*Usage:* `/dl <freepik_url>`
 
-1️⃣ Copy any Freepik premium asset URL
+💰 *{download_price:.2f} {currency}* per file
+📊 *999+* downloads available
 
-2️⃣ Send: `/dl <freepik_url>`
-   Example: `/dl https://freepik.com/premium-vector/...`
-
-3️⃣ Select your preferred format (EPS, JPG, AI, etc.)
-
-4️⃣ The file will be downloaded and sent to you!
-
-━━━━━━━━━━━━━━━━━━━━
-*Pricing:*
-💰 *{download_price:.2f} {currency}* per download
-
-━━━━━━━━━━━━━━━━━━━━
-*Supported Assets:*
-• Premium Photos 📷
-• Premium Vectors 🎨
-• Premium PSD Files 🖼️
-• Premium Icons ⭐
-
-━━━━━━━━━━━━━━━━━━━━
-*Downloads Available:* 999+
-
-_Start by sending a Freepik URL with /dl command!_"""
+✨ Supports: Photos, Vectors, PSD, Icons"""
     
     await update.message.reply_text(guidelines, parse_mode='Markdown', reply_markup=get_main_keyboard())
 
