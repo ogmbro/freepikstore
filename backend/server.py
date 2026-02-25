@@ -8352,12 +8352,15 @@ async def show_freepik_downloader_menu(update, telegram_id, context):
     
     guidelines = f"""📥 *Freepik Premium Downloader*
 
-*Usage:* `/dl <freepik_url>`
+📎 *Just paste any Freepik URL*
 
 💰 *{download_price:.2f} {currency}* per file
 📊 *999+* downloads available
 
-✨ Supports: Photos, Vectors, PSD, Icons"""
+✨ Photos, Vectors, PSD, Icons"""
+    
+    # Set state to expect Freepik URL
+    context.user_data['awaiting_freepik_url'] = True
     
     await update.message.reply_text(guidelines, parse_mode='Markdown', reply_markup=get_main_keyboard())
 
