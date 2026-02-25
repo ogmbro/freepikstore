@@ -8334,6 +8334,49 @@ Total Available: *{stock_count} accounts*
     
     await update.message.reply_text(text, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
+
+async def show_freepik_downloader_menu(update, telegram_id, context):
+    """Show Freepik Downloader guidelines and instructions"""
+    settings = await get_settings()
+    download_price = settings.get('freepik_download_price', settings.get('download_price', 5.0))
+    
+    # Get user info for currency
+    user = await db.users.find_one({"telegram_id": str(telegram_id)}, {"_id": 0})
+    currency = user.get('currency', 'BDT') if user else 'BDT'
+    
+    guidelines = f"""📥 *Freepik Premium Downloader*
+
+━━━━━━━━━━━━━━━━━━━━
+*How to Download:*
+
+1️⃣ Copy any Freepik premium asset URL
+
+2️⃣ Send: `/dl <freepik_url>`
+   Example: `/dl https://freepik.com/premium-vector/...`
+
+3️⃣ Select your preferred format (EPS, JPG, AI, etc.)
+
+4️⃣ The file will be downloaded and sent to you!
+
+━━━━━━━━━━━━━━━━━━━━
+*Pricing:*
+💰 *{download_price:.2f} {currency}* per download
+
+━━━━━━━━━━━━━━━━━━━━
+*Supported Assets:*
+• Premium Photos 📷
+• Premium Vectors 🎨
+• Premium PSD Files 🖼️
+• Premium Icons ⭐
+
+━━━━━━━━━━━━━━━━━━━━
+*Downloads Available:* 999+
+
+_Start by sending a Freepik URL with /dl command!_"""
+    
+    await update.message.reply_text(guidelines, parse_mode='Markdown', reply_markup=get_main_keyboard())
+
+
 async def show_support_menu(update):
     """Show support options with configurable channels"""
     settings = await get_settings()
