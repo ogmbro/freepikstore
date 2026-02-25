@@ -1,100 +1,74 @@
-# AI Bazaar - E-commerce Website PRD
+# Freepik Cookie Store Bot - PRD
 
 ## Original Problem Statement
-Build a professional e-commerce website "AI Bazaar" as a public-facing marketplace for various digital products (AI tools, software, Freepik accounts). Evolution from Telegram-based e-commerce bot with web-based admin panel.
+Build a Telegram bot-based marketplace for Freepik premium account cookies with:
+- Freepik cookie validation and stock management
+- User balance system with crypto payments (CryptoPay) and local payments (ZiniPay)
+- Membership system for bulk/recurring purchases
+- Admin panel for stock and user management
+- Seller marketplace feature
 
 ## Core Requirements
-- **Public Website**: Clean, professional, responsive marketplace
-- **Hero Slider**: Auto-sliding banner with admin management
-- **Dynamic Categories**: Dropdown in navbar, admin configurable
-- **Product Folder System**: One product card can lead to multiple stock items
-- **Freepik Integration**: Auto-sync Freepik accounts from bot database
-- **User Accounts**: Login, registration, purchase history
-- **Shopping Cart**: Full cart and checkout flow
-- **Smooth Scrolling**: Lenis library integration
-- **Scroll-to-Top**: Navigation fix on route changes
-- **Seller System**: Multi-vendor marketplace with seller applications and mini stores
+1. **Telegram Bot** - Central interface for all operations
+2. **Cookie Stock Management** - Add, validate, sell Freepik cookies
+3. **Payment Integration** - CryptoPay (USDT) and ZiniPay (bKash/Nagad)
+4. **Membership System** - Daily cookie delivery for subscribers
+5. **Admin Web Panel** - Stock, users, and settings management
+6. **Freepik Downloader** - `/dl` command to download premium assets
 
 ## Tech Stack
-- **Frontend**: React, Framer Motion, Tailwind CSS, Shadcn/UI
-- **Backend**: FastAPI, Python
+- **Backend**: FastAPI + Python
+- **Frontend**: React + TailwindCSS
 - **Database**: MongoDB
-- **Bot**: Telegram Bot (python-telegram-bot)
-- **Payments**: CryptoPay, ZiniPay (blocked)
+- **Bot**: python-telegram-bot
+- **Payments**: CryptoPay SDK, ZiniPay API
 
-## What's Been Implemented
+## What's Implemented
+### Session: Feb 25, 2026
+- Fixed Telegram parsing error (`/ck` command) - MarkdownV2 escaping
+- Removed "Made with Emergent" badge
+- Added per-item price/warranty editing for Freepik stock
+- Mobile responsive Cookie Stock admin page
+- Fixed Telegram login UI with correct bot username
+- Fixed `/add <limit>` command with duplicate prevention
+- Fixed slow scrolling (Lenis settings)
+- Fixed balance discrepancy bug (telegram_id string consistency)
+- **Enhanced `/dl` command** with improved cookie-based download logic
+- Added `/setdownloader` command for external downloader URL
 
-### Completed Features
+## Current Status
+- **Bot**: Running on Telegram (@Freepik11Bot for preview)
+- **Frontend**: https://asset-bot.preview.emergentagent.com
+- **Backend**: API healthy
 
-1. **Hero Slider System** - Auto-sliding banner, admin CRUD at `/admin/sliders`
-2. **Dynamic Category System** - Navbar dropdown, admin CRUD at `/admin/categories`
-3. **Product Folder System** - Freepik folder with real-time bot DB sync
-4. **UI/UX Improvements** - Lenis smooth scrolling, scroll-to-top, mobile responsiveness
-5. **My Purchases Page** - Route at `/store/purchases`
-6. **Multi-Delivery Product System** - Instant/Manual delivery, credential types, warranty
-7. **Seller System** - Application, approval, dashboard, mini stores, checkout, notifications
-8. **Enhanced Report System** - User reports, admin/seller actions, Telegram notifications
-9. **Featured Seller Products** - Admin toggle, homepage display
-10. **Shop Page Improvements** - Dynamic categories, filtering, URL params
-11. **Manual Order Contact Flow** - Buyer contact form, admin notification
-12. **Telegram Bot Commands** - `/addcloudc`, `/rmcloud`, `/gethits`, `/setproxy` with live cookie validation
+### Known Issues
+- Stock account has no cookie data (`file_content` empty) - blocking `/dl` functionality
+- 409 Conflict errors from Telegram (production bot may be running)
 
-### Bug Fixes (Feb 14, 2025)
-- **Bot Startup Robustness**: Added `drop_pending_updates=True` and webhook cleanup before polling to handle conflicts with other instances
-- **Security Fix**: Stripped credential fields (email, password, cookie) from public `/api/store/featured-products` endpoint
-- **Admin Password**: Set to `@OGM010b` and removed default password hint from login page
-- **Product Persistence Verified**: MongoDB data persists across restarts (3 product_folders, 111 cloud_stock)
-- **Deployment Fix**: Cleaned requirements.txt (128 → 38 packages), fixed motor/pymongo compatibility, made imports resilient, hardened startup event
+## Backlog (P0-P2)
 
-## Known Issues
-1. **Bot Conflict (Expected)**: When both preview and deployed instances use same token, 409 Conflict errors occur. Only one instance should poll at a time.
-2. **Preview Environment Lifecycle**: Preview pod stops when agent session ends - this is by design. Deploy for persistent hosting.
-3. **P0**: Membership shows "0 days" but doesn't expire
-4. **P0**: ZiniPay Domain mismatch (blocked on user input)
-5. **P1**: Freepik team members count always shows "0"
+### P0 - Critical
+- Add stock accounts with valid cookie files for `/dl` to work
 
-## Upcoming Tasks
-1. **P1**: Admin UI for Floating Support Buttons (WhatsApp/Facebook)
-2. **P2**: Wildcard Subdomain Support
-3. **P0**: Refactor `server.py` into modular structure
+### P1 - Important
+- Admin UI for Floating Support Buttons (WhatsApp/Facebook)
+- Deprecate old API key logic if not needed
 
-## Future Roadmap
-- Unify Product/Stock data system
-- Sales Analytics Dashboard
-- Fix membership expiration system
-- Promo Codes & Discounts
-- Referral System
-- User Review System
-
-## Admin Credentials
-- **Web Admin Password**: `@OGM010b`
-- **Telegram Admin**: @OGM010 (ID: 1517013110)
-
-## File Architecture
-```
-/app/
-├── backend/
-│   ├── server.py         # Main server (API + Bot + DB)
-│   ├── .env              # TELEGRAM_BOT_TOKEN, MONGO_URL, etc.
-│   ├── tests/
-│   └── uploads/
-├── frontend/
-│   ├── src/
-│   │   ├── pages/
-│   │   │   ├── store/    # Public store pages
-│   │   │   ├── Login.jsx # Admin login
-│   │   │   └── ...       # Admin pages
-│   │   └── components/
-│   └── package.json
-└── memory/
-    └── PRD.md
-```
+### P2 - Future
+- Wildcard subdomain support for seller stores
+- Refactor `server.py` into smaller modules (routes/, bot/handlers/, services/)
 
 ## Key API Endpoints
-- `POST /api/admin/login` - Admin authentication (password only)
-- `GET /api/store/products` - All store products
-- `GET /api/store/featured-products` - Featured products for homepage
-- `GET /api/store/featured-seller-products` - Featured seller products
-- `GET /api/store/categories` - Dynamic categories
-- `POST /api/bot/start` - Start Telegram bot
-- `POST /api/bot/restart` - Restart bot via supervisor
+- `POST /api/bot/start` - Start the bot
+- `GET /api/admin/stock` - List stock items
+- `POST /api/admin/stock/{id}` - Update stock item
+
+## Database Collections
+- `users` - User accounts with balance
+- `stock` - Freepik cookie inventory (requires `file_content` for downloads)
+- `settings` - Bot configuration including `freepik_api_key`, `freepik_downloader_url`
+- `download_logs` - Track `/dl` usage
+
+## Admin Credentials
+- Username: `admin`
+- Password: `@OGM010b`
