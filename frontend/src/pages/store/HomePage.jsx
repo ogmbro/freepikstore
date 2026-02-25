@@ -195,14 +195,13 @@ const HomePage = () => {
               
               <Link
                 to="/store/freepik"
-                className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isDark 
-                    ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20' 
-                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200'
+                    ? 'text-slate-400 hover:text-white hover:bg-white/5' 
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
                 data-testid="freepik-nav-link"
               >
-                <Download className="h-4 w-4" />
                 Freepik Downloader
               </Link>
               
@@ -339,18 +338,14 @@ const HomePage = () => {
               className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
             >
               <div className="px-4 py-3 space-y-1">
-                {/* Freepik Downloader - Featured */}
                 <Link
                   to="/store/freepik"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold ${
-                    isDark 
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                      : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                  className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                    isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                   data-testid="freepik-mobile-link"
                 >
-                  <Download className="h-5 w-5" />
                   Freepik Downloader
                 </Link>
                 
