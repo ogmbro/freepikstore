@@ -1859,6 +1859,12 @@ async def freepik_download_command(update: Update, context):
         if not file_buffer:
             logger.info(f"[DL] Trying cookie-based download with internal API")
             
+            # Setup proxy if available
+            proxies = None
+            if VALIDATION_PROXY:
+                proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
+                logger.info(f"[DL] Using proxy: {VALIDATION_PROXY}")
+            
             # Get stock accounts with downloads available
             stock_accounts = await db.stock.find(
                 {"sold": {"$ne": True}},
