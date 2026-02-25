@@ -36,13 +36,20 @@ Build a Telegram bot-based marketplace for Freepik premium account cookies with:
 - **Enhanced `/dl` command** with improved cookie-based download logic
 - Added `/setdownloader` command for external downloader URL
 
+### Session: Feb 26, 2026
+- Made "Freepik Downloader" button consistent with other nav items (removed green highlight)
+- Configured shop branding: Name="Ai Bazaar", Logo=custom uploaded image
+- Shop info now displays correctly on Freepik Downloader web page
+
 ## Current Status
 - **Bot**: Running on Telegram (@Freepik11Bot for preview)
 - **Frontend**: https://freepik-dl.preview.emergentagent.com
 - **Backend**: API healthy
+- **Shop Branding**: Ai Bazaar with custom logo configured
 
 ### Known Issues
-- Stock account has no cookie data (`file_content` empty) - blocking `/dl` functionality
+- Preview image not showing in bot's `/dl` response (thumbnail extraction issue)
+- `/dlprice` command uses wrong database key (`freepik_download_price` vs `download_price`)
 - 409 Conflict errors from Telegram (production bot may be running)
 
 ## Backlog (P0-P2)
