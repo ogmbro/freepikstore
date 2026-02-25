@@ -2461,6 +2461,78 @@ https://www.freepik.com/api
         )
 
 
+async def set_downloader_url_command(update: Update, context):
+    """Handle /setdownloader command - Admin sets external Freepik downloader URL"""
+    telegram_id = update.message.from_user.id
+    
+    # Admin only
+    if str(telegram_id) != ADMIN_TELEGRAM_ID:
+        await update.message.reply_text("❌ Only admin can use this command!")
+        return
+    
+    settings = await get_settings()
+    current_url = settings.get('freepik_downloader_url', '')
+    
+    if context.args and len(context.args) > 0:
+        new_url = context.args[0]
+        
+        # Check if clearing
+        if new_url.lower() in ['clear', 'remove', 'delete', 'none']:
+            await db.settings.update_one(
+                {},
+                {"$unset": {"freepik_downloader_url": ""}},
+                upsert=True
+            )
+            await update.message.reply_text(
+                "✅ *External downloader URL removed!*\n\n"
+                "_Downloads will use API key or cookie-based method._",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Validate URL format
+        if not new_url.startswith('http'):
+            await update.message.reply_text("❌ Invalid URL. Must start with http:// or https://")
+            return
+        
+        # Remove trailing slash
+        new_url = new_url.rstrip('/')
+        
+        await db.settings.update_one(
+            {},
+            {"$set": {"freepik_downloader_url": new_url}},
+            upsert=True
+        )
+        
+        await update.message.reply_text(
+            f"✅ *External downloader URL set!*\n\n"
+            f"URL: `{new_url}`\n\n"
+            f"_/dl will now use this service for downloads._",
+            parse_mode='Markdown'
+        )
+    else:
+        url_status = "✅ Configured" if current_url else "❌ Not set"
+        display_url = f"`{current_url}`" if current_url else "_None_"
+        
+        await update.message.reply_text(
+            f"""
+🔗 *External Freepik Downloader*
+
+━━━━━━━━━━━━━━━━━━━━
+Status: *{url_status}*
+URL: {display_url}
+━━━━━━━━━━━━━━━━━━━━
+
+*To set:* `/setdownloader YOUR_URL`
+*To clear:* `/setdownloader clear`
+
+This should point to your deployed
+Freepik Downloader service API.
+""",
+            parse_mode='Markdown'
+        )
+
+
 async def admin_help_command(update: Update, context):
     """Handle /ahelp command - Shows all admin commands and their usage
     Only admin can use this command
