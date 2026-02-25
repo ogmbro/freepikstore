@@ -2078,43 +2078,146 @@ async def handle_freepik_download_callback(query, data):
             if working_cookies:
                 headers = {
                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-                    'Accept': '*/*',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
                     'Accept-Language': 'en-US,en;q=0.9',
-                    'Referer': url
+                    'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142"',
+                    'sec-ch-ua-mobile': '?0',
+                    'sec-ch-ua-platform': '"Windows"',
+                    'Referer': 'https://www.freepik.com/'
                 }
                 
-                # Try direct download API endpoints with cookies
-                logger.info(f"[DL-CB] Trying cookie-based download for {resource_id}")
+                logger.info(f"[DL-CB] Fetching page via proxy for {resource_id}")
                 
-                download_endpoints = [
-                    f"https://www.freepik.com/api/download/{resource_id}?format={selected_format.lower()}",
-                    f"https://www.freepik.com/api/resources/{resource_id}/download?format={selected_format.lower()}",
-                ]
+                # Step 1: Fetch the asset page to get download info
+                def fetch_page():
+                    return requests.get(url, cookies=working_cookies, headers=headers, proxies=proxies, timeout=30)
                 
-                for endpoint in download_endpoints:
-                    if file_buffer:
-                        break
-                    try:
-                        def try_download(ep=endpoint):
-                            return requests.get(ep, cookies=working_cookies, headers=headers, proxies=proxies, timeout=60, allow_redirects=True)
+                page_resp = await asyncio.to_thread(fetch_page)
+                logger.info(f"[DL-CB] Page fetch: {page_resp.status_code}, size={len(page_resp.content)}")
+                
+                if page_resp.status_code == 200:
+                    html = page_resp.text
+                    
+                    # Look for __NEXT_DATA__ to extract download info
+                    next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+                    
+                    if next_data_match:
+                        try:
+                            import json as json_mod
+                            next_data = json_mod.loads(next_data_match.group(1))
+                            props = next_data.get('props', {}).get('pageProps', {})
+                            
+                            # Log what we found
+                            logger.info(f"[DL-CB] pageProps keys: {list(props.keys())[:15]}")
+                            
+                            # Try to find download-related data
+                            downloads = props.get('downloads', [])
+                            detail = props.get('detail', {})
+                            resource = props.get('resource', {})
+                            
+                            if downloads:
+                                logger.info(f"[DL-CB] Found downloads: {downloads}")
+                            if detail:
+                                logger.info(f"[DL-CB] Found detail keys: {list(detail.keys())[:10]}")
+                            if resource:
+                                logger.info(f"[DL-CB] Found resource keys: {list(resource.keys())[:10]}")
+                                
+                        except Exception as e:
+                            logger.error(f"[DL-CB] Error parsing page data: {e}")
+                    
+                    # Look for direct download links in page
+                    # Freepik premium files often have direct CDN links
+                    download_patterns = [
+                        r'"(https://[^"]*\.freepik\.com/[^"]*download[^"]*)"',
+                        r'"(https://[^"]*downloadscdn[^"]*)"',
+                        r'href="([^"]*download[^"]*resource[^"]*)"',
+                        r'"downloadUrl"\s*:\s*"([^"]+)"',
+                        r'"url"\s*:\s*"(https://[^"]*cdn[^"]*\.' + selected_format.lower() + r'[^"]*)"',
+                    ]
+                    
+                    for pattern in download_patterns:
+                        if file_buffer:
+                            break
+                        matches = re.findall(pattern, html, re.IGNORECASE)
+                        for match_url in matches[:3]:
+                            dl_url = match_url.replace('\\u002F', '/').replace('\\u0026', '&').replace('&amp;', '&')
+                            if not dl_url.startswith('http'):
+                                dl_url = 'https://www.freepik.com' + dl_url
+                            
+                            logger.info(f"[DL-CB] Trying download URL: {dl_url[:80]}...")
+                            
+                            try:
+                                def download_file(u=dl_url):
+                                    return requests.get(u, cookies=working_cookies, headers=headers, proxies=proxies, timeout=120, allow_redirects=True)
+                                
+                                dl_resp = await asyncio.to_thread(download_file)
+                                logger.info(f"[DL-CB] Download response: {dl_resp.status_code}, size={len(dl_resp.content)}, type={dl_resp.headers.get('Content-Type', 'unknown')}")
+                                
+                                if dl_resp.status_code == 200 and len(dl_resp.content) > 10000:
+                                    content_type = dl_resp.headers.get('Content-Type', '')
+                                    if 'text/html' not in content_type:
+                                        file_buffer = dl_resp.content
+                                        content_disp = dl_resp.headers.get('Content-Disposition', '')
+                                        if 'filename=' in content_disp:
+                                            try:
+                                                filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                            except:
+                                                pass
+                                        logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes")
+                                        break
+                            except Exception as e:
+                                logger.error(f"[DL-CB] Download error: {e}")
+                    
+                    # Step 2: Try clicking download button via POST request
+                    if not file_buffer:
+                        logger.info(f"[DL-CB] Trying POST download method")
                         
-                        resp = await asyncio.to_thread(try_download)
-                        logger.info(f"[DL-CB] {endpoint}: {resp.status_code}, size={len(resp.content)}")
+                        # Get CSRF token from cookies
+                        csrf_token = working_cookies.get('XSRF-TOKEN', '') or working_cookies.get('_token', '')
                         
-                        if resp.status_code == 200 and len(resp.content) > 5000:
-                            content_type = resp.headers.get('Content-Type', '')
-                            if 'text/html' not in content_type:
-                                file_buffer = resp.content
-                                content_disp = resp.headers.get('Content-Disposition', '')
-                                if 'filename=' in content_disp:
+                        post_headers = {
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                            'Accept': 'application/json, text/plain, */*',
+                            'Content-Type': 'application/json',
+                            'Origin': 'https://www.freepik.com',
+                            'Referer': url,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        }
+                        if csrf_token:
+                            post_headers['X-XSRF-TOKEN'] = csrf_token
+                        
+                        # Try different download endpoints
+                        post_endpoints = [
+                            ('https://www.freepik.com/download', {'id': resource_id, 'format': selected_format.lower()}),
+                            ('https://www.freepik.com/api/user/download', {'resource_id': resource_id}),
+                        ]
+                        
+                        for post_url, post_data in post_endpoints:
+                            if file_buffer:
+                                break
+                            try:
+                                def try_post(u=post_url, d=post_data):
+                                    return requests.post(u, json=d, cookies=working_cookies, headers=post_headers, proxies=proxies, timeout=30)
+                                
+                                post_resp = await asyncio.to_thread(try_post)
+                                logger.info(f"[DL-CB] POST {post_url}: {post_resp.status_code}")
+                                
+                                if post_resp.status_code == 200:
                                     try:
-                                        filename = content_disp.split('filename=')[1].strip('"\'').split(';')[0]
+                                        resp_data = post_resp.json()
+                                        dl_url = resp_data.get('url') or resp_data.get('download_url') or resp_data.get('data', {}).get('url')
+                                        if dl_url:
+                                            logger.info(f"[DL-CB] Got download URL from POST: {dl_url[:60]}...")
+                                            def fetch_final(u=dl_url):
+                                                return requests.get(u, cookies=working_cookies, proxies=proxies, timeout=120)
+                                            final_resp = await asyncio.to_thread(fetch_final)
+                                            if final_resp.status_code == 200 and len(final_resp.content) > 10000:
+                                                file_buffer = final_resp.content
+                                                logger.info(f"[DL-CB] Downloaded via POST: {len(file_buffer)} bytes")
                                     except:
                                         pass
-                                logger.info(f"[DL-CB] Got file via cookies: {len(file_buffer)} bytes")
-                                break
-                    except Exception as e:
-                        logger.error(f"[DL-CB] Cookie download error: {e}")
+                            except Exception as e:
+                                logger.error(f"[DL-CB] POST error: {e}")
         
         if not file_buffer:
             await query.message.edit_text(
