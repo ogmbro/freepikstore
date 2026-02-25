@@ -7,7 +7,10 @@ import os
 import re
 import asyncio
 import aiohttp
+import logging
 from typing import Optional, Dict, List, Any
+
+logger = logging.getLogger(__name__)
 
 # Try to import pyppeteer first, fall back to playwright
 try:
