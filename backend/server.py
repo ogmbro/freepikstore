@@ -2055,10 +2055,10 @@ async def handle_freepik_download_callback(query, data):
                 logger.error(f"[DL-CB] API error: {e}")
         
         # ============================================
-        # METHOD 2: Playwright Browser Download
+        # METHOD 2: Playwright Browser Download with CDP
         # ============================================
         if not file_buffer and PLAYWRIGHT_AVAILABLE:
-            logger.info(f"[DL-CB] Trying Playwright browser download")
+            logger.info(f"[DL-CB] Trying Playwright browser download with CDP")
             
             try:
                 # Get stock account with cookies
@@ -2067,7 +2067,7 @@ async def handle_freepik_download_callback(query, data):
                     {"_id": 0}
                 ).sort("credits", -1).limit(5).to_list(length=5)
                 
-                working_cookies = None
+                cookie_string = None
                 cookie_list = []
                 
                 for stock_account in stock_accounts:
@@ -2079,24 +2079,38 @@ async def handle_freepik_download_callback(query, data):
                     cookies = parse_cookie_content(cookie_content)
                     
                     if cookies:
-                        working_cookies = cookies
                         account_email = stock_account.get('email', 'unknown')
-                        # Convert to Playwright cookie format
+                        # Build cookie string for CDP and cookie list for Playwright
+                        cookie_parts = []
                         for name, value in cookies.items():
+                            cookie_parts.append(f"{name}={value}")
                             cookie_list.append({
                                 'name': name,
                                 'value': value,
                                 'domain': '.freepik.com',
                                 'path': '/'
                             })
+                        cookie_string = "; ".join(cookie_parts)
+                        logger.info(f"[DL-CB] Using cookies from {account_email}")
                         break
                 
-                if cookie_list:
+                if not cookie_list:
+                    logger.error(f"[DL-CB] No valid cookies found in stock")
+                else:
                     async with async_playwright() as p:
                         # Launch browser
-                        browser = await p.chromium.launch(headless=True)
+                        browser = await p.chromium.launch(
+                            headless=True,
+                            args=[
+                                '--no-sandbox',
+                                '--disable-setuid-sandbox',
+                                '--disable-dev-shm-usage',
+                                '--disable-gpu',
+                            ]
+                        )
+                        
                         context = await browser.new_context(
-                            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36'
+                            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
                         )
                         
                         # Add cookies
@@ -2104,54 +2118,97 @@ async def handle_freepik_download_callback(query, data):
                         
                         page = await context.new_page()
                         
-                        # Set up download handling
-                        download_path = None
-                        
-                        async def handle_download(download):
-                            nonlocal download_path, file_buffer, filename
-                            logger.info(f"[DL-CB] Download started: {download.suggested_filename}")
-                            download_path = await download.path()
-                            filename = download.suggested_filename or filename
-                            with open(download_path, 'rb') as f:
-                                file_buffer = f.read()
-                            logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes")
-                        
-                        page.on('download', handle_download)
-                        
-                        # Go to the asset page
+                        # Navigate to the asset page
                         logger.info(f"[DL-CB] Navigating to {url}")
                         await page.goto(url, wait_until='networkidle', timeout=30000)
                         
-                        # Wait for page to load
-                        await page.wait_for_timeout(2000)
-                        
-                        # Find and click the download button
+                        # Wait for download button to appear
                         download_selectors = [
-                            'button[data-testid="download-button"]',
-                            'button:has-text("Download")',
-                            '[class*="download"] button',
-                            'a[href*="download"]',
-                            'button[class*="Download"]',
+                            'a[data-cy="download-button"]',
+                            'button[data-cy="download-button"]',
+                            'button[data-cy="download-svg-button"]',
                         ]
                         
-                        clicked = False
+                        btn = None
                         for selector in download_selectors:
                             try:
+                                await page.wait_for_selector(selector, timeout=5000)
                                 btn = page.locator(selector).first
                                 if await btn.count() > 0:
                                     logger.info(f"[DL-CB] Found download button: {selector}")
-                                    async with page.expect_download(timeout=30000) as download_info:
-                                        await btn.click()
-                                    download = await download_info.value
-                                    await handle_download(download)
-                                    clicked = True
                                     break
-                            except Exception as e:
-                                logger.debug(f"[DL-CB] Selector {selector} failed: {e}")
+                            except:
                                 continue
                         
-                        if not clicked:
-                            logger.error(f"[DL-CB] Could not find download button")
+                        if btn and await btn.count() > 0:
+                            # Check if it's an <a> tag with href
+                            tag_name = await btn.evaluate("el => el.tagName")
+                            href = await btn.get_attribute("href")
+                            
+                            if tag_name == "A" and href:
+                                logger.info(f"[DL-CB] Direct download link found: {href[:80]}")
+                                # Direct download
+                                import aiohttp
+                                async with aiohttp.ClientSession() as session:
+                                    async with session.get(href) as resp:
+                                        if resp.status == 200:
+                                            file_buffer = await resp.read()
+                                            filename = href.split("/")[-1].split("?")[0] or filename
+                                            logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes")
+                            else:
+                                # Use CDP to intercept download URL
+                                logger.info(f"[DL-CB] Using CDP to intercept download")
+                                cdp = await context.new_cdp_session(page)
+                                
+                                download_url_captured = None
+                                download_filename = filename
+                                
+                                # Enable Fetch interception for downloadscdn URLs
+                                await cdp.send("Fetch.enable", {
+                                    "patterns": [{"urlPattern": "*downloadscdn*", "requestStage": "Response"}]
+                                })
+                                
+                                async def handle_fetch(params):
+                                    nonlocal download_url_captured, download_filename
+                                    download_url_captured = params.get("request", {}).get("url", "")
+                                    logger.info(f"[DL-CB] Intercepted URL: {download_url_captured[:80]}")
+                                    
+                                    # Get filename from headers
+                                    headers = params.get("responseHeaders", [])
+                                    for h in headers:
+                                        if h.get("name", "").lower() == "content-disposition":
+                                            match = re.search(r'filename="?([^";\n]+)"?', h.get("value", ""))
+                                            if match:
+                                                download_filename = match.group(1)
+                                    
+                                    # Continue the request
+                                    try:
+                                        await cdp.send("Fetch.continueRequest", {"requestId": params["requestId"]})
+                                    except:
+                                        pass
+                                
+                                cdp.on("Fetch.requestPaused", handle_fetch)
+                                
+                                # Click the download button
+                                logger.info(f"[DL-CB] Clicking download button")
+                                await btn.click()
+                                
+                                # Wait for interception
+                                await page.wait_for_timeout(10000)
+                                
+                                if download_url_captured:
+                                    logger.info(f"[DL-CB] Captured URL, downloading...")
+                                    import aiohttp
+                                    async with aiohttp.ClientSession() as session:
+                                        async with session.get(download_url_captured) as resp:
+                                            if resp.status == 200:
+                                                file_buffer = await resp.read()
+                                                filename = download_filename
+                                                logger.info(f"[DL-CB] Downloaded: {len(file_buffer)} bytes, filename: {filename}")
+                                else:
+                                    logger.error(f"[DL-CB] No download URL captured")
+                        else:
+                            logger.error(f"[DL-CB] Could not find download button on page")
                         
                         await browser.close()
                         
