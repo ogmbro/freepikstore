@@ -1849,11 +1849,16 @@ async def freepik_download_command(update: Update, context):
             )
             return
         
-        # Deduct balance
-        await db.users.update_one(
+        # Deduct balance - try both int and string telegram_id
+        result = await db.users.update_one(
             {"telegram_id": telegram_id},
             {"$inc": {"balance": -download_price}}
         )
+        if result.modified_count == 0:
+            await db.users.update_one(
+                {"telegram_id": str(telegram_id)},
+                {"$inc": {"balance": -download_price}}
+            )
         
         # Log the download
         await db.download_logs.insert_one({
