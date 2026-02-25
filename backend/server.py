@@ -1855,6 +1855,14 @@ async def freepik_download_command(update: Update, context):
                     # Get title
                     title = resource.get('name') or resource.get('title') or title
                     
+                    # Get thumbnail/preview URL
+                    thumbnail_url = (
+                        resource.get('image', {}).get('source', {}).get('url') or
+                        resource.get('preview', {}).get('url') or
+                        resource.get('thumbnail', {}).get('url') or
+                        resource.get('thumbnails', [{}])[0].get('url') if resource.get('thumbnails') else None
+                    )
+                    
                     # Get available formats from API
                     available_formats = resource.get('available_formats', {})
                     if available_formats:
