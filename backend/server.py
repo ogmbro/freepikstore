@@ -1876,19 +1876,14 @@ async def freepik_download_command(update: Update, context):
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         
-        # Get preview image URL
-        preview_url = None
-        if isinstance(preview, dict):
-            preview_url = preview.get('url') or preview.get('src')
-        
         # Show asset info with format selection
         message = f"""
 📦 *{title}*
 
 ━━━━━━━━━━━━━━━━━━━━
-📐 Size: {dimensions.get('width', '?')} x {dimensions.get('height', '?')}
 📁 Formats: {', '.join(file_types[:6])}
 💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
+📊 Downloads left: *{downloads_available}*
 ━━━━━━━━━━━━━━━━━━━━
 
 *Select format to download:*
@@ -1901,6 +1896,7 @@ async def freepik_download_command(update: Update, context):
         import traceback
         traceback.print_exc()
         error_text = str(e)[:150].replace('_', ' ').replace('*', '')
+        await processing_msg.edit_text(f"❌ *Error:* {error_text}", parse_mode='Markdown')
         await processing_msg.edit_text(f"❌ *Error:* {error_text}", parse_mode='Markdown')
     
 
