@@ -1970,6 +1970,7 @@ async def freepik_download_command(update: Update, context):
                                     ep,
                                     cookies=cookies,
                                     headers=headers,
+                                    proxies=proxies,
                                     timeout=30,
                                     allow_redirects=False
                                 )
@@ -2018,7 +2019,7 @@ async def freepik_download_command(update: Update, context):
                     # If we got a download URL, fetch the file
                     if download_url and not file_buffer:
                         def fetch_file():
-                            return requests.get(download_url, cookies=cookies, headers=headers, timeout=120, stream=True)
+                            return requests.get(download_url, cookies=cookies, headers=headers, proxies=proxies, timeout=120, stream=True)
                         
                         file_resp = await asyncio.to_thread(fetch_file)
                         logger.info(f"[DL] File fetch: {file_resp.status_code}, size={len(file_resp.content) if file_resp.status_code == 200 else 'N/A'}")
