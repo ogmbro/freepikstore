@@ -1980,8 +1980,8 @@ async def freepik_download_command(update: Update, context):
         # Add cancel button
         keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data=f"fpdl_{resource_id}_CANCEL")])
         
-        # Add Freepik Downloader button linking to the URL
-        keyboard.append([InlineKeyboardButton("🔗 Freepik Downloader", url=url)])
+        # Add Freepik Downloader button showing guidelines
+        keyboard.append([InlineKeyboardButton("📖 Freepik Downloader", callback_data="freepik_guidelines")])
         
         reply_markup = InlineKeyboardMarkup(keyboard)
         
