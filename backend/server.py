@@ -508,6 +508,7 @@ ADMIN_USERNAME = "OGM010"
 def get_main_keyboard():
     """Get main menu keyboard buttons"""
     keyboard = [
+        [KeyboardButton("📥 Freepik Downloader")],
         [KeyboardButton("💎 Buy AI Credit"), KeyboardButton("📥 Download Cookies")],
         [KeyboardButton("🏪 Reseller Panel"), KeyboardButton("💰 Deposit")],
         [KeyboardButton("👤 Profile"), KeyboardButton("🎫 Membership")],
