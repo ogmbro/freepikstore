@@ -1866,8 +1866,13 @@ async def freepik_download_command(update: Update, context):
             ).sort("credits", -1).limit(10).to_list(length=10)
             
             account_used = None
+            account_index = 0
+            total_accounts = len(stock_accounts)
+            
+            await processing_msg.edit_text(f"🔍 *Searching {total_accounts} account(s)...*", parse_mode='Markdown')
             
             for stock_account in stock_accounts:
+                account_index += 1
                 try:
                     file_content_b64 = stock_account.get('file_content', '')
                     if not file_content_b64:
