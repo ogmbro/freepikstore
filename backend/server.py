@@ -2120,22 +2120,38 @@ async def freepik_download_command(update: Update, context):
                                 except Exception as e:
                                     logger.error(f"[DL] Error parsing NEXT_DATA: {e}")
                             
-                            # Look for download URL patterns in the page
+                            # Look for download URL patterns in the page - expanded patterns
                             patterns = [
-                                r'href="(https://[^"]*downloadscdn[^"]*\.(?:zip|jpg|png|ai|eps|psd|svg)[^"]*)"',
+                                r'href="(https://[^"]*downloadscdn[^"]*)"',
                                 r'"downloadUrl"\s*:\s*"([^"]+)"',
                                 r'"download_url"\s*:\s*"([^"]+)"',
                                 r'data-download-url="([^"]+)"',
                                 r'"url"\s*:\s*"(https://[^"]*downloadscdn[^"]*)"',
-                                r'href="(https://[^"]*freepik[^"]*download[^"]*)"',
-                                r'"src"\s*:\s*"(https://[^"]*downloadscdn[^"]*)"'
+                                r'"src"\s*:\s*"(https://[^"]*downloadscdn[^"]*)"',
+                                r'"high"\s*:\s*"(https://[^"]+)"',
+                                r'"original"\s*:\s*"(https://[^"]+)"',
+                                # Look for img.freepik.com high-res URLs
+                                r'"(https://img\.freepik\.com/[^"]*\?w=\d{3,}[^"]*)"',
+                                r'src="(https://img\.freepik\.com/[^"]*)"',
                             ]
                             
+                            found_urls = []
                             for pattern in patterns:
-                                match = re.search(pattern, html)
-                                if match:
-                                    cdn_url = match.group(1).replace('&amp;', '&').replace('\\u002F', '/').replace('\\u0026', '&')
-                                    logger.info(f"[DL] Found URL pattern: {cdn_url[:80]}...")
+                                matches = re.findall(pattern, html)
+                                for match in matches:
+                                    url_str = match.replace('&amp;', '&').replace('\\u002F', '/').replace('\\u0026', '&')
+                                    if url_str not in found_urls and ('freepik' in url_str or 'cdn' in url_str):
+                                        found_urls.append(url_str)
+                            
+                            if found_urls:
+                                logger.info(f"[DL] Found {len(found_urls)} potential URLs")
+                                
+                                # Sort by quality - prefer larger/original images
+                                for cdn_url in found_urls[:5]:
+                                    if file_buffer:
+                                        break
+                                        
+                                    logger.info(f"[DL] Trying URL: {cdn_url[:80]}...")
                                     
                                     # Download the file
                                     def download_cdn():
