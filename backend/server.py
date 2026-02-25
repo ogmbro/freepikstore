@@ -1658,9 +1658,9 @@ async def clear_membership_command(update: Update, context):
 async def freepik_download_command(update: Update, context):
     """Handle /dl or /download command - Download Freepik assets using stock accounts
     Usage: /dl <freepik_url>
-    Deducts from user balance per download
+    Shows available formats, user selects one, then downloads
     """
-    telegram_id = str(update.message.from_user.id)  # Always use string for consistency
+    telegram_id = str(update.message.from_user.id)
     
     # Get user
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
@@ -1684,7 +1684,7 @@ async def freepik_download_command(update: Update, context):
 
 1️⃣ Copy any Freepik asset URL
 2️⃣ Send: /dl <url>
-3️⃣ Choose format
+3️⃣ Choose format (EPS, AI, JPG, etc.)
 4️⃣ Get your file!
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -1714,6 +1714,167 @@ async def freepik_download_command(update: Update, context):
         return
     
     processing_msg = await update.message.reply_text("🔄 *Fetching asset info...*", parse_mode='Markdown')
+    
+    try:
+        # Get settings
+        settings = await get_settings()
+        download_price = settings.get('download_price', 5.0)
+        
+        # Check balance
+        balance = user.get('balance', 0)
+        if balance < download_price:
+            await processing_msg.edit_text(
+                f"❌ *Insufficient balance!*\n\n"
+                f"💰 Your balance: {balance:.2f} {user.get('currency', 'BDT')}\n"
+                f"📦 Download price: {download_price:.2f} {user.get('currency', 'BDT')}\n\n"
+                f"_Add balance to continue._",
+                parse_mode='Markdown'
+            )
+            return
+        
+        # Get a stock account with valid cookies
+        stock_accounts = await db.stock.find(
+            {"sold": {"$ne": True}},
+            {"_id": 0}
+        ).sort("credits", -1).limit(5).to_list(length=5)
+        
+        if not stock_accounts:
+            await processing_msg.edit_text("❌ No stock accounts available. Contact admin.")
+            return
+        
+        # Find a working account
+        working_cookies = None
+        account_email = None
+        
+        for stock_account in stock_accounts:
+            file_content_b64 = stock_account.get('file_content', '')
+            if not file_content_b64:
+                continue
+            
+            cookie_content = base64.b64decode(file_content_b64).decode('utf-8', errors='replace')
+            cookies = parse_cookie_content(cookie_content)
+            
+            if cookies:
+                working_cookies = cookies
+                account_email = stock_account.get('email', 'unknown')
+                break
+        
+        if not working_cookies:
+            await processing_msg.edit_text("❌ No valid cookies available. Admin needs to add stock with cookies.")
+            return
+        
+        # Fetch the Freepik page to get available formats
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+        }
+        
+        proxies = None
+        if VALIDATION_PROXY:
+            proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
+        
+        def fetch_page():
+            return requests.get(url, cookies=working_cookies, headers=headers, proxies=proxies, timeout=30)
+        
+        page_resp = await asyncio.to_thread(fetch_page)
+        logger.info(f"[DL] Page fetch: {page_resp.status_code}")
+        
+        if page_resp.status_code != 200:
+            await processing_msg.edit_text("❌ Could not fetch asset page. Check the URL or try again.")
+            return
+        
+        html = page_resp.text
+        
+        # Parse __NEXT_DATA__ to get asset info
+        next_data_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.+?)</script>', html, re.DOTALL)
+        
+        if not next_data_match:
+            await processing_msg.edit_text("❌ Could not parse asset info. Try a different URL.")
+            return
+        
+        import json as json_mod
+        next_data = json_mod.loads(next_data_match.group(1))
+        props = next_data.get('props', {}).get('pageProps', {})
+        
+        # Extract asset info
+        file_types = props.get('fileTypes', [])
+        preview = props.get('preview', {})
+        dimensions = props.get('dimensions', {})
+        is_premium = props.get('isPremium', True)
+        
+        # Get title from URL or page
+        title_match = re.search(r'<title>([^<]+)</title>', html)
+        title = title_match.group(1).split(' | ')[0] if title_match else f"Freepik Asset {resource_id}"
+        title = title[:50]  # Truncate
+        
+        logger.info(f"[DL] Asset: {title}, FileTypes: {file_types}, Dimensions: {dimensions}")
+        
+        if not file_types:
+            # Default formats for vectors
+            file_types = ['EPS', 'AI', 'SVG', 'JPG']
+        
+        # Store download info for callback
+        download_info = {
+            'resource_id': resource_id,
+            'url': url,
+            'title': title,
+            'user_id': telegram_id,
+            'price': download_price,
+            'account_email': account_email
+        }
+        
+        # Store in pending downloads
+        await db.pending_downloads.update_one(
+            {'resource_id': resource_id, 'user_id': telegram_id},
+            {'$set': download_info},
+            upsert=True
+        )
+        
+        # Create inline keyboard with format options
+        keyboard = []
+        row = []
+        for fmt in file_types[:8]:  # Max 8 formats
+            fmt_upper = fmt.upper() if isinstance(fmt, str) else str(fmt)
+            callback_data = f"fpdl_{resource_id}_{fmt_upper}"
+            row.append(InlineKeyboardButton(f"📁 {fmt_upper}", callback_data=callback_data))
+            if len(row) == 2:
+                keyboard.append(row)
+                row = []
+        if row:
+            keyboard.append(row)
+        
+        # Add cancel button
+        keyboard.append([InlineKeyboardButton("❌ Cancel", callback_data=f"fpdl_{resource_id}_CANCEL")])
+        
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        
+        # Get preview image URL
+        preview_url = None
+        if isinstance(preview, dict):
+            preview_url = preview.get('url') or preview.get('src')
+        
+        # Show asset info with format selection
+        message = f"""
+📦 *{title}*
+
+━━━━━━━━━━━━━━━━━━━━
+📐 Size: {dimensions.get('width', '?')} x {dimensions.get('height', '?')}
+📁 Formats: {', '.join(file_types[:6])}
+💰 Price: *{download_price:.2f} {user.get('currency', 'BDT')}*
+━━━━━━━━━━━━━━━━━━━━
+
+*Select format to download:*
+"""
+        
+        await processing_msg.edit_text(message, parse_mode='Markdown', reply_markup=reply_markup)
+        
+    except Exception as e:
+        logger.error(f"Freepik download error: {e}")
+        import traceback
+        traceback.print_exc()
+        error_text = str(e)[:150].replace('_', ' ').replace('*', '')
+        await processing_msg.edit_text(f"❌ *Error:* {error_text}", parse_mode='Markdown')
     
     try:
         # Get settings
