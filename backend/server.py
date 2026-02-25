@@ -2304,7 +2304,7 @@ async def freepik_download_command(update: Update, context):
             else:
                 error_msg += "_Try a different proxy or check /ck_"
             
-            await processing_msg.edit_text(error_msg, parse_mode='MarkdownV2')
+            await processing_msg.edit_text(error_msg, parse_mode='Markdown')
             return
         
         # Deduct balance
