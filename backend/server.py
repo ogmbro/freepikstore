@@ -3119,11 +3119,14 @@ async def get_hits_command(update: Update, context):
 
 
 async def set_proxy_command(update: Update, context):
-    """Handle /setproxy command - Admin sets proxy for cookie validation
-    Usage: /setproxy http://user:pass@ip:port or /setproxy clear
-    Only admin can use this command
+    """Handle /setproxy command - Admin sets proxy for cookie validation and downloads
+    Supports multiple formats:
+    - /setproxy http://ip:port
+    - /setproxy http://user:pass@ip:port
+    - /setproxy ip:port:user:pass (will be converted automatically)
+    - /setproxy clear
     """
-    global VALIDATION_PROXY
+    global VALIDATION_PROXY, PROXY_LIST
     
     user = update.effective_user
     admin_id = int(os.getenv('ADMIN_TELEGRAM_ID', '1517013110'))
@@ -3132,59 +3135,134 @@ async def set_proxy_command(update: Update, context):
         await update.message.reply_text("❌ Only admin can use this command.")
         return
     
+    # Initialize proxy list if not exists
+    if 'PROXY_LIST' not in globals():
+        PROXY_LIST = []
+    
     if not context.args:
         current = f"`{VALIDATION_PROXY}`" if VALIDATION_PROXY else "Not set"
+        proxy_count = len(PROXY_LIST) if PROXY_LIST else 0
         await update.message.reply_text(
             f"🌐 *Proxy Settings*\n\n"
-            f"Current proxy: {current}\n\n"
-            f"*Usage:*\n"
+            f"Current proxy: {current}\n"
+            f"Proxy pool: {proxy_count} proxies\n\n"
+            f"*Supported formats:*\n"
             f"`/setproxy http://ip:port`\n"
             f"`/setproxy http://user:pass@ip:port`\n"
-            f"`/setproxy socks5://ip:port`\n"
-            f"`/setproxy clear` - Remove proxy\n\n"
-            f"_Proxy is used for /addcloudc and /add validation._",
+            f"`/setproxy ip:port:user:pass`\n\n"
+            f"*Multiple proxies (one per line):*\n"
+            f"Reply with multiple proxies to add pool\n\n"
+            f"`/setproxy clear` - Remove all proxies",
             parse_mode='Markdown'
         )
         return
     
-    proxy_input = context.args[0].strip()
+    # Get all text (could be multiple proxies)
+    full_text = update.message.text.replace('/setproxy', '').strip()
     
-    if proxy_input.lower() == 'clear':
+    if full_text.lower() == 'clear':
         VALIDATION_PROXY = None
+        PROXY_LIST = []
         await update.message.reply_text(
-            "✅ *Proxy Cleared*\n\n"
-            "Cookie validation will now use direct connection.",
+            "✅ *Proxies Cleared*\n\n"
+            "Downloads will use direct connection.",
             parse_mode='Markdown'
         )
         return
     
-    # Validate proxy format
-    if not (proxy_input.startswith('http://') or proxy_input.startswith('https://') or proxy_input.startswith('socks5://')):
+    # Parse proxies (can be multiple lines)
+    proxy_lines = [line.strip() for line in full_text.split('\n') if line.strip()]
+    valid_proxies = []
+    
+    for proxy_input in proxy_lines:
+        converted_proxy = None
+        
+        # Format 1: Already in http://user:pass@ip:port or http://ip:port format
+        if proxy_input.startswith('http://') or proxy_input.startswith('https://') or proxy_input.startswith('socks5://'):
+            converted_proxy = proxy_input
+        
+        # Format 2: ip:port:user:pass
+        elif proxy_input.count(':') == 3:
+            parts = proxy_input.split(':')
+            if len(parts) == 4:
+                ip, port, username, password = parts
+                converted_proxy = f"http://{username}:{password}@{ip}:{port}"
+        
+        # Format 3: ip:port (no auth)
+        elif proxy_input.count(':') == 1:
+            converted_proxy = f"http://{proxy_input}"
+        
+        if converted_proxy:
+            valid_proxies.append(converted_proxy)
+    
+    if not valid_proxies:
         await update.message.reply_text(
-            "❌ Invalid proxy format.\n\n"
-            "Use: `http://ip:port` or `socks5://ip:port`",
+            "❌ No valid proxies found.\n\n"
+            "Supported formats:\n"
+            "• `http://ip:port`\n"
+            "• `http://user:pass@ip:port`\n"
+            "• `ip:port:user:pass`\n",
             parse_mode='Markdown'
         )
         return
     
-    VALIDATION_PROXY = proxy_input
+    # Set the first proxy as active, store all in pool
+    PROXY_LIST = valid_proxies
+    VALIDATION_PROXY = valid_proxies[0]
     
-    # Test the proxy with a simple request
+    # Test the first proxy
+    test_status = "Testing..."
     try:
         import requests
         proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
-        test_resp = requests.get("https://www.freepik.com", proxies=proxies, timeout=10)
-        status = "✅ Working" if test_resp.status_code == 200 else f"⚠️ Status: {test_resp.status_code}"
+        test_resp = requests.get("https://www.freepik.com/api/user/session", proxies=proxies, timeout=15)
+        if test_resp.status_code == 200:
+            test_status = "✅ Working"
+        elif test_resp.status_code == 403:
+            test_status = "⚠️ Blocked (403)"
+        else:
+            test_status = f"⚠️ Status: {test_resp.status_code}"
+    except requests.exceptions.ProxyError as e:
+        test_status = "❌ Proxy connection failed"
     except Exception as e:
-        status = f"⚠️ Test failed: {str(e)[:50]}"
+        test_status = f"❌ Error: {str(e)[:30]}"
+    
+    # Mask password in display
+    display_proxy = VALIDATION_PROXY
+    if '@' in display_proxy:
+        # Hide password: http://user:****@ip:port
+        import re
+        display_proxy = re.sub(r':([^:@]+)@', r':****@', display_proxy)
     
     await update.message.reply_text(
         f"✅ *Proxy Set*\n\n"
-        f"Proxy: `{VALIDATION_PROXY}`\n"
-        f"Test: {status}\n\n"
-        f"_This proxy will be used for /addcloudc and /add commands._",
+        f"Active: `{display_proxy}`\n"
+        f"Pool: *{len(valid_proxies)}* proxies\n"
+        f"Test: {test_status}\n\n"
+        f"_Proxy will be used for /dl and /ck commands._",
         parse_mode='Markdown'
     )
+
+
+# Global proxy list for rotation
+PROXY_LIST = []
+
+
+def get_next_proxy():
+    """Get next proxy from pool (simple rotation)"""
+    global VALIDATION_PROXY, PROXY_LIST
+    if not PROXY_LIST:
+        return None
+    
+    # Find current index and move to next
+    try:
+        current_idx = PROXY_LIST.index(VALIDATION_PROXY)
+        next_idx = (current_idx + 1) % len(PROXY_LIST)
+    except (ValueError, IndexError):
+        next_idx = 0
+    
+    VALIDATION_PROXY = PROXY_LIST[next_idx]
+    return VALIDATION_PROXY
 
 
 async def bonus_command(update: Update, context):
