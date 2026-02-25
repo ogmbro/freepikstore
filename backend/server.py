@@ -2188,15 +2188,20 @@ async def freepik_download_command(update: Update, context):
         if not file_buffer:
             # Count available premium accounts
             total_stock = len(stock_accounts) if 'stock_accounts' in dir() else 0
+            proxy_set = bool(VALIDATION_PROXY)
             
             error_msg = "❌ *Could not download asset*\n\n"
-            error_msg += f"📊 Tried {total_stock} stock account\\(s\\)\n\n"
+            error_msg += f"📊 Tried {total_stock} stock account\\(s\\)\n"
+            error_msg += f"🌐 Proxy: {'✅ Set' if proxy_set else '❌ Not set'}\n\n"
             error_msg += "Possible reasons:\n"
-            error_msg += "• No premium accounts with downloads left\n"
+            error_msg += "• Server IP blocked by Freepik \\(403\\)\n"
             error_msg += "• Cookies may have expired\n"
-            error_msg += "• Asset not accessible\n"
-            error_msg += "• Rate limiting active\n\n"
-            error_msg += "_Admin: Add more stock or check /ck_"
+            error_msg += "• Asset not accessible\n\n"
+            if not proxy_set:
+                error_msg += "💡 *Solution:* Set a proxy with /setproxy\n"
+                error_msg += "Example: `/setproxy http://ip:port`"
+            else:
+                error_msg += "_Try a different proxy or check /ck_"
             
             await processing_msg.edit_text(error_msg, parse_mode='MarkdownV2')
             return
