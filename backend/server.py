@@ -1713,22 +1713,29 @@ async def freepik_download_command(update: Update, context):
     processing_msg = await update.message.reply_text("🔄 *Fetching asset info...*", parse_mode='Markdown')
     
     try:
-        # Get a working stock account with credits
+        # Get a working stock account with credits (unsold)
         stock_account = await db.stock.find_one(
-            {"sold": False, "credits": {"$gt": 0}},
+            {"sold": {"$ne": True}},
             {"_id": 0},
             sort=[("credits", -1)]  # Use account with most credits
         )
         
         if not stock_account:
             await processing_msg.edit_text(
-                "❌ *No stock accounts available!*\n\nPlease try again later.",
+                "❌ *No stock accounts available!*\n\nAdmin needs to add stock accounts first.",
                 parse_mode='Markdown'
             )
             return
         
+        logger.info(f"[DL] Using stock account: {stock_account.get('email', 'unknown')}")
+        
         # Decode cookie
-        cookie_content = base64.b64decode(stock_account.get('file_content', '')).decode('utf-8', errors='replace')
+        file_content = stock_account.get('file_content', '')
+        if not file_content:
+            await processing_msg.edit_text("❌ *Stock account has no cookie data.*", parse_mode='Markdown')
+            return
+            
+        cookie_content = base64.b64decode(file_content).decode('utf-8', errors='replace')
         cookies = parse_cookie_content(cookie_content)
         
         if not cookies:
