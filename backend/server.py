@@ -1713,60 +1713,82 @@ async def freepik_download_command(update: Update, context):
     processing_msg = await update.message.reply_text("🔄 *Fetching asset info...*", parse_mode='Markdown')
     
     try:
-        # Get a working stock account with credits (unsold)
-        stock_account = await db.stock.find_one(
+        # Get multiple stock accounts to try (in case some are maxed out)
+        stock_accounts = await db.stock.find(
             {"sold": {"$ne": True}},
-            {"_id": 0},
-            sort=[("credits", -1)]  # Use account with most credits
-        )
+            {"_id": 0}
+        ).sort("credits", -1).limit(5).to_list(length=5)
         
-        if not stock_account:
+        if not stock_accounts:
             await processing_msg.edit_text(
                 "❌ *No stock accounts available!*\n\nAdmin needs to add stock accounts first.",
                 parse_mode='Markdown'
             )
             return
         
-        logger.info(f"[DL] Using stock account: {stock_account.get('email', 'unknown')}")
+        # Try each account until one works
+        working_session = None
+        working_account = None
         
-        # Decode cookie
-        file_content = stock_account.get('file_content', '')
-        if not file_content:
-            await processing_msg.edit_text("❌ *Stock account has no cookie data.*", parse_mode='Markdown')
-            return
+        for stock_account in stock_accounts:
+            logger.info(f"[DL] Trying stock account: {stock_account.get('email', 'unknown')}")
             
-        cookie_content = base64.b64decode(file_content).decode('utf-8', errors='replace')
-        cookies = parse_cookie_content(cookie_content)
+            # Decode cookie
+            file_content = stock_account.get('file_content', '')
+            if not file_content:
+                continue
+                
+            try:
+                cookie_content = base64.b64decode(file_content).decode('utf-8', errors='replace')
+                cookies = parse_cookie_content(cookie_content)
+                
+                if not cookies:
+                    continue
+                
+                # Create a session with cookies
+                session = requests.Session()
+                
+                # Set cookies from the stock account
+                for key, value in cookies.items():
+                    session.cookies.set(key, value, domain='.freepik.com')
+                
+                headers = {
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.5",
+                    "Connection": "keep-alive"
+                }
+                
+                # First visit the asset page to establish session
+                def visit_page():
+                    return session.get(url, headers=headers, timeout=30)
+                
+                page_response = await asyncio.to_thread(visit_page)
+                logger.info(f"[DL] Account {stock_account.get('email')}: Page status {page_response.status_code}")
+                
+                if page_response.status_code == 200:
+                    working_session = session
+                    working_account = stock_account
+                    break
+                    
+            except Exception as e:
+                logger.error(f"[DL] Error with account {stock_account.get('email')}: {e}")
+                continue
         
-        if not cookies:
-            await processing_msg.edit_text("❌ *Error reading stock account.*", parse_mode='Markdown')
+        if not working_session:
+            await processing_msg.edit_text(
+                "❌ *All stock accounts are unavailable!*\n\n"
+                "Possible reasons:\n"
+                "• Daily download limits reached (100/day)\n"
+                "• Cookies expired\n\n"
+                "_Please try again tomorrow or contact admin._",
+                parse_mode='Markdown'
+            )
             return
         
-        # Build cookie string for requests
-        cookie_string = "; ".join([f"{k}={v}" for k, v in cookies.items()])
+        logger.info(f"[DL] Using working account: {working_account.get('email')}")
         
-        # Create a session with cookies
-        session = requests.Session()
-        
-        # Set cookies from the stock account
-        for key, value in cookies.items():
-            session.cookies.set(key, value, domain='.freepik.com')
-        
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.5",
-            "Connection": "keep-alive"
-        }
-        
-        # First visit the asset page to establish session
-        def visit_page():
-            return session.get(url, headers=headers, timeout=30)
-        
-        page_response = await asyncio.to_thread(visit_page)
-        logger.info(f"[DL] Page visit status: {page_response.status_code}")
-        
-        # Now try to get download info
+        # Now try to get download info with working session
         api_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             "Accept": "application/json, text/plain, */*",
@@ -1787,7 +1809,7 @@ async def freepik_download_command(update: Update, context):
         for api_url in api_urls:
             try:
                 def fetch_resource():
-                    return session.get(api_url, headers=api_headers, timeout=30)
+                    return working_session.get(api_url, headers=api_headers, timeout=30)
                 
                 response = await asyncio.to_thread(fetch_resource)
                 logger.info(f"[DL] API {api_url} - Status: {response.status_code}")
@@ -1807,30 +1829,106 @@ async def freepik_download_command(update: Update, context):
         
         # If API didn't work, try direct download approach
         if not data:
-            # Try getting download URL directly
+            # Try getting download URL directly with allow_redirects=True
             download_url = f"https://www.freepik.com/download/{resource_id}"
             
             def try_direct_download():
-                return session.get(download_url, headers=headers, timeout=30, allow_redirects=False)
+                return working_session.get(download_url, headers=headers, timeout=60, allow_redirects=True, stream=True)
             
             response = await asyncio.to_thread(try_direct_download)
-            logger.info(f"[DL] Direct download status: {response.status_code}")
+            logger.info(f"[DL] Direct download status: {response.status_code}, Content-Type: {response.headers.get('Content-Type', 'unknown')}")
             
-            if response.status_code in [200, 302, 303]:
-                # Got redirect or direct download
-                final_url = response.headers.get('Location', download_url)
+            content_type = response.headers.get('Content-Type', '')
+            
+            if response.status_code == 200 and 'text/html' not in content_type:
+                # We got actual file content - deliver directly!
+                await processing_msg.edit_text("📤 *Downloading file...*", parse_mode='Markdown')
                 
-                # Create a simple download option
-                data = {
-                    'downloads': [{'format': 'ZIP', 'url': final_url, 'id': 'zip'}],
-                    'title': f'Freepik Asset #{resource_id}'
-                }
-            else:
-                logger.error(f"[DL] Direct download failed: {response.status_code}")
-                await processing_msg.edit_text(
-                    f"❌ *Could not fetch asset info*\n\nStatus: {response.status_code}\n_The stock account may be expired. Please contact admin._",
+                # Get download price
+                settings = await get_settings()
+                download_price = settings.get('freepik_download_price', 5)
+                
+                # Check user balance
+                if user.get('balance', 0) < download_price:
+                    await processing_msg.edit_text(
+                        f"❌ *Insufficient Balance!*\n\n"
+                        f"💰 Your Balance: *{user.get('balance', 0):.2f} {user.get('currency', 'BDT')}*\n"
+                        f"💵 Required: *{download_price:.2f} {user.get('currency', 'BDT')}*",
+                        parse_mode='Markdown'
+                    )
+                    return
+                
+                # Get file content
+                file_content = response.content
+                
+                # Determine filename
+                content_disposition = response.headers.get('Content-Disposition', '')
+                if 'filename=' in content_disposition:
+                    filename = content_disposition.split('filename=')[1].strip('"\'').split(';')[0]
+                else:
+                    filename = f"freepik_{resource_id}.zip"
+                
+                # Deduct balance
+                await db.users.update_one(
+                    {"telegram_id": telegram_id},
+                    {"$inc": {"balance": -download_price}}
+                )
+                
+                # Log the download
+                await db.download_logs.insert_one({
+                    "user_id": telegram_id,
+                    "resource_id": resource_id,
+                    "url": url,
+                    "format": "direct",
+                    "price": download_price,
+                    "stock_account_email": working_account.get('email'),
+                    "downloaded_at": datetime.now(timezone.utc).isoformat()
+                })
+                
+                # Get updated balance
+                updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+                new_balance = updated_user.get('balance', 0) if updated_user else 0
+                
+                # Send the file
+                from io import BytesIO
+                file_obj = BytesIO(file_content)
+                file_obj.name = filename
+                
+                await update.message.reply_document(
+                    document=file_obj,
+                    filename=filename,
+                    caption=f"""
+✅ *Download Complete!*
+
+━━━━━━━━━━━━━━━━━━━━
+📁 File: `{filename}`
+💰 Charged: *{download_price:.2f} {user.get('currency', 'BDT')}*
+💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
+━━━━━━━━━━━━━━━━━━━━
+""",
                     parse_mode='Markdown'
                 )
+                
+                await processing_msg.delete()
+                return
+            else:
+                # Got HTML or error
+                logger.error(f"[DL] Direct download returned HTML or error: {response.status_code}")
+                
+                # Check if it's a download limit message
+                if 'limit' in response.text.lower() or 'download' in response.text.lower():
+                    await processing_msg.edit_text(
+                        "❌ *Download limit reached!*\n\n"
+                        "_All stock accounts have reached their daily download limit (100/day)._\n"
+                        "_Please try again tomorrow._",
+                        parse_mode='Markdown'
+                    )
+                else:
+                    await processing_msg.edit_text(
+                        f"❌ *Could not download asset*\n\n"
+                        f"_The asset may require a higher subscription tier or is unavailable._",
+                        parse_mode='Markdown'
+                    )
                 return
         
         # Extract available formats
