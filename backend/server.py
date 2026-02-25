@@ -2154,13 +2154,13 @@ async def freepik_download_command(update: Update, context):
                                     logger.info(f"[DL] Trying URL: {cdn_url[:80]}...")
                                     
                                     # Download the file
-                                    def download_cdn():
-                                        return requests.get(cdn_url, cookies=cookies, headers=headers, proxies=proxies, timeout=120, stream=True)
+                                    def download_cdn(u=cdn_url):
+                                        return requests.get(u, cookies=cookies, headers=headers, proxies=proxies, timeout=120, stream=True)
                                     
                                     cdn_resp = await asyncio.to_thread(download_cdn)
-                                    logger.info(f"[DL] CDN response: {cdn_resp.status_code}, content-type={cdn_resp.headers.get('Content-Type', 'unknown')}")
+                                    logger.info(f"[DL] CDN response: {cdn_resp.status_code}, content-type={cdn_resp.headers.get('Content-Type', 'unknown')}, size={len(cdn_resp.content)}")
                                     
-                                    if cdn_resp.status_code == 200 and len(cdn_resp.content) > 1000:
+                                    if cdn_resp.status_code == 200 and len(cdn_resp.content) > 5000:
                                         content_type = cdn_resp.headers.get('Content-Type', '')
                                         # Verify it's an actual file, not HTML
                                         if 'text/html' not in content_type:
@@ -2172,7 +2172,18 @@ async def freepik_download_command(update: Update, context):
                                                 except:
                                                     pass
                                             else:
-                                                filename = cdn_url.split('/')[-1].split('?')[0] or filename
+                                                # Extract filename from URL
+                                                url_path = cdn_url.split('?')[0]
+                                                url_filename = url_path.split('/')[-1]
+                                                if url_filename and '.' in url_filename:
+                                                    filename = url_filename
+                                                else:
+                                                    # Determine extension from content-type
+                                                    ext_map = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 
+                                                              'application/zip': 'zip', 'application/x-zip': 'zip',
+                                                              'application/postscript': 'eps', 'image/vnd.adobe.photoshop': 'psd'}
+                                                    ext = ext_map.get(content_type, 'zip')
+                                                    filename = f"freepik_{resource_id}.{ext}"
                                             logger.info(f"[DL] Downloaded from CDN: {len(file_buffer)} bytes, filename={filename}")
                                             account_used = account_email
                                             break
