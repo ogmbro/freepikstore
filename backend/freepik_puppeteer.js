@@ -35,8 +35,8 @@ async function downloadAsset(options) {
             '--disable-gpu',
         ];
 
+        // Proxy is optional - stealth plugin often works without it
         if (proxy) {
-            // Parse proxy: host:port:user:pass or http://user:pass@host:port
             let proxyServer;
             if (proxy.startsWith('http')) {
                 const proxyUrl = new URL(proxy);
@@ -51,6 +51,8 @@ async function downloadAsset(options) {
                 launchArgs.push(`--proxy-server=${proxyServer}`);
                 console.log(`[PUPPETEER] Using proxy: ${proxyServer}`);
             }
+        } else {
+            console.log(`[PUPPETEER] Running without proxy (stealth mode)`);
         }
 
         browser = await puppeteer.launch({
