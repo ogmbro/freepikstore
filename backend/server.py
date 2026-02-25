@@ -1887,37 +1887,13 @@ async def freepik_download_command(update: Update, context):
         )
         
         await processing_msg.delete()
-        if not downloads:
-            # Fallback - create single download option
-            downloads = [{'format': 'ZIP', 'url': f'https://www.freepik.com/download/{resource_id}', 'id': 'default'}]
         
-        # Get download price from settings
-        settings = await get_settings()
-        download_price = settings.get('freepik_download_price', 5)  # Default 5 BDT per download
-        
-        # Check user balance
-        if user.get('balance', 0) < download_price:
-            await processing_msg.edit_text(
-                f"""
-❌ *Insufficient Balance!*
-
-━━━━━━━━━━━━━━━━━━━━
-💰 Your Balance: *{user.get('balance', 0):.2f} {user.get('currency', 'BDT')}*
-💵 Required: *{download_price:.2f} {user.get('currency', 'BDT')}*
-━━━━━━━━━━━━━━━━━━━━
-
-Please deposit more funds to continue.
-""",
-                parse_mode='Markdown'
-            )
-            return
-        
-        # Build format selection keyboard
-        keyboard = []
-        for dl in downloads[:8]:  # Max 8 formats
-            format_name = dl.get('format', 'Unknown').upper()
-            file_size = dl.get('size', 0)
-            size_str = f"{file_size / 1024 / 1024:.1f}MB" if file_size > 1024*1024 else f"{file_size / 1024:.0f}KB"
+    except Exception as e:
+        logger.error(f"Freepik download error: {e}")
+        await processing_msg.edit_text(
+            f"❌ *Error:* {str(e)[:200]}",
+            parse_mode='Markdown'
+        )
             
             keyboard.append([InlineKeyboardButton(
                 f"📁 {format_name} ({size_str})",
