@@ -17118,9 +17118,7 @@ async def download_freepik_asset(request: dict):
                     logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} exception: {e}")
             
             if file_buffer:
-                filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
-                
-                # Deduct balance only if NOT a free download
+                # SUCCESS! File downloaded - now deduct balance
                 if not is_free_download:
                     user_balance = user.get('balance', 0)
                     new_balance = user_balance - download_price
@@ -17146,14 +17144,18 @@ async def download_freepik_asset(request: dict):
                 logger.info(f"[WEB DL] User {user_id} downloaded {resource_id} ({price_msg})")
                 
                 return StreamingResponse(
-                    io.BytesIO(result['buffer']),
+                    io.BytesIO(file_buffer),
                     media_type='application/octet-stream',
                     headers={
                         'Content-Disposition': f'attachment; filename="{filename}"'
                     }
                 )
             else:
-                return {"error": "Download failed - no data returned"}
+                # All cookies failed
+                error_msg = f"Download failed after trying {tried_count} account(s). "
+                if download_error:
+                    error_msg += f"Last error: {download_error}"
+                return {"error": error_msg}
         else:
             return {"error": "Downloader not available"}
             
