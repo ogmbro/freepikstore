@@ -13216,25 +13216,24 @@ async def store_register(user_data: StoreUserCreate):
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
+            shop_logo = settings.get('shop_logo', '')
+            
+            email_html = get_email_template(
+                title="Welcome to Ai Bazaar!",
+                content=f"""
+                    <p>Hi <strong>{user_data.name}</strong>,</p>
+                    <p>Thank you for creating an account with us! To complete your registration, please verify your email address using the code below.</p>
+                """,
+                otp_code=verification_code,
+                shop_name=shop_name,
+                shop_logo=shop_logo
+            )
             
             resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": user_data.email.lower(),
                 "subject": f"Verify your email - {shop_name}",
-                "html": f"""
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <h2 style="color: #10b981;">Welcome to {shop_name}!</h2>
-                    <p>Hi {user_data.name},</p>
-                    <p>Thank you for registering. Please verify your email address using the code below:</p>
-                    <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
-                        <h1 style="color: #10b981; font-size: 36px; letter-spacing: 5px; margin: 0;">{verification_code}</h1>
-                    </div>
-                    <p>This code will expire in 1 hour.</p>
-                    <p>If you didn't create an account, please ignore this email.</p>
-                    <br>
-                    <p>Best regards,<br>{shop_name} Team</p>
-                </div>
-                """
+                "html": email_html
             })
             email_sent = True
             logger.info(f"Verification email sent to {user_data.email}")
