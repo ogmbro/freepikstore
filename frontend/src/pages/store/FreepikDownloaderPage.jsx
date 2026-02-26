@@ -305,11 +305,10 @@ const FreepikDownloaderPage = () => {
           
           {/* Freepik Logo */}
           <div className="flex items-center justify-center gap-3 mb-3">
-            <img 
-              src="https://freepik.com/favicon.ico" 
-              alt="Freepik" 
-              className="w-10 h-10 rounded-lg"
-            />
+            <svg className="w-10 h-10" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="40" height="40" rx="8" fill="#0E60FF"/>
+              <path d="M11 13H29V15H11V13ZM11 18H23V20H11V18ZM11 23H29V25H11V23ZM11 28H19V30H11V28Z" fill="white"/>
+            </svg>
             <h2 className="text-3xl md:text-4xl font-bold text-slate-800">
               Freepik Premium Downloader
             </h2>
