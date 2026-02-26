@@ -1146,6 +1146,10 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 next_billing = validation.get('next_billing', 'N/A')
                 payment_brand = validation.get('payment_brand', 'N/A')
                 card_last4 = validation.get('card_last4', '')
+                # Download limit info
+                downloads_available = validation.get('downloads_available', 0)
+                downloads_limit = validation.get('downloads_limit', 0)
+                downloads_used = validation.get('downloads_used', 0)
                 
                 # Auto-set price for 18k-20k credits
                 custom_price = None
@@ -1173,7 +1177,11 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                     "status": status,
                     "next_billing": next_billing,
                     "payment_brand": payment_brand,
-                    "card_last4": card_last4
+                    "card_last4": card_last4,
+                    # Download limit tracking
+                    "downloads_available": downloads_available,
+                    "downloads_limit": downloads_limit,
+                    "downloads_used": downloads_used
                 }
                 
                 if custom_price:
