@@ -48,8 +48,8 @@ const AccountPage = () => {
     {
       section: 'preferences',
       items: [
-        { icon: Globe, label: 'Language', value: 'English' },
-        { icon: MapPin, label: 'Location', value: 'Bangladesh' },
+        { icon: Globe, label: 'Language', value: 'English', action: () => toast.info('Language settings coming soon') },
+        { icon: MapPin, label: 'Location', value: 'Bangladesh', action: () => toast.info('Location settings coming soon') },
         { icon: Monitor, label: 'Display', link: '/store/settings' },
       ]
     },
