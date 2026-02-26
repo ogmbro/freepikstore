@@ -2318,7 +2318,10 @@ async def handle_freepik_download_callback(query, data):
             parse_mode='Markdown'
         )
         
-        await query.message.delete()
+        try:
+            await query.message.delete()
+        except Exception:
+            pass  # Message already deleted or can't delete
         
         # Cleanup
         await db.pending_downloads.delete_one({"resource_id": resource_id, "user_id": telegram_id})
@@ -2327,10 +2330,14 @@ async def handle_freepik_download_callback(query, data):
         logger.error(f"Freepik download callback error: {e}")
         import traceback
         traceback.print_exc()
-        await query.message.edit_text(
-            f"❌ *Download error:* {str(e)[:200]}",
-            parse_mode='Markdown'
-        )
+        error_msg = f"❌ *Download error:* {str(e)[:200]}"
+        try:
+            await query.message.edit_text(error_msg, parse_mode='Markdown')
+        except Exception:
+            try:
+                await query.message.edit_caption(caption=error_msg, parse_mode='Markdown')
+            except Exception:
+                await query.message.reply_text(error_msg, parse_mode='Markdown')
 
 
 async def set_download_price_command(update: Update, context):
