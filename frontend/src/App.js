@@ -87,6 +87,8 @@ function App() {
                 <Route path="/store/register" element={<RegisterPage />} />
                 <Route path="/store/account" element={<AccountPage />} />
                 <Route path="/store/purchases" element={<PurchasesPage />} />
+                <Route path="/store/wallet" element={<WalletPage />} />
+                <Route path="/store/history" element={<TransactionHistoryPage />} />
                 <Route path="/store/freepik-downloader" element={<FreepikDownloaderPage />} />
                 <Route path="/store/freepik" element={<FreepikDownloaderPage />} /> {/* Redirect old URL */}
                 <Route path="/store/reseller" element={<ResellerPage />} />
