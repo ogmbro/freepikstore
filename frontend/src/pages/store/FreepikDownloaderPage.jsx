@@ -286,7 +286,7 @@ const FreepikDownloaderPage = () => {
       </motion.header>
 
       <div className="max-w-5xl mx-auto px-4 py-8 md:py-12">
-        {/* Hero */}
+        {/* Hero with Freepik Logo */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -302,9 +302,19 @@ const FreepikDownloaderPage = () => {
             <Sparkles className="w-4 h-4" />
             Premium File Downloads
           </motion.div>
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-800 mb-3">
-            Freepik Premium Downloader
-          </h2>
+          
+          {/* Freepik Logo */}
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <img 
+              src="https://freepik.com/favicon.ico" 
+              alt="Freepik" 
+              className="w-10 h-10 rounded-lg"
+            />
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-800">
+              Freepik Premium Downloader
+            </h2>
+          </div>
+          
           <p className="text-slate-500 max-w-lg mx-auto">
             Download premium photos, vectors, PSD, icons, EPS & AI files instantly
           </p>
