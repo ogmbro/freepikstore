@@ -646,6 +646,41 @@ export default function Settings() {
               )}
             </CardContent>
           </Card>
+
+          {/* Custom Domain for Payments */}
+          <Card className="bg-zinc-900/50 border-zinc-800 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Store className="w-5 h-5 text-green-400" />
+                Custom Domain (Payment Callbacks)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                <p className="text-blue-200 text-sm">
+                  Set your custom domain for payment callback URLs (ZiniPay, bKash, etc.). 
+                  This ensures payments redirect back to your domain instead of the preview URL.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Custom Domain</Label>
+                <Input
+                  type="text"
+                  value={settings.custom_domain || ''}
+                  onChange={(e) => setSettings(prev => ({
+                    ...prev,
+                    custom_domain: e.target.value
+                  }))}
+                  placeholder="https://aibazaar.store"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                  data-testid="custom-domain-input"
+                />
+                <p className="text-xs text-zinc-500">
+                  Enter your full domain with https:// (e.g., https://aibazaar.store)
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
