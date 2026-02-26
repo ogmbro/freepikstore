@@ -13464,6 +13464,7 @@ class ResellerApplication(BaseModel):
     email: str
     phone: str
     telegram: Optional[str] = None
+    platform_link: Optional[str] = None
     experience: Optional[str] = None
     reason: Optional[str] = None
     user_id: Optional[str] = None
