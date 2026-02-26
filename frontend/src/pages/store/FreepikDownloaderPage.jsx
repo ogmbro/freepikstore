@@ -250,7 +250,7 @@ const FreepikDownloaderPage = () => {
           >
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
             <h3 className="text-lg font-semibold text-amber-800 mb-2">Login Required</h3>
-            <p className="text-amber-700 mb-4">You need to login and have sufficient balance to download files.</p>
+            <p className="text-amber-700 mb-4">Please login first to download files.</p>
             <Link 
               to="/store/login"
               className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium"
