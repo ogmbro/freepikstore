@@ -74,7 +74,7 @@ async function downloadAsset(options) {
 
         browser = await puppeteer.launch({
             headless: 'new',
-            executablePath: CHROME_PATH,
+            executablePath: findChrome(),
             args: launchArgs
         });
 
