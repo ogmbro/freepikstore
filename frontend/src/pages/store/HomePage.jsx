@@ -858,17 +858,53 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer - Redesigned with Social Buttons */}
       <footer className={`border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+          {/* Main Footer Row - Logo Left, Social Buttons Right */}
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 mb-8">
+            {/* Left - Logo & Shop Name */}
             <div className="flex items-center gap-3">
-              <img src="/images/logo.jpg" alt="AI Bazaar" className="h-8 w-8 rounded-lg" />
-              <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <img src="/images/logo.jpg" alt="AI Bazaar" className="h-10 w-10 rounded-lg" />
+              <span className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 AI Bazaar
               </span>
             </div>
             
+            {/* Right - Social Join Buttons */}
+            <div className="flex items-center gap-3">
+              <a
+                href={socialGroups.facebook_group || "#"}
+                target={socialGroups.facebook_group ? "_blank" : "_self"}
+                rel="noopener noreferrer"
+                onClick={(e) => !socialGroups.facebook_group && e.preventDefault()}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm text-white bg-[#1877F2] hover:bg-[#166FE5] transition-all hover:scale-105"
+                data-testid="footer-facebook-btn"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                </svg>
+                Join Facebook
+              </a>
+
+              <a
+                href={socialGroups.telegram_group || "#"}
+                target={socialGroups.telegram_group ? "_blank" : "_self"}
+                rel="noopener noreferrer"
+                onClick={(e) => !socialGroups.telegram_group && e.preventDefault()}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm text-white bg-[#29B6F6] hover:bg-[#03A9F4] transition-all hover:scale-105"
+                data-testid="footer-telegram-btn"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                </svg>
+                Join Telegram
+              </a>
+            </div>
+          </div>
+          
+          {/* Bottom Row - Copyright & Links */}
+          <div className={`border-t pt-6 flex flex-col md:flex-row items-center justify-between gap-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
             <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
               © 2025 AI Bazaar. All rights reserved.
             </p>
