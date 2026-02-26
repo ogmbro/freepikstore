@@ -196,7 +196,7 @@ async function downloadAsset(options) {
 
         const btn = downloadBtn;
         if (!btn) {
-            throw new Error('Download button not found');
+            throw new Error('Download button element is null');
         }
 
         // Check if it's an anchor with href or a button
