@@ -2036,6 +2036,8 @@ async def freepik_download_command(update: Update, context):
 📊 Downloads left: *999+*
 ━━━━━━━━━━━━━━━━━━━━
 
+✅ *Licensed Download* - Files downloaded via official Freepik Premium accounts with valid licenses.
+
 *Select format to download:*"""
         
         # Delete the processing message
