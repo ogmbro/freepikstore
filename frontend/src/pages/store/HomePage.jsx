@@ -738,7 +738,7 @@ const HomePage = () => {
                     Get exclusive discounts up to 40% and earn commissions on every sale. Join our growing network of successful resellers.
                   </p>
                   <Link
-                    to="/store/shop"
+                    to="/store/reseller"
                     className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
                       isDark 
                         ? 'bg-white text-slate-900 hover:bg-slate-100' 
