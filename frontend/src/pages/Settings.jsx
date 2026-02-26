@@ -23,7 +23,9 @@ import {
   AlertTriangle,
   Download,
   Gift,
-  Users
+  Users,
+  Upload,
+  Image
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
