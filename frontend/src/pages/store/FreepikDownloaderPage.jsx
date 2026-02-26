@@ -319,7 +319,7 @@ const FreepikDownloaderPage = () => {
           >
             <Gift className="w-12 h-12 mx-auto mb-3 opacity-90" />
             <h3 className="text-xl font-bold mb-2">Free Download!</h3>
-            <p className="text-emerald-100 mb-4">Login to get your free download</p>
+            <p className="text-emerald-100 mb-4">Login to download Freepik Premium files for free</p>
             <Link 
               to="/store/login"
               className="inline-flex items-center gap-2 px-6 py-3 bg-white text-emerald-600 rounded-xl hover:bg-emerald-50 transition-colors font-semibold"
