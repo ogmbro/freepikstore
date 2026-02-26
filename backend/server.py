@@ -2318,27 +2318,7 @@ async def handle_freepik_download_callback(query, data):
                     await query.message.reply_text(error_msg, parse_mode='Markdown')
             return
         
-        # Success! Deduct balance
-        await db.users.update_one(
-            {"telegram_id": telegram_id},
-            {"$inc": {"balance": -price}}
-        )
-        
-        # Log download
-        await db.download_logs.insert_one({
-            "user_id": telegram_id,
-            "resource_id": resource_id,
-            "url": url,
-            "format": selected_format,
-            "price": price,
-            "downloaded_at": datetime.now(timezone.utc).isoformat()
-        })
-        
-        # Get updated balance
-        updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
-        new_balance = updated_user.get('balance', 0) if updated_user else 0
-        
-        # Send file
+        # File downloaded successfully! Now send it to user FIRST, then deduct balance
         try:
             await query.message.edit_text("📤 *Sending file...*", parse_mode='Markdown')
         except Exception:
@@ -2351,10 +2331,50 @@ async def handle_freepik_download_callback(query, data):
         file_obj = BytesIO(file_buffer)
         file_obj.name = filename
         
-        await query.message.reply_document(
-            document=file_obj,
-            filename=filename,
-            caption=f"""✅ *Download Complete!*
+        # Send file to user FIRST
+        try:
+            sent_message = await query.message.reply_document(
+                document=file_obj,
+                filename=filename,
+                caption=f"📦 *{title}*\n\n📁 Format: *{selected_format}*\n\n_Confirming payment..._",
+                parse_mode='Markdown'
+            )
+            file_sent_successfully = True
+        except Exception as send_error:
+            logger.error(f"[DL-CB] Failed to send file: {send_error}")
+            file_sent_successfully = False
+            error_msg = f"❌ *Failed to send file*\n\nError: `{str(send_error)[:200]}`\n\n⚠️ *Your balance was NOT deducted.*"
+            try:
+                await query.message.edit_text(error_msg, parse_mode='Markdown')
+            except:
+                await query.message.reply_text(error_msg, parse_mode='Markdown')
+            return
+        
+        # Only deduct balance AFTER file is successfully sent
+        if file_sent_successfully:
+            await db.users.update_one(
+                {"telegram_id": telegram_id},
+                {"$inc": {"balance": -price}}
+            )
+            
+            # Log download
+            await db.download_logs.insert_one({
+                "user_id": telegram_id,
+                "resource_id": resource_id,
+                "url": url,
+                "format": selected_format,
+                "price": price,
+                "downloaded_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            # Get updated balance
+            updated_user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+            new_balance = updated_user.get('balance', 0) if updated_user else 0
+            
+            # Update the file caption with payment confirmation
+            try:
+                await sent_message.edit_caption(
+                    caption=f"""✅ *Download Complete!*
 
 ━━━━━━━━━━━━━━━━━━━━
 📁 File: `{filename}`
@@ -2364,8 +2384,10 @@ async def handle_freepik_download_callback(query, data):
 ━━━━━━━━━━━━━━━━━━━━
 
 ✅ *Licensed file* - Downloaded via official Freepik Premium account.""",
-            parse_mode='Markdown'
-        )
+                    parse_mode='Markdown'
+                )
+            except Exception as e:
+                logger.warning(f"[DL-CB] Could not update caption: {e}")
         
         try:
             await query.message.delete()
