@@ -22,7 +22,8 @@ import {
   EyeOff,
   AlertTriangle,
   Download,
-  Gift
+  Gift,
+  Users
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -53,7 +54,12 @@ export default function Settings() {
     freepik_free_enabled: true,
     freepik_free_daily_limit: 1,
     shop_name: "Ai Bazaar",
-    shop_logo: ""
+    shop_logo: "",
+    // Social Group Links
+    social_groups: {
+      facebook_group: "",
+      telegram_group: ""
+    }
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
