@@ -2100,7 +2100,7 @@ def extract_freepik_resource_id(url: str) -> str:
 
 
 async def handle_freepik_download_callback(query, data):
-    """Handle Freepik download format selection callback - Uses freepik_downloader module"""
+    """Handle Freepik download format selection callback - Runs download in background"""
     telegram_id = str(query.from_user.id)
     
     # Parse callback data: fpdl_{resource_id}_{format}
@@ -2137,13 +2137,11 @@ async def handle_freepik_download_callback(query, data):
     price = pending.get('price', 5.0)
     if user.get('balance', 0) < price:
         try:
-            # Try to edit as text first
             await query.message.edit_text(
                 f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
                 parse_mode='Markdown'
             )
         except Exception:
-            # If it's a photo message, edit caption or reply
             try:
                 await query.message.edit_caption(
                     caption=f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
@@ -2156,29 +2154,35 @@ async def handle_freepik_download_callback(query, data):
                 )
         return
     
-    # Show downloading status
+    # Show downloading status immediately and return
     try:
         await query.message.edit_text(
-            f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
+            f"🔄 *Downloading {selected_format}...*\n\n_Processing in background. Bot remains responsive._",
             parse_mode='Markdown'
         )
     except Exception:
         try:
             await query.message.edit_caption(
-                caption=f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
+                caption=f"🔄 *Downloading {selected_format}...*\n\n_Processing in background._",
                 parse_mode='Markdown'
             )
         except Exception:
-            # Delete original and send new message
-            try:
-                await query.message.delete()
-            except:
-                pass
-            status_msg = await query.message.reply_text(
-                f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
-                parse_mode='Markdown'
-            )
+            pass
     
+    # Start download in background task - don't await it
+    import asyncio
+    asyncio.create_task(
+        process_freepik_download_background(
+            query, telegram_id, resource_id, selected_format, pending, user, price
+        )
+    )
+    
+    # Return immediately so bot stays responsive
+    return
+
+
+async def process_freepik_download_background(query, telegram_id, resource_id, selected_format, pending, user, price):
+    """Background task to process Freepik download - doesn't block the bot"""
     try:
         url = pending.get('url', '')
         file_buffer = None
