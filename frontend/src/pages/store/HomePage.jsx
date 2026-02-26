@@ -76,11 +76,12 @@ const HomePage = () => {
 
   const fetchData = async () => {
     try {
-      const [slidersRes, productsRes, categoriesRes, featuredSellerRes] = await Promise.all([
+      const [slidersRes, productsRes, categoriesRes, featuredSellerRes, socialGroupsRes] = await Promise.all([
         axios.get(`${API_URL}/api/store/sliders`),
         axios.get(`${API_URL}/api/store/featured-products`),
         axios.get(`${API_URL}/api/store/categories`),
-        axios.get(`${API_URL}/api/store/featured-seller-products`)
+        axios.get(`${API_URL}/api/store/featured-seller-products`),
+        axios.get(`${API_URL}/api/store/social-groups`)
       ]);
       
       setSliders(slidersRes.data.sliders || [{
@@ -97,6 +98,7 @@ const HomePage = () => {
       setFeaturedProducts(productsRes.data.products || []);
       setCategories(categoriesRes.data.categories || []);
       setFeaturedSellerProducts(featuredSellerRes.data.products || []);
+      setSocialGroups(socialGroupsRes.data || { facebook_group: '', telegram_group: '' });
     } catch (error) {
       console.error('Error fetching data:', error);
       setSliders([{
