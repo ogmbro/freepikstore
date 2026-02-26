@@ -98,7 +98,7 @@ const WalletPage = () => {
             
             <div className="flex gap-3 mt-4">
               <button 
-                onClick={() => toast.info('Deposit feature coming soon')}
+                onClick={() => navigate('/store/deposit')}
                 className="flex-1 py-3 bg-white/20 hover:bg-white/30 rounded-xl flex items-center justify-center gap-2 transition-colors"
               >
                 <Plus className="h-5 w-5" />
