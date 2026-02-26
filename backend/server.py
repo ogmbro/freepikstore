@@ -12858,6 +12858,40 @@ async def upload_product_image(file: UploadFile = File(...)):
     image_url = f"/api/uploads/products/{filename}"
     return {"success": True, "image_url": image_url, "filename": filename}
 
+@api_router.post("/admin/upload-logo")
+async def upload_shop_logo(file: UploadFile = File(...)):
+    """Upload shop logo and return the URL"""
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: JPG, PNG, WebP, GIF")
+    
+    # Generate unique filename
+    ext = file.filename.split(".")[-1] if "." in file.filename else "png"
+    filename = f"shop_logo_{generate_id()}.{ext}"
+    
+    # Save file
+    upload_dir = Path(__file__).parent / "uploads" / "logos"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    file_path = upload_dir / filename
+    
+    with open(file_path, "wb") as f:
+        content = await file.read()
+        f.write(content)
+    
+    # Return the URL path
+    logo_url = f"/api/uploads/logos/{filename}"
+    return {"success": True, "url": logo_url, "filename": filename}
+
+@api_router.get("/uploads/logos/{filename}")
+async def serve_logo_image(filename: str):
+    """Serve uploaded logo images"""
+    from fastapi.responses import FileResponse
+    file_path = Path(__file__).parent / "uploads" / "logos" / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path)
+
 @api_router.get("/uploads/products/{filename}")
 async def serve_product_image(filename: str):
     """Serve uploaded product images"""
