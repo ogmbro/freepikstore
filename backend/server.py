@@ -278,6 +278,8 @@ class SettingsUpdate(BaseModel):
     shop_logo: Optional[str] = None
     # Social group links
     social_groups: Optional[dict] = None
+    # Custom domain for payment callbacks
+    custom_domain: Optional[str] = None
 
 class AdminLogin(BaseModel):
     password: str
