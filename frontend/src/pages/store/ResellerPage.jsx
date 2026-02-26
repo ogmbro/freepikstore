@@ -187,63 +187,37 @@ const ResellerPage = () => {
         </div>
       </section>
 
-      {/* Pricing Tiers */}
+      {/* How It Works Section */}
       <section className={`py-16 md:py-24 ${isDark ? 'bg-gray-900' : 'bg-gray-100'}`}>
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className={`text-3xl md:text-4xl font-bold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-              Reseller Tiers
+              How It Works
             </h2>
             <p className={`text-lg ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-              Choose the tier that fits your business
+              Start selling in 3 simple steps
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {tiers.map((tier, index) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              { step: '1', title: 'Apply', desc: 'Fill out the application form below', icon: Send },
+              { step: '2', title: 'Get Approved', desc: 'We review your application within 24-48 hours', icon: CheckCircle },
+              { step: '3', title: 'Start Selling', desc: 'Get your mini store and start listing products', icon: ShoppingBag }
+            ].map((item, index) => (
               <motion.div
-                key={tier.name}
+                key={item.step}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className={`relative p-6 rounded-2xl ${
-                  tier.popular 
-                    ? 'bg-gradient-to-br from-violet-600 to-purple-600 text-white' 
-                    : isDark ? 'bg-gray-800' : 'bg-white shadow-lg'
-                }`}
+                className="text-center"
               >
-                {tier.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-amber-400 text-amber-900 text-sm font-bold rounded-full">
-                    Most Popular
-                  </div>
-                )}
-                <h3 className={`text-2xl font-bold mb-2 ${tier.popular ? 'text-white' : isDark ? 'text-white' : 'text-gray-900'}`}>
-                  {tier.name}
-                </h3>
-                <div className={`text-4xl font-bold mb-1 ${tier.popular ? 'text-white' : 'text-violet-500'}`}>
-                  {tier.discount}
+                <div className="w-16 h-16 bg-gradient-to-br from-violet-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                  <item.icon className="w-8 h-8 text-white" />
                 </div>
-                <p className={`text-sm mb-4 ${tier.popular ? 'text-white/70' : isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Min. order: {tier.minOrder}
-                </p>
-                <ul className="space-y-3 mb-6">
-                  {tier.features.map((feature) => (
-                    <li key={feature} className={`flex items-center gap-2 ${tier.popular ? 'text-white/90' : isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                      <CheckCircle className={`w-5 h-5 ${tier.popular ? 'text-emerald-300' : 'text-emerald-500'}`} />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                <a 
-                  href="#apply"
-                  className={`block text-center py-3 rounded-xl font-semibold transition-all ${
-                    tier.popular 
-                      ? 'bg-white text-violet-600 hover:bg-gray-100' 
-                      : 'bg-violet-500 text-white hover:bg-violet-600'
-                  }`}
-                >
-                  Apply for {tier.name}
-                </a>
+                <div className={`text-sm font-bold text-violet-500 mb-2`}>Step {item.step}</div>
+                <h3 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>{item.title}</h3>
+                <p className={isDark ? 'text-gray-400' : 'text-gray-600'}>{item.desc}</p>
               </motion.div>
             ))}
           </div>
