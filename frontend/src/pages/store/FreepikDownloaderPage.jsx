@@ -382,6 +382,20 @@ const FreepikDownloaderPage = () => {
             <p className="mt-3 text-xs text-slate-400">
               Example: freepik.com/premium-vector/funny-design_12345.htm
             </p>
+
+            {/* License Notice */}
+            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-emerald-700 text-sm font-medium">100% Licensed Downloads</p>
+                  <p className="text-emerald-600 text-xs mt-1">
+                    All files are downloaded through official Freepik Premium accounts with valid licenses. 
+                    No cracked or illegal content - your downloads come with full commercial usage rights.
+                  </p>
+                </div>
+              </div>
+            </div>
             
             <AnimatePresence>
               {error && (
