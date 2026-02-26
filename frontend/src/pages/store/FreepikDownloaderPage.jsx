@@ -744,8 +744,13 @@ const FreepikDownloaderPage = () => {
           <p className={`mb-1 ${isFreeAvailable || !isLoggedIn ? 'text-emerald-100' : 'text-blue-100'}`}>
             {isFreeAvailable || !isLoggedIn ? 'Free To Download' : 'per file'}
           </p>
+          {/* Show different messages based on status */}
           {isLoggedIn && !isFreeAvailable && (
-            <p className="text-blue-200/70 text-sm">Free download used</p>
+            <p className="text-blue-200/70 text-sm">
+              {userStatus.free_enabled === false 
+                ? 'Free download currently not available'
+                : 'Free download limit reached, comeback tomorrow for free download'}
+            </p>
           )}
         </motion.div>
       </div>
