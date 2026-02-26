@@ -2290,7 +2290,13 @@ async def handle_freepik_download_callback(query, data):
         new_balance = updated_user.get('balance', 0) if updated_user else 0
         
         # Send file
-        await query.message.edit_text("📤 *Sending file...*", parse_mode='Markdown')
+        try:
+            await query.message.edit_text("📤 *Sending file...*", parse_mode='Markdown')
+        except Exception:
+            try:
+                await query.message.edit_caption(caption="📤 *Sending file...*", parse_mode='Markdown')
+            except Exception:
+                pass  # Continue anyway
         
         from io import BytesIO
         file_obj = BytesIO(file_buffer)
