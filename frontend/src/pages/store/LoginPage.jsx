@@ -405,14 +405,22 @@ const LoginPage = () => {
                   <form onSubmit={handleTelegramLogin} className="space-y-4">
                     {/* Instructions Box */}
                     <div className={`p-4 rounded-xl ${isDark ? 'bg-blue-900/20 border border-blue-800' : 'bg-blue-50 border border-blue-100'}`}>
-                      <p className={`text-sm font-medium mb-2 ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
-                        How to get your Telegram ID:
+                      <p className={`text-sm font-semibold mb-3 ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
+                        How to find your Telegram ID:
                       </p>
-                      <ol className={`text-sm space-y-1 ${isDark ? 'text-blue-200/80' : 'text-blue-600'}`}>
-                        <li>1. Open Telegram app</li>
-                        <li>2. Search for <strong>@Freepik11Bot</strong></li>
-                        <li>3. Send <strong>/start</strong> command</li>
-                        <li>4. Bot will show your User ID</li>
+                      <ol className={`text-sm space-y-2 ${isDark ? 'text-blue-200/80' : 'text-blue-600'}`}>
+                        <li className="flex items-start gap-2">
+                          <span className="font-bold">1.</span>
+                          <span>Open our Telegram Bot: <a href="https://t.me/Freepik11Bot" target="_blank" rel="noopener noreferrer" className="font-semibold underline">@Freepik11Bot</a></span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="font-bold">2.</span>
+                          <span>Click on <strong>Profile</strong> - You will see your Telegram ID</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="font-bold">3.</span>
+                          <span>Login with your Telegram ID below</span>
+                        </li>
                       </ol>
                     </div>
 
@@ -429,7 +437,7 @@ const LoginPage = () => {
                           className={`w-full pl-10 pr-4 py-3 rounded-xl border ${
                             isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
                           } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
-                          placeholder="Enter your numeric ID (e.g. 1234567890)"
+                          placeholder="Enter your Telegram ID"
                         />
                       </div>
                     </div>
@@ -444,7 +452,7 @@ const LoginPage = () => {
                       }`}
                     >
                       <Send className="w-4 h-4" />
-                      Open @Freepik11Bot in Telegram
+                      Open @Freepik11Bot
                     </a>
 
                     <button
