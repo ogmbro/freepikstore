@@ -816,6 +816,67 @@ export default function Settings() {
                 />
               </div>
             </div>
+
+            {/* Social Community Groups Section */}
+            <div className="mt-8 pt-6 border-t border-zinc-700">
+              <h3 className="text-lg font-mono text-zinc-100 flex items-center gap-2 mb-4">
+                <Users className="w-5 h-5 text-violet-400" />
+                Community Groups (Homepage)
+              </h3>
+              <p className="text-zinc-500 text-sm mb-4">
+                Add your Facebook and Telegram group links. These will appear as "Join Our Community" buttons at the bottom of the homepage.
+              </p>
+
+              {/* Facebook Group */}
+              <div className="p-4 bg-zinc-800/50 rounded-lg space-y-4 mb-4">
+                <div className="flex items-center gap-3">
+                  <svg className="w-5 h-5 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                  </svg>
+                  <span className="font-medium text-zinc-100">Facebook Group</span>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-500 text-xs">Facebook Group Link</Label>
+                  <Input
+                    value={settings.social_groups?.facebook_group || ""}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      social_groups: {
+                        ...prev.social_groups,
+                        facebook_group: e.target.value
+                      }
+                    }))}
+                    placeholder="https://facebook.com/groups/yourgroup"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="facebook-group-input"
+                  />
+                </div>
+              </div>
+
+              {/* Telegram Group */}
+              <div className="p-4 bg-zinc-800/50 rounded-lg space-y-4">
+                <div className="flex items-center gap-3">
+                  <Send className="w-5 h-5 text-blue-400" />
+                  <span className="font-medium text-zinc-100">Telegram Group</span>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-500 text-xs">Telegram Group Link</Label>
+                  <Input
+                    value={settings.social_groups?.telegram_group || ""}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      social_groups: {
+                        ...prev.social_groups,
+                        telegram_group: e.target.value
+                      }
+                    }))}
+                    placeholder="https://t.me/yourgroup"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="telegram-group-input"
+                  />
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}
