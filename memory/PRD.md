@@ -103,11 +103,12 @@ A full-featured web application for selling digital products (AI tool accounts, 
 - `users` - Email/password auth users
 - `store_users` - Store customers
 - `settings` - Global app settings
-- `stock` - Freepik cookie stock
+- `stock` - Freepik cookie stock (includes `downloads_available`, `downloads_limit`, `downloads_used`)
 - `freepik_downloads` - Download tracking
 - `store_products` - Digital products
 - `product_folders` - Product categories/folders
 - `reseller_applications` - Reseller applications
+- `purchases` - Purchase records (includes `downloads_available` for cookie purchases)
 
 ---
 
