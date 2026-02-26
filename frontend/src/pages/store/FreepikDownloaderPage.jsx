@@ -746,10 +746,10 @@ const FreepikDownloaderPage = () => {
             className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4"
           >
             <Gift className="w-4 h-4" />
-            Free Daily Download
+            Free Download
           </motion.div>
           <div className="text-5xl font-bold mb-2">FREE</div>
-          <p className="text-emerald-100 mb-1">1 download per day</p>
+          <p className="text-emerald-100 mb-1">for download</p>
           <p className="text-emerald-200/70 text-sm">After free limit: {downloadPrice} BDT per file</p>
         </motion.div>
       </div>
