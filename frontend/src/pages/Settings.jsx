@@ -592,18 +592,30 @@ export default function Settings() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-zinc-400">Shop Logo URL</Label>
-                  <Input
-                    type="url"
-                    value={settings.shop_logo || ''}
-                    onChange={(e) => setSettings(prev => ({
-                      ...prev,
-                      shop_logo: e.target.value
-                    }))}
-                    placeholder="https://example.com/logo.png"
-                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                    data-testid="shop-logo-input"
-                  />
+                  <Label className="text-zinc-400">Shop Logo</Label>
+                  <div className="flex gap-2">
+                    <label className="flex-1">
+                      <div className={`flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-md cursor-pointer hover:bg-zinc-800 transition-colors ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
+                        {uploadingLogo ? (
+                          <RefreshCw className="w-4 h-4 text-zinc-400 animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4 text-zinc-400" />
+                        )}
+                        <span className="text-sm text-zinc-400">
+                          {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                        </span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                        disabled={uploadingLogo}
+                        data-testid="shop-logo-upload"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-xs text-zinc-500">PNG, JPG up to 2MB</p>
                 </div>
               </div>
               {settings.shop_logo && (
@@ -612,8 +624,20 @@ export default function Settings() {
                     src={settings.shop_logo} 
                     alt="Shop Logo Preview" 
                     className="w-12 h-12 rounded-lg object-cover"
+                    onError={(e) => { e.target.style.display = 'none'; }}
                   />
-                  <span className="text-sm text-zinc-400">Logo Preview</span>
+                  <div className="flex-1">
+                    <span className="text-sm text-zinc-400">Logo Preview</span>
+                    <p className="text-xs text-zinc-500 truncate max-w-xs">{settings.shop_logo}</p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSettings(prev => ({ ...prev, shop_logo: '' }))}
+                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
               )}
             </CardContent>
