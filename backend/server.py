@@ -1938,7 +1938,20 @@ async def freepik_download_command(update: Update, context):
                         # Get preview/thumbnail URL from page data
                         if not thumbnail_url:
                             preview_data = props.get('preview', {})
-                            thumbnail_url = preview_data.get('url') or preview_data.get('src')
+                            thumbnail_url = (
+                                preview_data.get('url') or 
+                                preview_data.get('src') or
+                                props.get('image', {}).get('url') or
+                                props.get('previewImage')
+                            )
+                        
+                        # Also try to get from og:image meta tag
+                        if not thumbnail_url:
+                            og_image_match = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+                            if og_image_match:
+                                thumbnail_url = og_image_match.group(1)
+                                if thumbnail_url.startswith('http://'):
+                                    thumbnail_url = thumbnail_url.replace('http://', 'https://')
                         
             except Exception as e:
                 logger.error(f"[DL] Page fetch error: {e}")
