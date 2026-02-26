@@ -13141,7 +13141,7 @@ async def store_register(user_data: StoreUserCreate):
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             
-            resend.emails.send({
+            resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": user_data.email.lower(),
                 "subject": f"Verify your email - {shop_name}",
@@ -13232,7 +13232,7 @@ async def resend_verification(data: ForgotPasswordRequest):
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             
-            resend.emails.send({
+            resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": data.email.lower(),
                 "subject": f"Verify your email - {shop_name}",
@@ -13280,7 +13280,7 @@ async def forgot_password(data: ForgotPasswordRequest):
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             
-            resend.emails.send({
+            resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": data.email.lower(),
                 "subject": f"Reset your password - {shop_name}",
