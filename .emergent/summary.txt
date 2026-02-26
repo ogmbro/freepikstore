@@ -1,26 +1,28 @@
 <analysis>**original_problem_statement:**
-The user's initial problem was a non-functional  command in a Telegram bot, intended to download premium assets from Freepik. After fixing this core issue, the user requested a series of UI/UX enhancements for both the Telegram bot and the associated web frontend.
+The user's initial problem was a non-functional  command in a Telegram bot for Freepik downloads. The project has since evolved into a full-featured web application.
 
-The latest requests include:
-1.  **Bot:** Refine the text in the Freepik Downloader guide message.
-2.  **Website:** Create a web-based version of the Freepik downloader.
-3.  **Website Styling:** The web downloader page should be stylish, with soft animations, a good white UI, and must prominently display the shop's logo and name at the top. The image preview should be large and clear on both mobile and desktop.
-4.  **Bot URL Handling:** Allow users to download assets by simply pasting a Freepik asset URL directly into the chat, without needing the  command.
+The most recent user requests that were implemented include:
+1.  **Critical Security Fix:** The web downloader was allowing unauthenticated downloads. This was fixed by implementing a proper authentication and balance-checking system.
+2.  **Full User Authentication:** A complete email/password authentication system was built from scratch, including user registration with email verification (via Resend) and a Forgot Password flow.
+3.  **Free Download Feature:** A 1 free download per day marketing feature was implemented. This can be enabled/disabled and configured from a new Freepik section in the admin panel.
+4.  **UI/UX Enhancements:** Numerous changes were made to the Freepik downloader page, including adding social media buttons, download statistics, dynamic pricing display, and updating text/layout based on user feedback.
+5.  **Reseller Page:** A new page was created at  with information on benefits (like getting a mini-website) and an application form.
+6.  **Email Templating:** Transactional emails sent via Resend were styled with the shop's logo, brand colors, and social links.
+7.  **Branding/SEO:** The website's title, description, and social media sharing tags () were updated to reflect the Ai Bazaar brand.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack solution with a FastAPI backend and a React frontend. The primary feature, the Freepik asset downloader, is now fully functional.
-
--   **Backend:** The downloader is implemented as a Node.js script () using  with a stealth plugin to bypass Freepik's bot detection. This script is executed from the Python backend (), which is called by the main . This approach proved successful after numerous failed attempts with Playwright, , and various proxy configurations.
--   **Telegram Bot:** The bot's  command works, and it also automatically handles raw Freepik asset URLs pasted into the chat. It shows asset info and format selection buttons. A main menu button Freepik Downloader provides user guidelines.
--   **Frontend:** A new page () has been created for a web-based downloader. It includes a navigation link in the header and mobile menu. The page has a basic structure for a user to input a URL and download, but requires significant styling and functionality enhancements. An API endpoint () was created to fetch shop details (name, logo) to be displayed on this page.
+The application is a full-stack solution with a FastAPI backend, a React frontend, and a Telegram bot.
+-   **Backend:** A hybrid Python/Node.js backend serves a REST API and the Telegram bot. It now includes a full email-based authentication system using  for transactional emails, admin-configurable settings for the Freepik downloader, and endpoints for a new reseller application page. The Freepik downloader itself uses a Puppeteer script to bypass bot detection.
+-   **Frontend:** The React app features a  page that is protected by authentication. It dynamically shows download options (free or paid) based on the user's status and admin settings. It also includes an admin panel for settings management, a new  page, and a complete multi-step UI for login, registration, email verification, and password reset.
+-   **Telegram Bot:** The bot can download Freepik assets and provides users with their ID for web login.
 
 **Last working item**:
--   **Last item agent was working:** Implementing the display of the shop's name and logo on the new Freepik Downloader webpage. The agent created the  endpoint in the backend and added logic to the frontend  to fetch and display this data. The final step was to inform the user how to set these values in the database. The user also provided updated text for the bot's downloader guidelines.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** Frontend testing agent to verify the UI changes on the  page and manual testing for the bot text changes.
+-   **Last item agent was working:** Updating the website's main HTML file () to set the correct page title, meta description, and social sharing tags (Open Graph/Twitter) for the Ai Bazaar brand.
+-   **Status:** USER VERIFICATION PENDING
+-   **Agent Testing Done:** Y
+-   **Which testing method agent to use?** Manual testing by sharing the URL on a social media platform or using a tool like [metatags.io](https://metatags.io) to verify the new title, description, and image appear correctly.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
@@ -29,549 +31,519 @@ The application is a full-stack solution with a FastAPI backend and a React fron
 
 **Issues Detail:**
 -   **Issue 1: Preview image is not showing in the bot's  response**
-    -   **Attempted fixes:** The agent identified that the thumbnail URL was available in the fetched asset data (). Code was added to use  with this URL. Logging was added to debug, but the agent never confirmed the logs or the final fix. The URL was also noted to be  and was changed to  in the code.
+    -   **Attempted fixes:** This is a carry-over issue from a previous session. The agent previously identified the thumbnail URL but failed to correctly implement or verify the  call in .
     -   **Next debug checklist:**
-        1.  Trigger the  command.
+        1.  Trigger the  command or paste a Freepik URL in the bot.
         2.  Check the backend logs (==> /var/log/supervisor/backend.err.log <==
-2026-02-25 21:31:46,843 - telegram.ext.Application - INFO - Application started
-2026-02-25 21:31:46,957 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
-2026-02-25 21:31:48,073 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
-2026-02-25 21:31:48,073 - server - INFO - [BOT] Polling started successfully on attempt 1
-2026-02-25 21:31:58,423 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:08,542 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:18,659 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:28,774 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:38,891 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:49,008 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:32:59,124 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:09,240 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:19,360 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:29,477 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:39,598 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:49,712 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:33:59,829 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:09,946 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:20,061 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:30,179 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:40,298 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:46,019 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:34:46,582 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/sendMessage "HTTP/1.1 200 OK"
-2026-02-25 21:34:56,136 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:06,254 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:16,370 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:26,489 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:36,623 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:46,741 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:35:56,856 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:06,979 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:17,094 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:27,211 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:37,327 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:47,442 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:36:57,558 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:07,680 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:17,802 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:27,920 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:38,039 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:48,160 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:37:58,278 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:08,394 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:18,511 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:28,626 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:38,744 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:48,858 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:38:58,975 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:09,093 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:19,209 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:29,332 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:39,454 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:49,597 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:39:59,717 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:40:09,840 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:40:19,958 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:40:30,074 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:40:40,193 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:40:50,311 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:41:00,429 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Waiting for application startup.
+2026-02-26 07:19:01,741 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:19:01,742 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:19:01,790 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:19:01,790 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:19:01,790 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
-2026-02-25 21:41:08,927 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:41:08,928 - telegram.ext.Application - INFO - Application is stopping. This might take a moment.
-2026-02-25 21:41:08,928 - telegram.ext.Application - INFO - Application.stop() complete
 INFO:     Application shutdown complete.
-INFO:     Finished server process [9582]
+INFO:     Finished server process [5288]
+INFO:     Stopping reloader process [4751]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [5301] using WatchFiles
 [BOOT] server.py loading started...
 [BOOT] Freepik downloader module loaded
 [BOOT] All imports completed successfully
 [BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-25 21:41:10,189 - server - INFO - CryptoPay initialized successfully
-2026-02-25 21:41:10,189 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:19:06,750 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:19:06,750 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:19:06,750 - server - INFO - Resend email service initialized
 [BOOT] Creating FastAPI app...
 [BOOT] FastAPI app created successfully
 [BOOT] server.py fully loaded - app ready
-INFO:     Started server process [9953]
+INFO:     Started server process [5303]
 INFO:     Waiting for application startup.
-2026-02-25 21:41:10,267 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-25 21:41:10,268 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-25 21:41:10,313 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-25 21:41:10,313 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-25 21:41:10,313 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+2026-02-26 07:19:06,828 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:19:06,829 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:19:06,874 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:19:06,874 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:19:06,874 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [5303]
+INFO:     Stopping reloader process [5301]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [5964] using WatchFiles
+[BOOT] server.py loading started...
+[BOOT] Freepik downloader module loaded
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-26 07:25:19,212 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:25:19,212 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:25:19,212 - server - INFO - Resend email service initialized
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [5966]
+INFO:     Waiting for application startup.
+2026-02-26 07:25:19,328 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:25:19,340 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:25:19,407 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:25:19,407 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:25:19,407 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
 INFO:     Application startup complete.
 WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
 INFO:     Application shutdown complete.
-INFO:     Finished server process [9953]
+INFO:     Finished server process [5966]
 [BOOT] server.py loading started...
 [BOOT] Freepik downloader module loaded
 [BOOT] All imports completed successfully
 [BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-25 21:41:36,643 - server - INFO - CryptoPay initialized successfully
-2026-02-25 21:41:36,643 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:28:20,822 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:28:20,822 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:28:20,822 - server - INFO - Resend email service initialized
 [BOOT] Creating FastAPI app...
 [BOOT] FastAPI app created successfully
 [BOOT] server.py fully loaded - app ready
-INFO:     Started server process [10101]
+INFO:     Started server process [6132]
 INFO:     Waiting for application startup.
-2026-02-25 21:41:36,721 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-25 21:41:36,722 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-25 21:41:36,766 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-25 21:41:36,766 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-25 21:41:36,766 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+2026-02-26 07:28:20,901 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:20,902 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:28:20,947 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:20,947 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:28:20,948 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [6132]
+[BOOT] server.py loading started...
+[BOOT] Freepik downloader module loaded
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-26 07:28:31,754 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:28:31,754 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:28:31,754 - server - INFO - Resend email service initialized
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [6173]
+INFO:     Waiting for application startup.
+2026-02-26 07:28:31,832 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:31,832 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:28:31,893 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:31,893 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:28:31,893 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [6173]
+[BOOT] server.py loading started...
+[BOOT] Freepik downloader module loaded
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-26 07:28:47,564 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:28:47,564 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:28:47,564 - server - INFO - Resend email service initialized
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [6237]
+INFO:     Waiting for application startup.
+2026-02-26 07:28:47,642 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:47,643 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:28:47,687 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:28:47,687 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:28:47,687 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [6237]
+[BOOT] server.py loading started...
+[BOOT] Freepik downloader module loaded
+[BOOT] All imports completed successfully
+[BOOT] MongoDB client created for db=ai_cookies_store
+2026-02-26 07:29:02,866 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:29:02,866 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:29:02,866 - server - INFO - Resend email service initialized
+[BOOT] Creating FastAPI app...
+[BOOT] FastAPI app created successfully
+[BOOT] server.py fully loaded - app ready
+INFO:     Started server process [6301]
+INFO:     Waiting for application startup.
+2026-02-26 07:29:02,944 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:29:02,945 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:29:02,990 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:29:02,990 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:29:02,990 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
 INFO:     Application startup complete.
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
 INFO:     Application shutdown complete.
-INFO:     Finished server process [10101]
-INFO:     Stopping reloader process [9580]
+INFO:     Finished server process [6301]
+INFO:     Stopping reloader process [5964]
 INFO:     Will watch for changes in these directories: ['/app/backend']
 INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [10149] using WatchFiles
+INFO:     Started reloader process [6314] using WatchFiles
 [BOOT] server.py loading started...
 [BOOT] Freepik downloader module loaded
 [BOOT] All imports completed successfully
 [BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-25 21:42:37,517 - server - INFO - CryptoPay initialized successfully
-2026-02-25 21:42:37,517 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:29:08,379 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:29:08,379 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:29:08,379 - server - INFO - Resend email service initialized
 [BOOT] Creating FastAPI app...
 [BOOT] FastAPI app created successfully
 [BOOT] server.py fully loaded - app ready
-INFO:     Started server process [10151]
+INFO:     Started server process [6316]
 INFO:     Waiting for application startup.
-2026-02-25 21:42:37,596 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-25 21:42:37,597 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-25 21:42:37,643 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-25 21:42:37,643 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-25 21:42:37,643 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+2026-02-26 07:29:08,458 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:29:08,459 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:29:08,501 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:29:08,502 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:29:08,502 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
 INFO:     Application startup complete.
-2026-02-25 21:42:45,471 - server - INFO - [BOT] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-25 21:42:45,471 - server - INFO - [BOT] Starting with token: 8426715602:AAGL...-DGqc
-2026-02-25 21:42:45,879 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getMe "HTTP/1.1 200 OK"
-2026-02-25 21:42:45,880 - telegram.ext.Application - INFO - Application started
-2026-02-25 21:42:45,993 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
-2026-02-25 21:42:47,109 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/deleteWebhook "HTTP/1.1 200 OK"
-2026-02-25 21:42:47,109 - server - INFO - [BOT] Polling started successfully on attempt 1
-2026-02-25 21:42:57,455 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:07,571 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:17,687 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:27,802 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:37,918 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:48,034 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:43:58,150 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:08,266 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:18,382 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:28,499 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:38,615 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:48,732 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:44:58,849 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:08,966 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:19,082 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:29,197 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:39,313 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:49,431 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:45:59,546 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:46:09,663 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:46:19,779 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:46:29,898 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:46:40,013 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:46:50,128 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:00,244 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:10,360 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:20,476 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:30,593 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:40,709 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:47:50,825 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:00,939 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:11,055 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:21,173 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:31,288 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:41,403 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:48:51,519 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:49:01,640 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:49:11,756 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:49:21,871 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:49:31,987 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
-2026-02-25 21:49:42,103 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot8426715602:AAGLzJnE5hROhHNWOkTKW_oO-lDUkR-DGqc/getUpdates "HTTP/1.1 200 OK"
+2026-02-26 07:30:50,415 - server - INFO - Password reset email sent to ogmowner890@gmail.com
+2026-02-26 07:31:57,355 - server - INFO - Password reset email sent to ogmowner890@gmail.com
 INFO:     Will watch for changes in these directories: ['/app/backend']
 INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [42] using WatchFiles
+INFO:     Started reloader process [46] using WatchFiles
 [BOOT] server.py loading started...
 [BOOT] Freepik downloader module loaded
 [BOOT] All imports completed successfully
 [BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-25 21:50:46,436 - server - INFO - CryptoPay initialized successfully
-2026-02-25 21:50:46,437 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:46:03,977 - server - INFO - CryptoPay initialized successfully
+2026-02-26 07:46:03,977 - server - INFO - ZiniPay initialized successfully
+2026-02-26 07:46:03,977 - server - INFO - Resend email service initialized
 [BOOT] Creating FastAPI app...
 [BOOT] FastAPI app created successfully
 [BOOT] server.py fully loaded - app ready
-INFO:     Started server process [90]
+INFO:     Started server process [83]
 INFO:     Waiting for application startup.
-2026-02-25 21:50:46,560 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-25 21:50:46,560 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-25 21:50:46,625 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-25 21:50:46,625 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-25 21:50:46,625 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
+2026-02-26 07:46:04,098 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
+2026-02-26 07:46:04,099 - server - INFO - [STARTUP] Updated database with correct token from .env
+2026-02-26 07:46:04,187 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
+2026-02-26 07:46:04,187 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
+2026-02-26 07:46:04,187 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
 INFO:     Application startup complete.
 
 ==> /var/log/supervisor/backend.out.log <==
-INFO:     10.64.128.198:51196 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41816 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41812 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:42420 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41816 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41800 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41816 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41820 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41816 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57570 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
+INFO:     10.208.140.71:41508 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57570 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:41508 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50392 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50402 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:41508 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50410 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50402 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50402 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:57566 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50392 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50392 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50402 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50424 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:50440 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41792 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.128.198:54654 - "POST /api/bot/start HTTP/1.1" 200 OK
-INFO:     10.64.128.198:48956 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:41268 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:46306 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.128.198:43638 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:53076 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:50586 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.135.147:49822 - "POST /api/bot/start HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58928 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58928 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58928 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42316 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58928 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58928 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58942 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42302 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47520 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40532 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40532 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40532 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/store/product-folders/freepik-main HTTP/1.1" 200 OK
-INFO:     10.64.128.198:54518 - "GET /api/store/product-folders/freepik-main HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40532 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39776 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39776 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39790 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39790 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39772 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39790 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:40858 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:56104 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38524 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:56104 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38524 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38524 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:56104 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:56106 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38524 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:49590 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37108 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39390 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39402 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39416 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32806 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32800 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32800 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39390 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39402 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32800 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39402 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32806 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39390 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:32814 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39424 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.128.198:38434 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38434 - "POST /api/bot/start HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58302 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58052 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51738 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58052 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58066 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58052 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58052 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51732 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:51738 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:58052 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:35258 - "GET /api/freepik/info/413070757 HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47132 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47132 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37632 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37632 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37648 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47148 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:37618 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47146 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:42754 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:57324 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38406 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:59866 - "GET /api/freepik/info/413070757 HTTP/1.1" 200 OK
-INFO:     10.64.135.147:53416 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:44014 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41202 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.135.147:35220 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.135.147:39968 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
 [STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.64.135.147:58294 - "POST /api/bot/start HTTP/1.1" 200 OK
-INFO:     10.64.135.147:44792 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41510 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47440 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47454 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47440 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41510 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41510 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41510 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47454 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41522 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41528 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41528 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41528 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47454 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:47458 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41528 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41528 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60064 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60070 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60064 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41536 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60070 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60070 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60070 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:41532 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:60070 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:53026 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:52960 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34208 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.128.198:38116 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.135.147:42012 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39194 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39194 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34334 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39200 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39204 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34334 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34336 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39204 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39200 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39204 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34336 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:39200 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34336 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34336 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:47316 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:51404 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34132 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34132 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40720 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34132 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34132 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40720 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34132 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:34134 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.64.128.198:40708 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.64.135.147:54156 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.64.128.198:37022 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK) for the logging statement added around the  call in  inside the  function.
-        3.  Verify if  is being correctly extracted and passed to the  method.
-        4.  Ensure the  call is being executed and check for any Telegram API errors in the logs.
-    -   **Why fix this issue?** The user explicitly requested the preview image to be attached.
+[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
+INFO:     10.208.140.71:40830 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40864 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40850 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:40278 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40840 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40830 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40864 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40864 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40830 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:40278 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:40278 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:40288 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:40294 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:40868 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:34548 - "POST /api/store/auth/register HTTP/1.1" 400 Bad Request
+INFO:     10.208.140.71:36546 - "POST /api/store/auth/forgot-password HTTP/1.1" 200 OK
+INFO:     10.208.140.72:60404 - "POST /api/store/auth/reset-password HTTP/1.1" 200 OK
+INFO:     10.208.140.72:36588 - "POST /api/store/auth/forgot-password HTTP/1.1" 200 OK
+INFO:     10.208.140.72:55506 - "POST /api/store/auth/reset-password HTTP/1.1" 400 Bad Request
+INFO:     10.208.140.72:55506 - "POST /api/store/auth/reset-password HTTP/1.1" 400 Bad Request
+INFO:     10.208.140.72:44048 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:44064 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55182 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55166 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:44064 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55166 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55182 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55182 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55166 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55194 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55194 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55182 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:44064 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:55182 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58246 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:46712 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39090 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39072 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39336 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39090 - "GET /api/freepik/user-status/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39336 - "GET /api/shop/info HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/freepik/history/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39336 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39342 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39090 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/freepik/user-status/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/freepik/history/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/shop/info HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/freepik/price HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39322 - "GET /api/freepik/price HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39336 - "GET /api/freepik/stats HTTP/1.1" 200 OK
+INFO:     10.208.140.71:39086 - "GET /api/freepik/stats HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39352 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43378 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58458 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:39352 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58478 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43378 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43392 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43378 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/shop/info HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/freepik/price HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/shop/info HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/freepik/price HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58462 - "GET /api/freepik/stats HTTP/1.1" 200 OK
+INFO:     10.208.140.71:43382 - "GET /api/freepik/stats HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52664 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52664 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52682 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52676 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58772 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58786 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58786 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52682 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52698 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52676 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58786 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58772 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58788 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58802 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58830 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58786 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58772 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58810 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58820 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58786 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52698 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52706 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58838 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58838 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52706 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52698 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:52682 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:58830 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56754 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56764 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56754 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56764 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56764 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41970 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:41970 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:56752 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35894 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35894 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35920 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35904 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51260 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51260 - "GET /api/settings/support HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35920 - "GET /api/store/sliders HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35904 - "GET /api/store/featured-products HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51260 - "GET /api/store/categories HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51272 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35904 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51272 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
+INFO:     10.208.140.71:51272 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35904 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:35928 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.71:34482 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
+INFO:     10.208.140.72:52994 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK) for errors related to the Telegram API or the  call within the  function.
+        3.  Verify that the  variable in  is being correctly extracted from the Freepik data.
+        4.  Ensure the  method is being called with the correct  and a valid URL.
+    -   **Why fix this issue?** It's a core UX feature for the bot that the user has repeatedly noted is missing.
     -   **Status:** IN PROGRESS
     -   **Is recurring issue?** Y
     -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
     -   **Blocked on other issue:** None.
 -   **Issue 2: The  command uses the wrong database key**
-    -   **Attempted fixes:** The agent noticed the  command saves to  while the download function reads from . The agent attempted a fix but it appears to be incomplete or incorrect.
+    -   **Attempted fixes:** This is a carry-over issue. The agent previously noted a discrepancy between the key used to set the price () and the key used to read it (). No fix was successfully implemented.
     -   **Next debug checklist:**
         1.  View .
-        2.  Search for the  function and confirm it updates .
-        3.  Search for the  function and confirm it reads the price using .
-        4.  Ensure both functions use the exact same key, .
-    -   **Why fix this issue?** The price setting feature for admins will not work correctly.
+        2.  Locate the  function and confirm the key it writes to in .
+        3.  Locate the  function (and potentially other functions) and confirm the key it reads the price from.
+        4.  Use  to unify the key to  across all functions.
+    -   **Why fix this issue?** The admin's price-setting command for the bot is non-functional.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
     -   **Blocked on other issue:** None.
 
 **In progress Task List**:
--   **Task 1: Complete Shop Info Display on Web Downloader (P0)**
-    -   **Where to resume:** Guide the user on how to set the  and  values in the  collection of the MongoDB database. An admin command could also be created for this.
-    -   **What will be achieved with this?** The shop's branding will appear on the web downloader page as requested.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Frontend
-    -   **Blocked on something:** User needs to provide the shop name and logo URL.
+None.
 
 **Upcoming and Future Tasks**
 -   **Upcoming Tasks:**
-    -   **Task 1 (P0): Style the Freepik Downloader Web Page:** Implement the user's request for a stylish soft Animation, a Good White ui, and a large, full preview of the image. This involves CSS and potentially a library like Framer Motion. The target file is .
-    -   **Task 2 (P1): Implement Admin UI for Floating Support Buttons:** The frontend components and API exist, but the admin panel lacks a settings page to configure the URLs.
-    -   **Task 3 (P1): Deprecate or Clarify API Key Logic:** The  command is a source of confusion. Now that the cookie-based download is stable, this feature should be removed or its limitations (free-tier only) should be made clear to the user.
+    -   **Task 1 (P0): Implement Direct Google Login:** The user wants the Login with Google button to open a direct popup instead of redirecting to a separate auth page. This requires replacing the current Emergent-managed auth flow with a custom implementation using the Google Identity Services API.
+    -   **Task 2 (P1): Add Stylish Soft Animation to Web Downloader:** The user's initial styling request for soft animations on the Freepik downloader page has not yet been implemented. This would involve adding CSS transitions or a library like Framer Motion to .
+    -   **Task 3 (P1): Implement Admin UI for Floating Support Buttons:** An unaddressed task from a previous session to create an admin interface to configure the floating support buttons on the storefront.
 -   **Future Tasks:**
-    -   **Task 1 (P2): Wildcard Subdomain Support:** Implement server-side logic for seller stores (e.g., ).
-    -   **Task 2 (P2): Refactor :** The main backend file is extremely large and complex. It must be broken down into smaller modules (e.g., , , ) for maintainability.
+    -   **Task 1 (P2): Refactor :** This file has become critically large and complex, handling the bot, web API, authentication, and more. It must be broken down into a structured project (e.g., , , , ).
+    -   **Task 2 (P2): Wildcard Subdomain for Resellers:** Implement the mini-website feature promised on the reseller page, likely involving wildcard DNS and dynamic routing based on the subdomain.
 
 **Completed work in this session**
--   **Freepik Downloader Fixed:** Successfully implemented a robust downloader using a Node.js script with  and the stealth plugin, bypassing Freepik's advanced bot detection. The downloader now works reliably without a proxy.
--   **Bot UX Enhancements:**
-    -   Added a Freepik Downloader button to the main keyboard menu.
-    -   Updated the downloader guide text multiple times based on user feedback.
-    -   Enabled downloads by directly pasting a Freepik asset URL (no  command needed).
-    -   Changed Downloads left display to 999+.
--   **Web Downloader Page:**
-    -   Created a new frontend page at .
-    -   Added navigation links in the header and mobile menu.
-    -   Implemented backend APIs (, ) to support the web UI.
-    -   Added an API and frontend logic to display shop name and logo.
-
-**Earlier issues found/mentioned but not fixed**
--   **:** Intermittent  error on bot startup persists, though the automatic retry logic in  handles it. This indicates a potential conflict with another bot instance running with the same token.
-
-**Known issue recurrence from previous fork**
--   **Issue recurrence in previous fork:**  on bot startup.
--   **Recurrence count:** 2+
--   **Status:** NOT STARTED
+-   **Security Vulnerability Patched:** Fixed unauthenticated access to the web downloader API.
+-   **Email Authentication System:** Implemented a full user auth flow (Register, Verify Email, Login, Forgot Password) using Resend for emails.
+-   **Free Download Feature:** Added a 1 free download per day system with a full configuration UI in the admin panel.
+-   **Reseller Page:** Created a new  page with benefits and an application form.
+-   **Email Template Design:** Created a branded HTML email template for all transactional emails.
+-   **Website Branding (SEO/Social):** Updated  with correct title, description, and social media tags.
+-   **UI/UX Fixes:** Made numerous user-requested changes to the text, layout, and functionality of the Freepik downloader page and login page.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Bypassing Bot Detection:** The core technical achievement was overcoming Freepik's advanced bot detection (likely Akamai WAF). This was accomplished not with Playwright or simple HTTP clients, but by using  with the  in Node.js, which effectively spoofs browser fingerprints and automation flags.
--   **Hybrid Language Backend:** Using Python (FastAPI) as the main backend but shelling out to a Node.js script () for a specific, complex task (browser automation) that was more effectively solved with Node.js tooling.
--   **Telegram Bot UX:** Evolving from a simple command () to a more user-friendly experience with main menu buttons, context-aware messages, and handling raw URL inputs.
+-   **Email Authentication:** Full implementation of user registration with email verification (OTP) and password reset functionality using a third-party email service.
+-   **Third-Party API Integration (Resend):** Integrated the Resend API for transactional emails, including handling API key setup, domain verification, and creating custom HTML templates.
+-   **Dynamic Frontend UI:** Building React components that fetch application and user state from the backend and render conditionally. For example, showing Free Download vs. a price, or prompting for login.
+-   **Admin Panel Configuration:** Extending the admin panel to allow business logic configuration (e.g., enabling/disabling free downloads) to be managed by an admin without code changes.
+-   **SEO & Social Sharing:** Modifying the root  file in a React project to add site-wide metadata for search engines and social media platforms.
 
 **key DB schema**
+-   **db.users:** (New collection for email/password auth)
+    -   , , , , , , etc.
 -   **db.settings:**
-    -   :  (Price per download)
     -   : 
-    -   :  (NEW)
-    -   :  (NEW)
--   **db.stock:**
-    -   :  (Stores Netscape-formatted cookie data)
+    -   : 
+    -   : 
+-   **db.freepik_downloads:** (New collection to track downloads)
+    -   , ,  ('free' or 'paid')
+-   **db.reseller_applications:** (New collection)
+    -   , , , , , , etc.
 
 **changes in tech stack**
--   **Added:** Node.js, , , . The backend is now a hybrid Python/Node.js environment.
--   **Installed but Abandoned:** , , , .
+-   **Added:**  Python library for transactional emails.
 
 **All files of reference**
--    (Main application logic)
--    (The core working downloader script)
--    (Wrapper for the Node.js script)
--    (Web downloader UI)
--    (Frontend routing)
--    (Desktop navigation)
--    (Mobile navigation)
+-    (Main logic for API and bot)
+-    (HTML email generation)
+-    (Main web downloader UI)
+-    (All authentication UI)
+-    (Admin controls for Freepik feature)
+-    (Reseller application page)
+-    (Site-wide metadata)
+-    (Stores the Resend API Key)
 
 **Areas that need refactoring**:
--    is critically monolithic and has accumulated more logic for bot handlers, API endpoints, and configuration. It urgently needs to be broken down into a structured project with , , and  directories.
+-   : This file is now critically overloaded. It urgently needs to be broken down into separate modules for authentication, API routes, bot handlers, and database models to ensure maintainability.
+-   : This component has grown quite large and handles many different states (logged out, logged in, free download available, limit reached). It should be refactored into smaller, more focused components.
 
 **key api endpoints**
--    (POST): Fetches Freepik asset information for the web UI.
--    (POST): Triggers a download from the web UI.
--    (GET): Fetches shop name and logo for the web UI.
--   Telegram Commands: , , direct URL handling.
+-   
+-    (Now requires authentication and handles free/paid logic)
+-    (Provides auth state and free download eligibility)
+-    (Provides download counts)
+-   
+-    (Now manages Freepik settings)
 
 **Critical Info for New Agent**
--   The main downloader functionality is **SOLVED**. Do not attempt to re-architect it unless it breaks. The Node.js script  is the key.
--   The user's focus has shifted entirely to **UI/UX improvements** for both the bot and the website.
--   The immediate next steps are to fix the missing preview image in the bot, complete the shop info display on the website, and then implement the user's styling requests for the  page.
--   You will need to guide the user on how to populate  and  in the database so the frontend can display them.
-
-**documents and test reports created in this job**
-None.
-
-**Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Requests adding the Freepik downloader to the website's mobile menu (3-line button). (Implemented)
-2.  **User:** Asks for a fully functional web version of the downloader. (Basic version implemented)
-3.  **User:** Requests styling for the web page: soft animations, white UI, shop logo/name on top, and full image preview. (In Progress)
-4.  **User:** Provides new, more detailed text for the bot's downloader guide message. (Implemented)
-5.  **User:** Clarifies the bot guide text should refer to Freepik asset URL, not just Freepik URL. (Implemented)
-6.  **User:** Asks to add the Freepik downloader to the website. (Implemented)
-7.  **User:** Requests the bot downloader guide to be a bit longer and more descriptive. (Implemented)
-8.  **User:** Specifies that after clicking Freepik Downloader, users should be able to paste a URL directly without an extra command. (Implemented)
-9.  **User:** Asks for the bot downloader guide to be shorter and more user-friendly. (Superseded by later requests)
-10. **User:** Asks for the Freepik Downloader button in the bot to show a guide instead of doing nothing. (Implemented)
-
-**Project Health Check:**
--   **Broken:** None
--   **Mocked:** None
+-   The user authentication system is newly built and relies on the **Resend** service. The API key is in  and the domain  is verified, so it can send emails to any address.
+-   The free download feature is fully controlled from the admin panel. The backend checks the  collection and the user's download history in  to enforce the rules.
+-   The user is highly focused on specific UI text and layout. Always review their screenshots and wording requests carefully before implementing changes.
+-   Several important tasks/bugs from the previous session remain untouched and are now of high priority: fixing the bot's image preview, fixing the bot's  command, and implementing direct Google login.
 
 **3rd Party Integrations**
--   **Telegram Bot API**
--   **Freepik:** Integrated via a custom Node.js script using  and  for web automation and scraping.
+-   **Resend:** Used for all transactional emails (verification, password reset). The API key is configured in .
+-   **Telegram Bot API:** Core of the Telegram bot functionality.
+-   **Freepik:** Accessed via a custom Puppeteer script to automate downloads.
 
-**Testing status**
--   **Testing agent used after significant changes:** NO
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None
--   **Known regressions:** None
-
-**Credentials to test flow:**
--   **Admin Login:**  / 
--   **Telegram Bot Token:** 
--   **Freepik Cookies:** Stored in the  collection in the database.
-
-**What agent forgot to execute**
--   The agent did not verify that the preview image fix for the Telegram bot was actually working. Despite adding code to send a photo, the user's screenshots show it's still missing.
--   The agent identified a price-setting bug ( vs ) but the fix was not completed or verified.
--   The agent did not implement the user's request for stylish soft Animation on the web downloader page.</analysis>
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **User:** Requests update to site title and social media sharing tags. (Implemented)
+2.  **User:** Provides specific text for Telegram login instructions. (Implemented)
+3.  **User:** Asks for styled HTML emails with logo and buttons. (Implemented)
+4.  **User:** Confirms their domain is verified in Resend. (Actioned, updated )
+5.  **User:** Requests to remove pricing tiers from the reseller page and add mini-website benefit. (Implemented)
+6.  **User:** Requests to create a dedicated reseller page. (Implemented)
+7.  **User:** Reports email is not being received due to Resend's free tier limitation. (Investigated, explained, and resolved after domain verification)
+8.  **User:** Reports no OTP is being sent to email. (Investigated and fixed Resend SDK syntax bug)
+9.  **User:** Provides Resend API key and asks about sender email. (Actioned)
+10. **User:** Requests email verification and forgot password functionality. (Implemented)</analysis>
