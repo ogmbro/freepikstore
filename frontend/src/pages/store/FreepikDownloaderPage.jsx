@@ -310,39 +310,6 @@ const FreepikDownloaderPage = () => {
           </p>
         </motion.div>
 
-        {/* Free Download Banner for Logged In Users */}
-        {isLoggedIn && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`rounded-2xl p-4 mb-6 flex items-center justify-between ${
-              isFreeAvailable 
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
-                : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                isFreeAvailable ? 'bg-white/20' : 'bg-slate-200'
-              }`}>
-                <Gift className={`w-5 h-5 ${isFreeAvailable ? 'text-white' : 'text-slate-500'}`} />
-              </div>
-              <div>
-                <p className="font-semibold">
-                  {isFreeAvailable 
-                    ? 'Free Download Available!' 
-                    : 'Free Download Used'}
-                </p>
-                <p className={`text-sm ${isFreeAvailable ? 'text-emerald-100' : 'text-slate-500'}`}>
-                  {isFreeAvailable 
-                    ? 'Download for free' 
-                    : `${downloadPrice} BDT per file`}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
         {/* Login To Download Notice */}
         {!isLoggedIn && (
           <motion.div 
