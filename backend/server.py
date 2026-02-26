@@ -15190,6 +15190,59 @@ async def get_user_transactions(user_id: str):
     
     return {"transactions": transactions}
 
+# Authenticated User Transactions
+@api_router.get("/store/user/transactions")
+async def get_current_user_transactions(request: Request):
+    """Get transactions for the currently logged-in user"""
+    # Get token from header
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    token = auth_header.replace("Bearer ", "")
+    
+    # Decode token to get user_id
+    try:
+        import jwt
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        user_id = payload.get("user_id")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    
+    # Fetch transactions from multiple sources
+    transactions = []
+    
+    # Get from store_transactions
+    store_txs = await db.store_transactions.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    transactions.extend(store_txs)
+    
+    # Get from purchases (as debit transactions)
+    purchases = await db.store_purchases.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    
+    for p in purchases:
+        transactions.append({
+            "type": "debit",
+            "amount": p.get("total_amount", p.get("price", 0)),
+            "description": f"Purchase: {p.get('items', [{}])[0].get('name', 'Product') if p.get('items') else 'Product'}",
+            "created_at": p.get("created_at"),
+            "reference_id": p.get("id")
+        })
+    
+    # Sort by date
+    transactions.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    
+    return {"transactions": transactions[:100]}
+
 # ============== END STORE API ENDPOINTS ==============
 
 # Restart bot with new token
