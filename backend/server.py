@@ -2134,16 +2134,48 @@ async def handle_freepik_download_callback(query, data):
     
     price = pending.get('price', 5.0)
     if user.get('balance', 0) < price:
-        await query.message.edit_text(
-            f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
-            parse_mode='Markdown'
-        )
+        try:
+            # Try to edit as text first
+            await query.message.edit_text(
+                f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
+                parse_mode='Markdown'
+            )
+        except Exception:
+            # If it's a photo message, edit caption or reply
+            try:
+                await query.message.edit_caption(
+                    caption=f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
+                    parse_mode='Markdown'
+                )
+            except Exception:
+                await query.message.reply_text(
+                    f"❌ *Insufficient balance!*\n\nRequired: {price:.2f} {user.get('currency', 'BDT')}",
+                    parse_mode='Markdown'
+                )
         return
     
-    await query.message.edit_text(
-        f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
-        parse_mode='Markdown'
-    )
+    # Show downloading status
+    try:
+        await query.message.edit_text(
+            f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
+            parse_mode='Markdown'
+        )
+    except Exception:
+        try:
+            await query.message.edit_caption(
+                caption=f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
+                parse_mode='Markdown'
+            )
+        except Exception:
+            # Delete original and send new message
+            try:
+                await query.message.delete()
+            except:
+                pass
+            status_msg = await query.message.reply_text(
+                f"🔄 *Downloading {selected_format}...*\n\n_Using Freepik Downloader..._",
+                parse_mode='Markdown'
+            )
     
     try:
         url = pending.get('url', '')
