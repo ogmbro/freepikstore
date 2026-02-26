@@ -86,7 +86,14 @@ const ResellerPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.email || !formData.phone) {
+    // Check if user is logged in
+    if (!isLoggedIn) {
+      toast.error('Please login to apply as a reseller');
+      navigate('/store/login?redirect=/store/reseller');
+      return;
+    }
+    
+    if (!formData.name || !formData.email || !formData.phone || !formData.platform_link) {
       toast.error('Please fill in all required fields');
       return;
     }
