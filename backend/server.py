@@ -16505,36 +16505,6 @@ async def download_freepik_asset(request: dict):
     except Exception as e:
         logger.error(f"[API] Freepik download error: {e}")
         return {"error": str(e)}
-                
-                # Log the download
-                await db.download_logs.insert_one({
-                    "id": generate_id(),
-                    "user_id": str(user_id),
-                    "resource_id": resource_id,
-                    "url": url,
-                    "format": selected_format,
-                    "price": download_price,
-                    "source": "web",
-                    "downloaded_at": datetime.now(timezone.utc).isoformat()
-                })
-                
-                logger.info(f"[WEB DL] User {user_id} downloaded {resource_id}, deducted {download_price} BDT, new balance: {new_balance}")
-                
-                return StreamingResponse(
-                    io.BytesIO(result['buffer']),
-                    media_type='application/octet-stream',
-                    headers={
-                        'Content-Disposition': f'attachment; filename="{filename}"'
-                    }
-                )
-            else:
-                return {"error": "Download failed - no data returned"}
-        else:
-            return {"error": "Downloader not available"}
-            
-    except Exception as e:
-        logger.error(f"[API] Freepik download error: {e}")
-        return {"error": str(e)}
 
 
 
