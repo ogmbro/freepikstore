@@ -2268,7 +2268,9 @@ async def handle_freepik_download_callback(query, data):
 📦 Format: *{selected_format}*
 💰 Charged: *{price:.2f} {user.get('currency', 'BDT')}*
 💵 New Balance: *{new_balance:.2f} {user.get('currency', 'BDT')}*
-━━━━━━━━━━━━━━━━━━━━""",
+━━━━━━━━━━━━━━━━━━━━
+
+✅ *Licensed file* - Downloaded via official Freepik Premium account.""",
             parse_mode='Markdown'
         )
         
