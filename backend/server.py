@@ -17037,44 +17037,87 @@ async def download_freepik_asset(request: dict):
             if user_balance < download_price:
                 return {"error": f"Free limit reached. Need {download_price} BDT but have {user_balance:.2f} BDT"}
         
-        # Get cookies from stock
-        stock = await db.stock.find_one(
-            {'sold': {'$ne': True}},
+        # Get ALL cookies from stock for rotation
+        stock_accounts = await db.stock.find(
+            {'sold': {'$ne': True}, 'file_content': {'$exists': True}},
             {'_id': 0}
-        )
+        ).to_list(100)
         
-        if not stock or not stock.get('file_content'):
-            return {"error": "No valid cookies available"}
+        if not stock_accounts:
+            return {"error": "No valid cookies available in stock"}
         
         import base64
-        cookie_content = base64.b64decode(stock['file_content']).decode('utf-8', errors='replace')
+        all_cookies = []
+        for stock in stock_accounts:
+            if not stock.get('file_content'):
+                continue
+            cookie_content = base64.b64decode(stock['file_content']).decode('utf-8', errors='replace')
+            
+            # Parse cookies
+            cookie_parts = []
+            for line in cookie_content.split('\n'):
+                line = line.strip()
+                if line and not line.startswith('#') and '\t' in line:
+                    parts = line.split('\t')
+                    if len(parts) >= 7:
+                        cookie_parts.append(f'{parts[5]}={parts[6]}')
+            
+            if cookie_parts:
+                all_cookies.append({
+                    'stock_id': stock.get('id'),
+                    'email': stock.get('email', 'Unknown'),
+                    'cookie_string': '; '.join(cookie_parts)
+                })
         
-        # Parse cookies
-        cookie_parts = []
-        for line in cookie_content.split('\n'):
-            line = line.strip()
-            if line and not line.startswith('#') and '\t' in line:
-                parts = line.split('\t')
-                if len(parts) >= 7:
-                    cookie_parts.append(f'{parts[5]}={parts[6]}')
-        cookie_string = '; '.join(cookie_parts)
+        if not all_cookies:
+            return {"error": "No valid cookies found in stock files"}
+        
+        logger.info(f"[WEB DL] Found {len(all_cookies)} valid cookie(s)")
         
         proxy = settings.get('download_proxy', '')
+        api_key = settings.get('freepik_api_key', '')
         
-        # Set up downloader
+        # Try all cookies until one works
+        file_buffer = None
+        filename = None
+        download_error = None
+        tried_count = 0
+        
         if FREEPIK_DOWNLOADER_AVAILABLE:
-            freepik_downloader.set_cookies_from_string(cookie_string)
+            if api_key:
+                freepik_downloader.set_api_key(api_key)
             if proxy:
                 freepik_downloader.set_proxy(proxy)
             
-            api_key = settings.get('freepik_api_key', '')
-            if api_key:
-                freepik_downloader.set_api_key(api_key)
+            for cookie_data in all_cookies:
+                tried_count += 1
+                logger.info(f"[WEB DL] Trying cookie {tried_count}/{len(all_cookies)}: {cookie_data['email']}")
+                
+                freepik_downloader.set_cookies_from_string(cookie_data['cookie_string'])
+                
+                try:
+                    result = await freepik_downloader.download_asset(resource_id, url, selected_format)
+                    
+                    if result and result.get('buffer'):
+                        file_buffer = result['buffer']
+                        filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
+                        logger.info(f"[WEB DL] ✅ Download success with {cookie_data['email']}")
+                        break
+                    elif result and result.get('error'):
+                        download_error = result.get('error')
+                        logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} failed: {download_error}")
+                        
+                        # Mark invalid cookies
+                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower():
+                            await db.stock.update_one(
+                                {"id": cookie_data['stock_id']},
+                                {"$set": {"is_valid": False, "validation_error": download_error}}
+                            )
+                except Exception as e:
+                    download_error = str(e)
+                    logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} exception: {e}")
             
-            # Download
-            result = await freepik_downloader.download_asset(resource_id, url, selected_format)
-            
-            if result and result.get('buffer'):
+            if file_buffer:
                 filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
                 
                 # Deduct balance only if NOT a free download
