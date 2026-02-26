@@ -276,6 +276,8 @@ class SettingsUpdate(BaseModel):
     freepik_free_daily_limit: Optional[int] = None
     shop_name: Optional[str] = None
     shop_logo: Optional[str] = None
+    # Social group links
+    social_groups: Optional[dict] = None
 
 class AdminLogin(BaseModel):
     password: str
