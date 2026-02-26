@@ -246,6 +246,34 @@ const ResellerPage = () => {
             </p>
           </div>
 
+          {/* Login Required Notice */}
+          {!isLoggedIn && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`p-6 rounded-2xl mb-8 border-2 border-dashed ${isDark ? 'bg-gray-900 border-violet-500/50' : 'bg-violet-50 border-violet-300'}`}
+            >
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 bg-violet-100 rounded-full flex items-center justify-center mb-4">
+                  <LogIn className="w-8 h-8 text-violet-500" />
+                </div>
+                <h3 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                  Login Required
+                </h3>
+                <p className={`mb-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  You need to be logged in to apply as a reseller
+                </p>
+                <Link
+                  to="/store/login?redirect=/store/reseller"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-violet-500 text-white rounded-xl hover:bg-violet-600 transition-all font-medium"
+                >
+                  <LogIn className="w-5 h-5" />
+                  Login to Continue
+                </Link>
+              </div>
+            </motion.div>
+          )}
+
           {applied ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -274,7 +302,7 @@ const ResellerPage = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               onSubmit={handleSubmit}
-              className={`p-8 rounded-2xl ${isDark ? 'bg-gray-900' : 'bg-white shadow-lg'}`}
+              className={`p-8 rounded-2xl ${isDark ? 'bg-gray-900' : 'bg-white shadow-lg'} ${!isLoggedIn ? 'opacity-60 pointer-events-none' : ''}`}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
@@ -290,6 +318,7 @@ const ResellerPage = () => {
                     } focus:outline-none focus:ring-2 focus:ring-violet-500`}
                     placeholder="Your name"
                     required
+                    disabled={!isLoggedIn}
                   />
                 </div>
                 <div>
@@ -305,6 +334,7 @@ const ResellerPage = () => {
                     } focus:outline-none focus:ring-2 focus:ring-violet-500`}
                     placeholder="you@example.com"
                     required
+                    disabled={!isLoggedIn}
                   />
                 </div>
               </div>
@@ -323,6 +353,7 @@ const ResellerPage = () => {
                     } focus:outline-none focus:ring-2 focus:ring-violet-500`}
                     placeholder="+880 1XXX-XXXXXX"
                     required
+                    disabled={!isLoggedIn}
                   />
                 </div>
                 <div>
@@ -337,8 +368,33 @@ const ResellerPage = () => {
                       isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
                     } focus:outline-none focus:ring-2 focus:ring-violet-500`}
                     placeholder="@username"
+                    disabled={!isLoggedIn}
                   />
                 </div>
+              </div>
+
+              {/* Seller Platform Link - NEW FIELD */}
+              <div className="mb-4">
+                <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <span className="flex items-center gap-2">
+                    <ExternalLink className="w-4 h-4" />
+                    Seller Platform Link *
+                  </span>
+                </label>
+                <input
+                  type="url"
+                  value={formData.platform_link}
+                  onChange={(e) => setFormData({ ...formData, platform_link: e.target.value })}
+                  className={`w-full px-4 py-3 rounded-xl border ${
+                    isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
+                  } focus:outline-none focus:ring-2 focus:ring-violet-500`}
+                  placeholder="https://your-shop.com or Facebook Page/Group link"
+                  required
+                  disabled={!isLoggedIn}
+                />
+                <p className={`mt-1 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  Enter your existing shop link (Website, Facebook Page, Daraz, etc.)
+                </p>
               </div>
 
               <div className="mb-4">
@@ -351,6 +407,7 @@ const ResellerPage = () => {
                   className={`w-full px-4 py-3 rounded-xl border ${
                     isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
                   } focus:outline-none focus:ring-2 focus:ring-violet-500`}
+                  disabled={!isLoggedIn}
                 >
                   <option value="">Select experience level</option>
                   <option value="none">No experience</option>
@@ -372,12 +429,13 @@ const ResellerPage = () => {
                     isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
                   } focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none`}
                   placeholder="Tell us about yourself and your goals..."
+                  disabled={!isLoggedIn}
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !isLoggedIn}
                 className="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-500 text-white font-bold rounded-xl hover:from-violet-600 hover:to-purple-600 disabled:opacity-50 flex items-center justify-center gap-2 transition-all"
               >
                 {loading ? (
