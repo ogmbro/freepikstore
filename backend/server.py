@@ -16442,16 +16442,19 @@ async def download_freepik_asset(request: dict):
         # Get settings
         settings = await get_settings()
         download_price = settings.get('freepik_download_price', 5.0)
-        free_daily_limit = settings.get('freepik_free_daily_limit', 1)
+        free_enabled = settings.get('freepik_free_enabled', True)
+        free_daily_limit = settings.get('freepik_free_daily_limit', 1) if free_enabled else 0
         
-        # Check if user has free downloads today
-        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-        today_downloads = await db.download_logs.count_documents({
-            "user_id": str(user_id),
-            "downloaded_at": {"$gte": today_start.isoformat()}
-        })
+        # Check if user has free downloads today (only if free is enabled)
+        is_free_download = False
+        if free_enabled and free_daily_limit > 0:
+            today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+            today_downloads = await db.download_logs.count_documents({
+                "user_id": str(user_id),
+                "downloaded_at": {"$gte": today_start.isoformat()}
+            })
+            is_free_download = today_downloads < free_daily_limit
         
-        is_free_download = today_downloads < free_daily_limit
         actual_price = 0 if is_free_download else download_price
         
         # If not free, check balance
