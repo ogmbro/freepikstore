@@ -143,11 +143,58 @@ async function downloadAsset(options) {
             throw new Error('Access denied - IP blocked by Freepik');
         }
 
+        // Check if user is logged in by looking for "Sign in" button
+        const isLoggedIn = await page.evaluate(() => {
+            const signInBtn = document.querySelector('a[href*="login"], button:has-text("Sign in")');
+            const hasSignIn = document.body.innerHTML.includes('Sign in') && document.body.innerHTML.includes('Get started');
+            return !hasSignIn;
+        });
+
+        if (!isLoggedIn) {
+            console.log(`[PUPPETEER] User not logged in - cookies may be invalid or expired`);
+            throw new Error('Cookies invalid or expired - please update Freepik cookies in admin panel');
+        }
+
         // Wait for and click download button
         console.log(`[PUPPETEER] Looking for download button...`);
-        await page.waitForSelector('[data-cy="download-button"]', { timeout: 15000 });
+        
+        // Try multiple selectors for download button
+        const downloadSelectors = [
+            '[data-cy="download-button"]',
+            'button[data-testid="download-button"]',
+            'a[download]',
+            'button:has-text("Download")',
+            '[class*="download"] button',
+            'a[href*="download"]'
+        ];
+        
+        let downloadBtn = null;
+        for (const selector of downloadSelectors) {
+            try {
+                downloadBtn = await page.waitForSelector(selector, { timeout: 5000 });
+                if (downloadBtn) {
+                    console.log(`[PUPPETEER] Found download button with selector: ${selector}`);
+                    break;
+                }
+            } catch (e) {
+                continue;
+            }
+        }
+        
+        if (!downloadBtn) {
+            // Take screenshot for debugging
+            console.log('[PUPPETEER] Download button not found, checking page state...');
+            const pageState = await page.evaluate(() => {
+                return {
+                    buttons: Array.from(document.querySelectorAll('button')).map(b => b.textContent.trim().substring(0,30)).slice(0,10),
+                    hasDownloadText: document.body.innerHTML.toLowerCase().includes('download')
+                };
+            });
+            console.log(`[PUPPETEER] Page state: ${JSON.stringify(pageState)}`);
+            throw new Error('Download button not found - page structure may have changed');
+        }
 
-        const btn = await page.$('[data-cy="download-button"]');
+        const btn = downloadBtn;
         if (!btn) {
             throw new Error('Download button not found');
         }
