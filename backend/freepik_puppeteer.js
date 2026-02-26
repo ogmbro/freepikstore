@@ -12,7 +12,6 @@ puppeteer.use(StealthPlugin());
 
 // Try multiple possible chrome paths
 const CHROME_PATHS = [
-    '/root/.cache/puppeteer/chrome/linux_arm-145.0.7632.77/chrome-linux64/chrome',
     '/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell',
     '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
