@@ -434,6 +434,144 @@ export default function Settings() {
         </div>
       )}
 
+      {/* Freepik Settings Tab */}
+      {activeTab === "freepik" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Free Download Settings */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Gift className="w-5 h-5 text-emerald-400" />
+                Free Download Settings
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-zinc-800/50 rounded-lg">
+                <div>
+                  <Label className="text-zinc-200">Enable Free Downloads</Label>
+                  <p className="text-xs text-zinc-500">Allow users to download for free</p>
+                </div>
+                <Switch
+                  checked={settings.freepik_free_enabled}
+                  onCheckedChange={(checked) => setSettings(prev => ({
+                    ...prev,
+                    freepik_free_enabled: checked
+                  }))}
+                  data-testid="freepik-free-toggle"
+                />
+              </div>
+              
+              {settings.freepik_free_enabled && (
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Free Downloads Per Day</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={settings.freepik_free_daily_limit || 1}
+                      onChange={(e) => setSettings(prev => ({
+                        ...prev,
+                        freepik_free_daily_limit: parseInt(e.target.value) || 1
+                      }))}
+                      className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                      data-testid="freepik-free-limit-input"
+                    />
+                    <span className="text-zinc-500">per user per day</span>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Pricing Settings */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-blue-400" />
+                Download Pricing
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Price Per Download (BDT)</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-500">৳</span>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={settings.freepik_download_price || 5}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      freepik_download_price: parseFloat(e.target.value) || 0
+                    }))}
+                    className="w-32 bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="freepik-price-input"
+                  />
+                  <span className="text-zinc-500">per file</span>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Price charged after free download limit is reached
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Shop Branding */}
+          <Card className="bg-zinc-900/50 border-zinc-800 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Store className="w-5 h-5 text-purple-400" />
+                Shop Branding
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Shop Name</Label>
+                  <Input
+                    type="text"
+                    value={settings.shop_name || ''}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      shop_name: e.target.value
+                    }))}
+                    placeholder="Ai Bazaar"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="shop-name-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-zinc-400">Shop Logo URL</Label>
+                  <Input
+                    type="url"
+                    value={settings.shop_logo || ''}
+                    onChange={(e) => setSettings(prev => ({
+                      ...prev,
+                      shop_logo: e.target.value
+                    }))}
+                    placeholder="https://example.com/logo.png"
+                    className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                    data-testid="shop-logo-input"
+                  />
+                </div>
+              </div>
+              {settings.shop_logo && (
+                <div className="flex items-center gap-3 p-3 bg-zinc-800/50 rounded-lg">
+                  <img 
+                    src={settings.shop_logo} 
+                    alt="Shop Logo Preview" 
+                    className="w-12 h-12 rounded-lg object-cover"
+                  />
+                  <span className="text-sm text-zinc-400">Logo Preview</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Bot Config Tab */}
       {activeTab === "bot" && (
         <div className="space-y-6">
