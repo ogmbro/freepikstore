@@ -13652,7 +13652,16 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     elif sort == "newest":
         pass  # Already in default order
     
-    return {"products": products}
+    # Filter out demo/invalid products (price 0, name is N/A or empty)
+    valid_products = [
+        p for p in products 
+        if p.get("price", 0) > 0 
+        and p.get("name") 
+        and p.get("name").upper() != "N/A"
+        and p.get("name").strip() != ""
+    ]
+    
+    return {"products": valid_products}
 
 @api_router.get("/store/products/featured")
 async def get_featured_products():
