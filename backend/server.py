@@ -12506,8 +12506,20 @@ async def create_zinipay_payment(amount: float, user_telegram_id: str, username:
     # Generate unique invoice ID
     invoice_id = str(uuid.uuid4())
     
-    # Get the base URL for webhooks
-    base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://download-studio-2.preview.emergentagent.com')
+    # Get the base URL for webhooks - prefer custom domain from settings
+    settings = await get_settings()
+    custom_domain = settings.get('custom_domain', '')
+    
+    if custom_domain:
+        # Use custom domain (e.g., https://aibazaar.store)
+        base_url = custom_domain.rstrip('/')
+        if not base_url.startswith('http'):
+            base_url = f"https://{base_url}"
+    else:
+        # Fallback to environment variable
+        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://download-studio-2.preview.emergentagent.com')
+    
+    logger.info(f"[ZiniPay] Using base URL: {base_url}")
     
     payload = {
         "amount": str(amount),
