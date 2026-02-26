@@ -13377,6 +13377,81 @@ async def get_bot_purchases(telegram_id: str):
     
     return {"purchases": purchases}
 
+
+# Reseller Application
+class ResellerApplication(BaseModel):
+    name: str
+    email: str
+    phone: str
+    telegram: Optional[str] = None
+    experience: Optional[str] = None
+    reason: Optional[str] = None
+    user_id: Optional[str] = None
+
+@api_router.post("/reseller/apply")
+async def apply_reseller(application: ResellerApplication):
+    """Submit reseller application"""
+    # Check if already applied
+    existing = await db.reseller_applications.find_one({"email": application.email.lower()})
+    if existing:
+        raise HTTPException(status_code=400, detail="You have already applied. We'll contact you soon.")
+    
+    app_data = {
+        "id": generate_id(),
+        "name": application.name,
+        "email": application.email.lower(),
+        "phone": application.phone,
+        "telegram": application.telegram,
+        "experience": application.experience,
+        "reason": application.reason,
+        "user_id": application.user_id,
+        "status": "pending",
+        "applied_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.reseller_applications.insert_one(app_data)
+    
+    # Send notification email to admin if configured
+    if RESEND_API_KEY:
+        try:
+            settings = await get_settings()
+            shop_name = settings.get('shop_name', 'Ai Bazaar')
+            admin_email = settings.get('admin_email', 'gokuxogm1@gmail.com')
+            
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": [admin_email],
+                "subject": f"New Reseller Application - {shop_name}",
+                "html": f"""
+                <h2>New Reseller Application</h2>
+                <p><strong>Name:</strong> {application.name}</p>
+                <p><strong>Email:</strong> {application.email}</p>
+                <p><strong>Phone:</strong> {application.phone}</p>
+                <p><strong>Telegram:</strong> {application.telegram or 'N/A'}</p>
+                <p><strong>Experience:</strong> {application.experience or 'N/A'}</p>
+                <p><strong>Reason:</strong> {application.reason or 'N/A'}</p>
+                """
+            })
+        except Exception as e:
+            logger.error(f"Failed to send reseller notification: {e}")
+    
+    return {"success": True, "message": "Application submitted successfully"}
+
+@api_router.get("/admin/reseller-applications")
+async def get_reseller_applications():
+    """Get all reseller applications (admin only)"""
+    applications = await db.reseller_applications.find({}, {"_id": 0}).sort("applied_at", -1).to_list(100)
+    return {"applications": applications}
+
+@api_router.put("/admin/reseller-applications/{app_id}")
+async def update_reseller_application(app_id: str, status: str):
+    """Update reseller application status (admin only)"""
+    await db.reseller_applications.update_one(
+        {"id": app_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"success": True}
+
 # Store Products
 @api_router.get("/store/products")
 async def get_store_products(category: str = None, sort: str = "newest"):
