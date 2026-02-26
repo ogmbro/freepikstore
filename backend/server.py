@@ -16381,7 +16381,7 @@ async def get_freepik_download_history(user_id: str):
 
 @app.post("/api/freepik/download")
 async def download_freepik_asset(request: dict):
-    """Download Freepik asset via web API - REQUIRES AUTH & BALANCE"""
+    """Download Freepik asset via web API - FREE daily limit or pay per download"""
     try:
         resource_id = request.get('resourceId')
         url = request.get('url')
@@ -16404,14 +16404,26 @@ async def download_freepik_asset(request: dict):
         if not user:
             return {"error": "User not found. Please login first."}
         
-        # Get download price from settings
+        # Get settings
         settings = await get_settings()
         download_price = settings.get('freepik_download_price', 5.0)
+        free_daily_limit = settings.get('freepik_free_daily_limit', 1)
         
-        # SECURITY: Check user balance
-        user_balance = user.get('balance', 0)
-        if user_balance < download_price:
-            return {"error": f"Insufficient balance. Need {download_price} BDT but have {user_balance:.2f} BDT"}
+        # Check if user has free downloads today
+        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        today_downloads = await db.download_logs.count_documents({
+            "user_id": str(user_id),
+            "downloaded_at": {"$gte": today_start.isoformat()}
+        })
+        
+        is_free_download = today_downloads < free_daily_limit
+        actual_price = 0 if is_free_download else download_price
+        
+        # If not free, check balance
+        if not is_free_download:
+            user_balance = user.get('balance', 0)
+            if user_balance < download_price:
+                return {"error": f"Free limit reached. Need {download_price} BDT but have {user_balance:.2f} BDT"}
         
         # Get cookies from stock
         stock = await db.stock.find_one(
@@ -16453,12 +16465,46 @@ async def download_freepik_asset(request: dict):
             if result and result.get('buffer'):
                 filename = result.get('filename', f'freepik_{resource_id}.{selected_format.lower()}')
                 
-                # DEDUCT BALANCE after successful download
-                new_balance = user_balance - download_price
-                await db.users.update_one(
-                    {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
-                    {"$set": {"balance": new_balance}}
+                # Deduct balance only if NOT a free download
+                if not is_free_download:
+                    user_balance = user.get('balance', 0)
+                    new_balance = user_balance - download_price
+                    await db.users.update_one(
+                        {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+                        {"$set": {"balance": new_balance}}
+                    )
+                
+                # Log the download
+                await db.download_logs.insert_one({
+                    "id": generate_id(),
+                    "user_id": str(user_id),
+                    "resource_id": resource_id,
+                    "url": url,
+                    "format": selected_format,
+                    "price": actual_price,
+                    "is_free": is_free_download,
+                    "source": "web",
+                    "downloaded_at": datetime.now(timezone.utc).isoformat()
+                })
+                
+                price_msg = "FREE" if is_free_download else f"{download_price} BDT"
+                logger.info(f"[WEB DL] User {user_id} downloaded {resource_id} ({price_msg})")
+                
+                return StreamingResponse(
+                    io.BytesIO(result['buffer']),
+                    media_type='application/octet-stream',
+                    headers={
+                        'Content-Disposition': f'attachment; filename="{filename}"'
+                    }
                 )
+            else:
+                return {"error": "Download failed - no data returned"}
+        else:
+            return {"error": "Downloader not available"}
+            
+    except Exception as e:
+        logger.error(f"[API] Freepik download error: {e}")
+        return {"error": str(e)}
                 
                 # Log the download
                 await db.download_logs.insert_one({
