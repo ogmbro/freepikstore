@@ -304,13 +304,13 @@ const FreepikDownloaderPage = () => {
           </motion.div>
           
           {/* Freepik Logo */}
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-[#0E60FF] rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30">
-              <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
+            <div className="w-12 h-12 bg-[#0E60FF] rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30">
+              <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M4 4h16v2H4V4zm0 4h10v2H4V8zm0 4h16v2H4v-2zm0 4h8v2H4v-2z"/>
               </svg>
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-800">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 text-center">
               Freepik Premium Downloader
             </h2>
           </div>
