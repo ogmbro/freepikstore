@@ -16312,6 +16312,41 @@ async def get_freepik_download_price():
         return {"price": 5.0, "currency": "BDT"}
 
 
+@app.get("/api/freepik/stats")
+async def get_freepik_download_stats():
+    """Get total and today's download stats"""
+    try:
+        # Total downloads
+        total = await db.download_logs.count_documents({"source": "web"})
+        
+        # Today's downloads
+        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        today = await db.download_logs.count_documents({
+            "source": "web",
+            "downloaded_at": {"$gte": today_start.isoformat()}
+        })
+        
+        return {"total": total, "today": today}
+    except Exception as e:
+        logger.error(f"[API] Stats error: {e}")
+        return {"total": 0, "today": 0}
+
+
+@app.get("/api/freepik/history/{user_id}")
+async def get_freepik_download_history(user_id: str):
+    """Get user's download history"""
+    try:
+        history = await db.download_logs.find(
+            {"user_id": str(user_id), "source": "web"},
+            {"_id": 0}
+        ).sort("downloaded_at", -1).limit(10).to_list(10)
+        
+        return {"history": history}
+    except Exception as e:
+        logger.error(f"[API] History error: {e}")
+        return {"history": []}
+
+
 @app.post("/api/freepik/download")
 async def download_freepik_asset(request: dict):
     """Download Freepik asset via web API - REQUIRES AUTH & BALANCE"""
