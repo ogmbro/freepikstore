@@ -281,9 +281,16 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
 
 
 async def download_preview_image(image_url: str, title: str) -> Dict[str, Any]:
-    """Download preview image"""
+    """Download preview image - non-blocking"""
+    import asyncio
+    loop = asyncio.get_event_loop()
+    
     proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
-    resp = curl_requests.get(image_url, impersonate='chrome120', proxies=proxies, timeout=30)
+    
+    def sync_get():
+        return curl_requests.get(image_url, impersonate='chrome120', proxies=proxies, timeout=30)
+    
+    resp = await loop.run_in_executor(None, sync_get)
     
     if resp.status_code != 200:
         raise Exception("Failed to fetch the preview image")
