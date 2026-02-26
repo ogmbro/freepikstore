@@ -12746,6 +12746,18 @@ class StoreUserLogin(BaseModel):
     email: str
     password: str
 
+class EmailVerificationRequest(BaseModel):
+    email: str
+    code: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+    code: str
+    new_password: str
+
 class StoreCheckout(BaseModel):
     user_id: str
     items: List[dict]
