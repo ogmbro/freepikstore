@@ -2211,6 +2211,7 @@ async def handle_freepik_download_callback(query, data):
                 break
         
         # Use freepik_downloader module
+        download_error = None
         if FREEPIK_DOWNLOADER_AVAILABLE:
             logger.info(f"[DL-CB] Using freepik_downloader module")
             
@@ -2240,26 +2241,35 @@ async def handle_freepik_download_callback(query, data):
                     file_buffer = result['buffer']
                     filename = result.get('filename', filename)
                     logger.info(f"[DL-CB] Downloaded via freepik_downloader: {len(file_buffer)} bytes")
+                elif result and result.get('error'):
+                    download_error = result.get('error')
+                    logger.error(f"[DL-CB] freepik_downloader error: {download_error}")
                 else:
+                    download_error = "No data returned from downloader"
                     logger.error(f"[DL-CB] freepik_downloader returned no data")
                     
             except Exception as e:
+                download_error = str(e)
                 logger.error(f"[DL-CB] freepik_downloader error: {e}")
                 import traceback
                 traceback.print_exc()
         else:
+            download_error = "Freepik downloader module not available"
             logger.error(f"[DL-CB] freepik_downloader module not available")
         
         # Check result
         if not file_buffer:
-            error_msg = (
-                f"❌ *Could not download {selected_format}*\n\n"
-                "Possible reasons:\n"
-                "• API key may be invalid\n"
-                "• No valid cookies in stock\n"
-                "• Asset requires premium access\n\n"
-                "_Contact admin for help._"
-            )
+            error_msg = f"❌ *Could not download {selected_format}*\n\n"
+            if download_error:
+                error_msg += f"*Error:* `{download_error[:300]}`"
+            else:
+                error_msg += (
+                    "Possible reasons:\n"
+                    "• API key may be invalid\n"
+                    "• No valid cookies in stock\n"
+                    "• Asset requires premium access"
+                )
+            error_msg += "\n\n_Contact admin for help._"
             try:
                 await query.message.edit_text(error_msg, parse_mode='Markdown')
             except Exception:
