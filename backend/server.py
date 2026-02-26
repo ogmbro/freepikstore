@@ -930,7 +930,7 @@ Free accounts are rejected.
 📧 Email: `{email}`
 🎯 Plan: *{plan}*
 {country_flag} Country: *{country}*
-{credits_display}
+{credits_display}{downloads_display}
 ━━━━━━━━━━━━━━━━━━━━
 {team_info}━━━━━━━━━━━━━━━━━━━━
 {status_icon} Status: *{status_text}*{price_note}
