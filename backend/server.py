@@ -794,6 +794,10 @@ _Use /madd for bulk upload WITHOUT validation_
         next_billing = validation.get('next_billing', 'N/A')
         payment_brand = validation.get('payment_brand', 'N/A')
         card_last4 = validation.get('card_last4', '')
+        # Download limit info
+        downloads_available = validation.get('downloads_available', 0)
+        downloads_limit = validation.get('downloads_limit', 0)
+        downloads_used = validation.get('downloads_used', 0)
         
         # REJECT FREE/Invalid accounts - only add premium accounts
         if not is_valid or not is_premium:
