@@ -17165,12 +17165,40 @@ async def download_freepik_asset(request: dict):
                         download_error = result.get('error')
                         logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} failed: {download_error}")
                         
-                        # Mark invalid cookies
-                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower():
+                        # Mark invalid cookies and notify admin
+                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower() or 'login' in download_error.lower() or 'limit' in download_error.lower():
                             await db.stock.update_one(
                                 {"id": cookie_data['stock_id']},
                                 {"$set": {"is_valid": False, "validation_error": download_error}}
                             )
+                            
+                            # Send notification to admin via bot
+                            try:
+                                admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                                if admin_ids_str and bot_application and bot_application.bot:
+                                    admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
+                                    notification_msg = f"""⚠️ *Cookie Alert!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{cookie_data['email']}`
+❌ Status: *Invalid/Expired*
+📝 Error: `{download_error[:150]}`
+🌐 Source: Web Download
+━━━━━━━━━━━━━━━━━━━━
+
+_Please add new cookies or remove this account._"""
+                                    
+                                    for admin_id in admin_ids:
+                                        try:
+                                            await bot_application.bot.send_message(
+                                                chat_id=admin_id,
+                                                text=notification_msg,
+                                                parse_mode='Markdown'
+                                            )
+                                        except:
+                                            pass
+                            except:
+                                pass
                 except Exception as e:
                     download_error = str(e)
                     logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} exception: {e}")
