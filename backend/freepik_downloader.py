@@ -141,7 +141,15 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
     Download asset using Puppeteer (Node.js)
     Returns: { buffer, filename }
     """
+    import asyncio
+    
     logger.info(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}, format={selected_format}")
+    
+    # Helper to run blocking curl requests in executor
+    loop = asyncio.get_event_loop()
+    
+    def sync_curl_get(url, **kwargs):
+        return curl_requests.get(url, **kwargs)
     
     # First try API download (works for non-premium or if user has premium API key)
     if FREEPIK_API_KEY:
@@ -150,13 +158,14 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
             headers = {"x-freepik-api-key": FREEPIK_API_KEY}
             proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
             
-            resp = curl_requests.get(
+            # Run in executor to not block
+            resp = await loop.run_in_executor(None, lambda: sync_curl_get(
                 f"{FREEPIK_API_BASE}/resources/{resource_id}/download",
                 headers=headers,
                 proxies=proxies,
                 impersonate='chrome120',
                 timeout=30
-            )
+            ))
             
             if resp.status_code == 200:
                 download_data = resp.json()
@@ -165,7 +174,9 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                 
                 if file_url:
                     logger.info(f"[FREEPIK-DL] Got file URL from API, downloading...")
-                    file_resp = curl_requests.get(file_url, impersonate='chrome120', proxies=proxies, timeout=60)
+                    file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
+                        file_url, impersonate='chrome120', proxies=proxies, timeout=60
+                    ))
                     if file_resp.status_code == 200:
                         logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes via API")
                         return {"buffer": file_resp.content, "filename": filename}
