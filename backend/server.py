@@ -13670,28 +13670,31 @@ async def get_featured_products():
             "product_type": "store"
         })
     
-    # 2. Fill remaining slots with stock items
+    # 2. Fill remaining slots with product folders (not cookie stock)
     remaining = 8 - len(products)
     if remaining > 0:
-        stock_items = await db.stock.find(
-            {"sold": False},
-            {"_id": 0, "file_content": 0}
+        folders = await db.product_folders.find(
+            {"is_active": True},
+            {"_id": 0}
         ).limit(remaining).to_list(remaining)
         
-        for item in stock_items:
-            price = get_item_price(item, settings.get("product_pricing", {}))
-            products.append({
-                "id": item.get("id", str(item.get("_id", ""))),
-                "name": item.get("plan", "Premium Account"),
-                "email": item.get("email", ""),
-                "description": f"{item.get('plan', 'Premium')} Account",
-                "category": item.get("category", "ai-tools"),
-                "price": price,
-                "credits": item.get("credits", 0),
-                "account_type": item.get("account_type", "Individual"),
-                "plan": item.get("plan", "Premium"),
-                "product_type": "stock"
-            })
+        for folder in folders:
+            folder_price = folder.get("price", 0)
+            if folder_price >= 1:  # Only include folders with valid price
+                products.append({
+                    "id": folder.get("id"),
+                    "name": folder.get("name", "Product"),
+                    "email": "",
+                    "description": folder.get("description", ""),
+                    "category": folder.get("category_id", "ai-tools"),
+                    "price": folder_price,
+                    "original_price": folder.get("original_price"),
+                    "image": folder.get("image_url"),
+                    "credits": folder.get("credits"),
+                    "product_type": "folder"
+                })
+    
+    # NOTE: Cookie stock items (db.stock) are NOT shown in featured products
     
     # Filter out demo/invalid products (price < 1, name is N/A or empty)
     valid_products = [
