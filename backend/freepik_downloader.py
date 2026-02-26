@@ -254,14 +254,14 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         
         logger.info(f"[FREEPIK-DL] Got download URL from Puppeteer, fetching file...")
         
-        # Download the actual file using curl_cffi (with proxy)
+        # Download the actual file using curl_cffi (with proxy) - run in executor
         proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
-        file_resp = curl_requests.get(
+        file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
             download_url,
             impersonate='chrome120',
             proxies=proxies,
             timeout=120
-        )
+        ))
         
         if file_resp.status_code != 200:
             return {"error": f"File download failed: HTTP {file_resp.status_code}"}
@@ -270,11 +270,13 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         
         return {"buffer": file_resp.content, "filename": filename}
         
-    except subprocess.TimeoutExpired:
+    except asyncio.TimeoutError:
         logger.error("[FREEPIK-DL] Puppeteer timed out")
         return {"error": "Download timed out (120s)"}
     except Exception as e:
         logger.error(f"[FREEPIK-DL] Error: {e}")
+        import traceback
+        traceback.print_exc()
         return {"error": str(e)}
 
 
