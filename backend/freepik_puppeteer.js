@@ -10,7 +10,24 @@ const path = require('path');
 
 puppeteer.use(StealthPlugin());
 
-const CHROME_PATH = '/pw-browsers/chromium-1208/chrome-linux/chrome';
+// Try multiple possible chrome paths
+const CHROME_PATHS = [
+    '/root/.cache/puppeteer/chrome/linux_arm-145.0.7632.77/chrome-linux64/chrome',
+    '/pw-browsers/chromium_headless_shell-1208/chrome-linux/headless_shell',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium'
+];
+
+function findChrome() {
+    for (const chromePath of CHROME_PATHS) {
+        if (fs.existsSync(chromePath)) {
+            console.log(`[PUPPETEER] Found Chrome at: ${chromePath}`);
+            return chromePath;
+        }
+    }
+    return null;
+}
 
 async function downloadAsset(options) {
     const {
