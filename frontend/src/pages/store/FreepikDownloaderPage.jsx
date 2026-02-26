@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store, LogIn, Wallet, History, Calendar, TrendingUp, Users, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store, LogIn, Wallet, History, Calendar, TrendingUp, Gift } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 
@@ -34,6 +34,7 @@ const FreepikDownloaderPage = () => {
   const [downloadPrice, setDownloadPrice] = useState(5.0);
   const [downloadHistory, setDownloadHistory] = useState([]);
   const [stats, setStats] = useState({ total: 0, today: 0 });
+  const [userStatus, setUserStatus] = useState({ free_remaining: 1, has_free_download: true, price_if_paid: 5.0 });
 
   // Fetch data on mount
   useEffect(() => {
@@ -60,6 +61,25 @@ const FreepikDownloaderPage = () => {
     fetchData();
   }, []);
 
+  // Fetch user's download status when logged in
+  useEffect(() => {
+    const fetchUserStatus = async () => {
+      if (!isLoggedIn || !user) {
+        setUserStatus({ free_remaining: 1, has_free_download: true, price_if_paid: downloadPrice });
+        return;
+      }
+      try {
+        const userId = user.telegram_id || user.id;
+        const response = await fetch(`${API_URL}/api/freepik/user-status/${userId}`);
+        const data = await response.json();
+        setUserStatus(data);
+      } catch (err) {
+        console.log('Could not fetch user status');
+      }
+    };
+    fetchUserStatus();
+  }, [isLoggedIn, user, success, downloadPrice]);
+
   // Fetch user's download history when logged in
   useEffect(() => {
     const fetchHistory = async () => {
@@ -74,7 +94,7 @@ const FreepikDownloaderPage = () => {
       }
     };
     fetchHistory();
-  }, [isLoggedIn, user, success]); // Refetch after successful download
+  }, [isLoggedIn, user, success]);
 
   const extractResourceId = (url) => {
     const match = url.match(/_(\d+)\.htm/);
@@ -128,11 +148,11 @@ const FreepikDownloaderPage = () => {
       return;
     }
 
-    // Check balance
+    // Check if user can download (free or has balance)
     const userBalance = user.balance || 0;
-    if (userBalance < downloadPrice) {
-      toast.error(`Insufficient balance. You need ${downloadPrice} BDT but have ${userBalance.toFixed(2)} BDT`);
-      setError(`Insufficient balance. You need ${downloadPrice} BDT.`);
+    if (!userStatus.has_free_download && userBalance < downloadPrice) {
+      toast.error(`Free limit reached. Need ${downloadPrice} BDT but have ${userBalance.toFixed(2)} BDT`);
+      setError(`Free download used. Need ${downloadPrice} BDT for more downloads.`);
       return;
     }
 
@@ -177,15 +197,25 @@ const FreepikDownloaderPage = () => {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(downloadUrl);
 
-      // Update user balance in context
-      const newBalance = userBalance - downloadPrice;
-      updateBalance(newBalance);
+      // Update balance only if it was a paid download
+      if (!userStatus.has_free_download) {
+        const newBalance = userBalance - downloadPrice;
+        updateBalance(newBalance);
+        setSuccess(`Downloaded: ${filename} (${downloadPrice} BDT)`);
+        toast.success(`Download complete! ${downloadPrice} BDT deducted.`);
+      } else {
+        setSuccess(`Downloaded: ${filename} (FREE)`);
+        toast.success('Free download complete!');
+        // Update user status
+        setUserStatus(prev => ({
+          ...prev,
+          free_remaining: Math.max(0, prev.free_remaining - 1),
+          has_free_download: prev.free_remaining > 1
+        }));
+      }
       
       // Update stats
       setStats(prev => ({ total: prev.total + 1, today: prev.today + 1 }));
-      
-      setSuccess(`Downloaded: ${filename}`);
-      toast.success(`Download complete! ${downloadPrice} BDT deducted.`);
     } catch (err) {
       setError(err.message || 'Download failed');
       toast.error(err.message || 'Download failed');
@@ -194,9 +224,10 @@ const FreepikDownloaderPage = () => {
     }
   };
 
-  // Calculate if user can afford download
+  // Calculate pricing display
   const userBalance = user?.balance || 0;
-  const canAfford = isLoggedIn && userBalance >= downloadPrice;
+  const isFreeAvailable = isLoggedIn && userStatus.has_free_download;
+  const canAfford = isLoggedIn && (isFreeAvailable || userBalance >= downloadPrice);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30">
@@ -279,19 +310,52 @@ const FreepikDownloaderPage = () => {
           </p>
         </motion.div>
 
+        {/* Free Download Banner for Logged In Users */}
+        {isLoggedIn && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`rounded-2xl p-4 mb-6 flex items-center justify-between ${
+              isFreeAvailable 
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                isFreeAvailable ? 'bg-white/20' : 'bg-slate-200'
+              }`}>
+                <Gift className={`w-5 h-5 ${isFreeAvailable ? 'text-white' : 'text-slate-500'}`} />
+              </div>
+              <div>
+                <p className="font-semibold">
+                  {isFreeAvailable 
+                    ? `${userStatus.free_remaining} Free Download Available!` 
+                    : 'Free Download Used Today'}
+                </p>
+                <p className={`text-sm ${isFreeAvailable ? 'text-emerald-100' : 'text-slate-500'}`}>
+                  {isFreeAvailable 
+                    ? '1 free download per day' 
+                    : `Next free download tomorrow • ${downloadPrice} BDT per file`}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {/* Login To Download Notice */}
         {!isLoggedIn && (
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-8 text-center"
+            className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-6 mb-8 text-center text-white"
           >
-            <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-amber-800 mb-2">Login To Download</h3>
-            <p className="text-amber-700 mb-4">Please login first to download files.</p>
+            <Gift className="w-12 h-12 mx-auto mb-3 opacity-90" />
+            <h3 className="text-xl font-bold mb-2">1 Free Download Per Day!</h3>
+            <p className="text-emerald-100 mb-4">Login to get your free daily download</p>
             <Link 
               to="/store/login"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-emerald-600 rounded-xl hover:bg-emerald-50 transition-colors font-semibold"
             >
               <LogIn className="w-5 h-5" />
               Login To Download
@@ -451,8 +515,8 @@ const FreepikDownloaderPage = () => {
                   </motion.div>
                 )}
 
-                {/* Balance Warning */}
-                {isLoggedIn && !canAfford && (
+                {/* Balance Warning - Only show if free used and no balance */}
+                {isLoggedIn && !isFreeAvailable && userBalance < downloadPrice && (
                   <motion.div 
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -460,10 +524,10 @@ const FreepikDownloaderPage = () => {
                   >
                     <div className="flex items-center gap-2 text-red-700">
                       <AlertCircle className="w-5 h-5" />
-                      <span className="font-medium">Insufficient Balance</span>
+                      <span className="font-medium">Free Download Used</span>
                     </div>
                     <p className="text-red-600 text-sm mt-1">
-                      You need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT.
+                      Need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT.
                     </p>
                   </motion.div>
                 )}
@@ -472,21 +536,23 @@ const FreepikDownloaderPage = () => {
                 <motion.button
                   onClick={!isLoggedIn ? () => navigate('/store/login') : handleDownload}
                   disabled={downloading || !selectedFormat || (isLoggedIn && !canAfford)}
-                  whileHover={{ scale: (isLoggedIn && canAfford) || !isLoggedIn ? 1.02 : 1 }}
-                  whileTap={{ scale: (isLoggedIn && canAfford) || !isLoggedIn ? 0.98 : 1 }}
+                  whileHover={{ scale: canAfford || !isLoggedIn ? 1.02 : 1 }}
+                  whileTap={{ scale: canAfford || !isLoggedIn ? 0.98 : 1 }}
                   className={`w-full py-4 font-bold rounded-2xl transition-all flex items-center justify-center gap-3 text-lg ${
                     !isLoggedIn 
-                      ? 'bg-amber-500 text-white hover:bg-amber-600 cursor-pointer'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 cursor-pointer shadow-lg shadow-emerald-500/25'
                       : !canAfford
                         ? 'bg-red-100 text-red-400 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 shadow-lg shadow-emerald-500/25'
+                        : isFreeAvailable
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 shadow-lg shadow-emerald-500/25'
+                          : 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white hover:from-blue-600 hover:to-indigo-600 shadow-lg shadow-blue-500/25'
                   } disabled:opacity-50`}
                   data-testid="download-btn"
                 >
                   {!isLoggedIn ? (
                     <>
-                      <LogIn className="w-6 h-6" />
-                      Login To Download
+                      <Gift className="w-6 h-6" />
+                      Login for Free Download
                     </>
                   ) : !canAfford ? (
                     <>
@@ -497,6 +563,11 @@ const FreepikDownloaderPage = () => {
                     <>
                       <Loader2 className="w-6 h-6 animate-spin" />
                       Downloading...
+                    </>
+                  ) : isFreeAvailable ? (
+                    <>
+                      <Gift className="w-6 h-6" />
+                      Download {selectedFormat} - FREE
                     </>
                   ) : (
                     <>
@@ -538,8 +609,14 @@ const FreepikDownloaderPage = () => {
                   className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
-                      <Download className="w-4 h-4 text-emerald-600" />
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                      item.is_free ? 'bg-emerald-100' : 'bg-blue-100'
+                    }`}>
+                      {item.is_free ? (
+                        <Gift className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Download className="w-4 h-4 text-blue-600" />
+                      )}
                     </div>
                     <div>
                       <p className="text-sm font-medium text-slate-700">Resource #{item.resource_id}</p>
@@ -547,7 +624,9 @@ const FreepikDownloaderPage = () => {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-emerald-600">{item.price} BDT</p>
+                    <p className={`text-sm font-semibold ${item.is_free ? 'text-emerald-600' : 'text-blue-600'}`}>
+                      {item.is_free ? 'FREE' : `${item.price} BDT`}
+                    </p>
                     <p className="text-xs text-slate-400">
                       {new Date(item.downloaded_at).toLocaleDateString()}
                     </p>
@@ -666,12 +745,12 @@ const FreepikDownloaderPage = () => {
             transition={{ type: "spring", delay: 0.5 }}
             className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4"
           >
-            <Sparkles className="w-4 h-4" />
-            Simple Pricing
+            <Gift className="w-4 h-4" />
+            Free Daily Download
           </motion.div>
-          <div className="text-5xl font-bold mb-2">{downloadPrice.toFixed(2)} BDT</div>
-          <p className="text-emerald-100 mb-1">per download</p>
-          <p className="text-emerald-200/70 text-sm">Login required to download</p>
+          <div className="text-5xl font-bold mb-2">FREE</div>
+          <p className="text-emerald-100 mb-1">1 download per day</p>
+          <p className="text-emerald-200/70 text-sm">After free limit: {downloadPrice} BDT per file</p>
         </motion.div>
       </div>
     </div>
