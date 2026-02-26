@@ -39,6 +39,7 @@ import SellerStorePage from "./pages/store/SellerStorePage";
 import SellerProductPage from "./pages/store/SellerProductPage";
 import SellerManagement from "./pages/SellerManagement";
 import FreepikDownloaderPage from "./pages/store/FreepikDownloaderPage";
+import ResellerPage from "./pages/store/ResellerPage";
 
 // Lenis smooth scroll wrapper
 const LenisWrapper = ({ children }) => {
