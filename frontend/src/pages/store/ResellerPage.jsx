@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import { 
   ArrowLeft, 
   CheckCircle, 
-  Percent, 
   Users, 
   TrendingUp, 
   Shield, 
@@ -14,7 +13,9 @@ import {
   Award,
   Send,
   Loader2,
-  BadgeCheck
+  BadgeCheck,
+  Store,
+  ShoppingBag
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
