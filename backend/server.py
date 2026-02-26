@@ -2193,6 +2193,8 @@ async def handle_freepik_download_callback(query, data):
             {"_id": 0}
         ).sort("credits", -1).limit(5).to_list(length=5)
         
+        # Collect ALL valid cookies from stock
+        all_cookies = []
         for stock_account in stock_accounts:
             file_content_b64 = stock_account.get('file_content', '')
             if not file_content_b64:
@@ -2207,21 +2209,27 @@ async def handle_freepik_download_callback(query, data):
                 for name, value in cookies.items():
                     cookie_parts.append(f"{name}={value}")
                 cookie_string = "; ".join(cookie_parts)
-                logger.info(f"[DL-CB] Using cookies from {stock_account.get('email')}")
-                break
+                all_cookies.append({
+                    'stock_id': stock_account.get('id'),
+                    'email': stock_account.get('email', 'Unknown'),
+                    'cookie_string': cookie_string
+                })
         
-        # Use freepik_downloader module
+        logger.info(f"[DL-CB] Found {len(all_cookies)} valid cookie(s) in stock")
+        
+        # Use freepik_downloader module - TRY ALL COOKIES until one works
         download_error = None
+        file_buffer = None
+        tried_accounts = []
+        
         if FREEPIK_DOWNLOADER_AVAILABLE:
             logger.info(f"[DL-CB] Using freepik_downloader module")
             
-            # Set API key, cookies, and proxy
+            # Set API key
             if freepik_api_key:
                 freepik_downloader.set_api_key(freepik_api_key)
-            if cookie_string:
-                freepik_downloader.set_cookies_from_string(cookie_string)
             
-            # Set proxy if available (check multiple sources)
+            # Set proxy if available
             download_proxy = settings.get('download_proxy', '')
             if VALIDATION_PROXY:
                 freepik_downloader.set_proxy(VALIDATION_PROXY)
@@ -2233,26 +2241,55 @@ async def handle_freepik_download_callback(query, data):
                 freepik_downloader.set_proxy(download_proxy)
                 logger.info(f"[DL-CB] Using proxy from settings for download")
             
-            try:
-                # Download using the module
-                result = await freepik_downloader.download_asset(resource_id, url, selected_format)
+            # Try each cookie until one works
+            for i, cookie_data in enumerate(all_cookies):
+                cookie_email = cookie_data['email']
+                cookie_string = cookie_data['cookie_string']
+                stock_id = cookie_data['stock_id']
                 
-                if result and result.get('buffer'):
-                    file_buffer = result['buffer']
-                    filename = result.get('filename', filename)
-                    logger.info(f"[DL-CB] Downloaded via freepik_downloader: {len(file_buffer)} bytes")
-                elif result and result.get('error'):
-                    download_error = result.get('error')
-                    logger.error(f"[DL-CB] freepik_downloader error: {download_error}")
-                else:
-                    download_error = "No data returned from downloader"
-                    logger.error(f"[DL-CB] freepik_downloader returned no data")
+                logger.info(f"[DL-CB] Trying cookie {i+1}/{len(all_cookies)}: {cookie_email}")
+                tried_accounts.append(cookie_email)
+                
+                freepik_downloader.set_cookies_from_string(cookie_string)
+                
+                try:
+                    # Download using the module
+                    result = await freepik_downloader.download_asset(resource_id, url, selected_format)
                     
-            except Exception as e:
-                download_error = str(e)
-                logger.error(f"[DL-CB] freepik_downloader error: {e}")
-                import traceback
-                traceback.print_exc()
+                    if result and result.get('buffer'):
+                        file_buffer = result['buffer']
+                        filename = result.get('filename', filename)
+                        logger.info(f"[DL-CB] ✅ Downloaded via {cookie_email}: {len(file_buffer)} bytes")
+                        download_error = None
+                        break  # Success! Stop trying more cookies
+                    elif result and result.get('error'):
+                        download_error = result.get('error')
+                        logger.warning(f"[DL-CB] ❌ Cookie {cookie_email} failed: {download_error}")
+                        
+                        # Mark cookie as invalid if it's expired/invalid
+                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower() or 'login' in download_error.lower():
+                            await db.stock.update_one(
+                                {"id": stock_id},
+                                {"$set": {"is_valid": False, "validation_error": download_error}}
+                            )
+                            logger.info(f"[DL-CB] Marked {cookie_email} as invalid")
+                        
+                        continue  # Try next cookie
+                    else:
+                        download_error = "No data returned"
+                        logger.warning(f"[DL-CB] ❌ Cookie {cookie_email}: No data returned")
+                        continue  # Try next cookie
+                        
+                except Exception as e:
+                    download_error = str(e)
+                    logger.warning(f"[DL-CB] ❌ Cookie {cookie_email} exception: {e}")
+                    continue  # Try next cookie
+            
+            # If no cookies worked, set final error
+            if not file_buffer and all_cookies:
+                download_error = f"All {len(all_cookies)} cookies failed. Last error: {download_error}"
+            elif not all_cookies:
+                download_error = "No valid cookies in stock"
         else:
             download_error = "Freepik downloader module not available"
             logger.error(f"[DL-CB] freepik_downloader module not available")
