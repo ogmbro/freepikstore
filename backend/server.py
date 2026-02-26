@@ -12675,6 +12675,22 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.auto_swap_invalid_cookies is not None:
         update_dict["auto_swap_invalid_cookies"] = settings_update.auto_swap_invalid_cookies
     
+    # Freepik settings
+    if settings_update.freepik_download_price is not None:
+        update_dict["freepik_download_price"] = settings_update.freepik_download_price
+    
+    if settings_update.freepik_free_enabled is not None:
+        update_dict["freepik_free_enabled"] = settings_update.freepik_free_enabled
+    
+    if settings_update.freepik_free_daily_limit is not None:
+        update_dict["freepik_free_daily_limit"] = settings_update.freepik_free_daily_limit
+    
+    if settings_update.shop_name is not None:
+        update_dict["shop_name"] = settings_update.shop_name
+    
+    if settings_update.shop_logo is not None:
+        update_dict["shop_logo"] = settings_update.shop_logo
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
