@@ -2297,13 +2297,15 @@ async def handle_freepik_download_callback(query, data):
         # Check result
         if not file_buffer:
             error_msg = f"❌ *Could not download {selected_format}*\n\n"
+            if tried_accounts:
+                error_msg += f"📊 Tried {len(tried_accounts)} account(s)\n"
             if download_error:
                 error_msg += f"*Error:* `{download_error[:300]}`"
             else:
                 error_msg += (
                     "Possible reasons:\n"
-                    "• API key may be invalid\n"
                     "• No valid cookies in stock\n"
+                    "• All cookies expired/invalid\n"
                     "• Asset requires premium access"
                 )
             error_msg += "\n\n_Contact admin for help._"
