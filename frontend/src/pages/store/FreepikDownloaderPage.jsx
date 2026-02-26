@@ -699,12 +699,16 @@ const FreepikDownloaderPage = () => {
           </a>
         </motion.div>
 
-        {/* Pricing Card */}
+        {/* Pricing Card - Shows FREE or Price based on availability */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45 }}
-          className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-8 text-center text-white shadow-xl shadow-emerald-500/25"
+          className={`rounded-3xl p-8 text-center text-white shadow-xl ${
+            isFreeAvailable || !isLoggedIn
+              ? 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25'
+              : 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-blue-500/25'
+          }`}
         >
           <motion.div
             initial={{ scale: 0 }}
@@ -712,12 +716,27 @@ const FreepikDownloaderPage = () => {
             transition={{ type: "spring", delay: 0.5 }}
             className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4"
           >
-            <Gift className="w-4 h-4" />
-            Free Download
+            {isFreeAvailable || !isLoggedIn ? (
+              <>
+                <Gift className="w-4 h-4" />
+                Free Download
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                Premium Download
+              </>
+            )}
           </motion.div>
-          <div className="text-5xl font-bold mb-2">FREE</div>
-          <p className="text-emerald-100 mb-1">for download</p>
-          <p className="text-emerald-200/70 text-sm">After free limit: {downloadPrice} BDT per file</p>
+          <div className="text-5xl font-bold mb-2">
+            {isFreeAvailable || !isLoggedIn ? 'FREE' : `${downloadPrice} BDT`}
+          </div>
+          <p className={`mb-1 ${isFreeAvailable || !isLoggedIn ? 'text-emerald-100' : 'text-blue-100'}`}>
+            {isFreeAvailable || !isLoggedIn ? 'Free To Download' : 'per file'}
+          </p>
+          {isLoggedIn && !isFreeAvailable && (
+            <p className="text-blue-200/70 text-sm">Free download used</p>
+          )}
         </motion.div>
       </div>
     </div>
