@@ -80,28 +80,6 @@ const ResellerPage = () => {
     }
   ];
 
-  const tiers = [
-    {
-      name: 'Starter',
-      discount: '10%',
-      minOrder: '5,000 BDT',
-      features: ['Basic discount', 'Email support', 'Monthly payouts']
-    },
-    {
-      name: 'Pro',
-      discount: '25%',
-      minOrder: '15,000 BDT',
-      features: ['Higher discount', 'Priority support', 'Weekly payouts', 'Early access'],
-      popular: true
-    },
-    {
-      name: 'Elite',
-      discount: '40%',
-      minOrder: '50,000 BDT',
-      features: ['Maximum discount', 'Dedicated manager', 'Daily payouts', 'Custom products', 'Verified badge']
-    }
-  ];
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     
