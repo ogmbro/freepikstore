@@ -197,7 +197,7 @@ const HomePage = () => {
               </Link>
               
               <Link
-                to="/store/freepik"
+                to="/store/freepik-downloader"
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   isDark 
                     ? 'text-slate-400 hover:text-white hover:bg-white/5' 
@@ -342,7 +342,7 @@ const HomePage = () => {
             >
               <div className="px-4 py-3 space-y-1">
                 <Link
-                  to="/store/freepik"
+                  to="/store/freepik-downloader"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`block px-4 py-3 rounded-xl text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
