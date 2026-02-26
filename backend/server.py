@@ -2,6 +2,7 @@ import sys
 import os
 import asyncio
 import requests
+import resend
 print("[BOOT] server.py loading started...", file=sys.stderr, flush=True)
 
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form, Depends, Request
