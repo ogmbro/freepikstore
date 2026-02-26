@@ -13340,6 +13340,14 @@ async def store_login(credentials: StoreUserLogin):
     if user.get("password_hash") != hash_password(credentials.password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
+    # Check if email is verified
+    if not user.get("email_verified", False):
+        return {
+            "success": False,
+            "requires_verification": True,
+            "message": "Please verify your email first"
+        }
+    
     return {
         "success": True,
         "user": {
@@ -13348,6 +13356,7 @@ async def store_login(credentials: StoreUserLogin):
             "email": user["email"],
             "balance": user.get("balance", 0.0),
             "purchases_count": user.get("purchases_count", 0),
+            "email_verified": user.get("email_verified", False),
             "created_at": user.get("created_at")
         }
     }
