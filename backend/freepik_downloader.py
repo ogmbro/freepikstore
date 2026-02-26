@@ -193,21 +193,32 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
     }
     
     try:
-        # Call Node.js Puppeteer script
+        # Call Node.js Puppeteer script - ASYNC to not block the bot
         script_path = os.path.join(os.path.dirname(__file__), 'freepik_puppeteer.js')
         
-        logger.info(f"[FREEPIK-DL] Calling Puppeteer script...")
+        logger.info(f"[FREEPIK-DL] Calling Puppeteer script (async)...")
         
-        result = subprocess.run(
-            ['node', script_path, json.dumps(options)],
-            capture_output=True,
-            text=True,
-            timeout=120,
+        # Use asyncio subprocess to not block the event loop
+        import asyncio
+        process = await asyncio.create_subprocess_exec(
+            'node', script_path, json.dumps(options),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
             cwd=os.path.dirname(__file__)
         )
         
+        try:
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=120)
+            stdout = stdout.decode('utf-8', errors='replace')
+            stderr = stderr.decode('utf-8', errors='replace')
+        except asyncio.TimeoutError:
+            process.kill()
+            await process.wait()
+            logger.error("[FREEPIK-DL] Puppeteer timed out")
+            return {"error": "Download timed out (120s)"}
+        
         # Parse output - look for JSON result at the end
-        output_lines = result.stdout.strip().split('\n')
+        output_lines = stdout.strip().split('\n')
         json_result = None
         
         for line in reversed(output_lines):
