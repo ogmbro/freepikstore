@@ -15,7 +15,9 @@ import {
   Loader2,
   BadgeCheck,
   Store,
-  ShoppingBag
+  ShoppingBag,
+  LogIn,
+  ExternalLink
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -37,6 +39,7 @@ const ResellerPage = () => {
     email: user?.email || '',
     phone: '',
     telegram: '',
+    platform_link: '',
     experience: '',
     reason: ''
   });
