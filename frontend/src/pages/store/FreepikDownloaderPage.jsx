@@ -34,7 +34,7 @@ const FreepikDownloaderPage = () => {
   const [downloadPrice, setDownloadPrice] = useState(5.0);
   const [downloadHistory, setDownloadHistory] = useState([]);
   const [stats, setStats] = useState({ total: 0, today: 0 });
-  const [userStatus, setUserStatus] = useState({ free_remaining: 1, has_free_download: true, price_if_paid: 5.0 });
+  const [userStatus, setUserStatus] = useState({ free_remaining: 1, has_free_download: true, price_if_paid: 5.0, free_enabled: true });
 
   // Fetch data on mount
   useEffect(() => {
