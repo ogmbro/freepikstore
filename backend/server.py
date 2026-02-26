@@ -16493,6 +16493,16 @@ async def update_support_settings(settings: SupportSettings):
     )
     return {"success": True, "message": "Support settings updated"}
 
+@api_router.get("/store/social-groups")
+async def get_social_groups():
+    """Get social group links for homepage (public endpoint)"""
+    settings = await get_settings()
+    social_groups = settings.get("social_groups", {})
+    return {
+        "facebook_group": social_groups.get("facebook_group", ""),
+        "telegram_group": social_groups.get("telegram_group", "")
+    }
+
 # ============== FEATURED SELLER PRODUCTS APIs ==============
 
 @api_router.put("/admin/seller-products/{product_id}/feature")
