@@ -1998,7 +1998,8 @@ async def freepik_download_command(update: Update, context):
             'title': title,
             'user_id': telegram_id,
             'price': download_price,
-            'account_email': account_email
+            'account_email': account_email,
+            'thumbnail_url': thumbnail_url
         }
         
         # Store in pending downloads
