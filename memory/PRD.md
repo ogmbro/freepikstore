@@ -138,4 +138,9 @@ A full-featured web application for selling digital products (AI tool accounts, 
 ---
 
 ## Last Updated
-December 2025 - Added social community group buttons to homepage, filtered demo products from shop
+December 2025
+- Added reseller application login requirement
+- Added seller platform link field to reseller form
+- Moved social buttons to footer
+- Shop shows product folders + featured seller products
+- Comprehensive testing: 100% pass rate
