@@ -13623,26 +13623,8 @@ async def get_store_products(category: str = None, sort: str = "newest"):
             "delivery_type": folder.get("delivery_type", "instant")
         })
     
-    # 3. Get cookie stock items (only when no specific category is selected OR when AI Tools is selected)
-    if not category or category == "all" or category.lower() == "ai tools":
-        stock_query = {"sold": False}
-        stock_items = await db.stock.find(stock_query, {"_id": 0, "file_content": 0}).to_list(100)
-        
-        for item in stock_items:
-            price = get_item_price(item, settings.get("product_pricing", {}))
-            products.append({
-                "id": item.get("id", str(item.get("_id", ""))),
-                "name": item.get("plan", "Premium Account"),
-                "email": item.get("email", ""),
-                "description": f"{item.get('plan', 'Premium')} Account",
-                "category": item.get("category", "ai-tools"),
-                "price": price,
-                "credits": item.get("credits", 0),
-                "account_type": item.get("account_type", "Individual"),
-                "team_name": item.get("team_name"),
-                "plan": item.get("plan", "Premium"),
-                "product_type": "stock"
-            })
+    # NOTE: Cookie stock items (db.stock) are NOT shown in shop - they are only for internal use
+    # Only show actual store products and product folders
     
     # Sort products
     if sort == "price-low":
