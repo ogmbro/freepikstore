@@ -112,7 +112,9 @@ export default function Settings() {
         freepik_free_enabled: settings.freepik_free_enabled,
         freepik_free_daily_limit: settings.freepik_free_daily_limit,
         shop_name: settings.shop_name,
-        shop_logo: settings.shop_logo
+        shop_logo: settings.shop_logo,
+        // Social Group Links
+        social_groups: settings.social_groups
       });
       
       // Also update public support settings for floating buttons
