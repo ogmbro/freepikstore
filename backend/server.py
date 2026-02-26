@@ -900,6 +900,12 @@ Free accounts are rejected.
         else:
             credits_display = f"💎 Credits: *{format_num(credits)}*"
         
+        # Add download limit info
+        if downloads_limit > 0:
+            downloads_display = f"\n📥 Downloads: *{downloads_available}/{downloads_limit}* available"
+        else:
+            downloads_display = ""
+        
         # Build team info
         team_info = ""
         if account_type == 'Team Owner':
