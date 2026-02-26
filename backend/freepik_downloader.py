@@ -229,7 +229,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                 continue
         
         if not json_result:
-            error_detail = f"Puppeteer output parsing failed. stdout: {result.stdout[:500]}, stderr: {result.stderr[:500]}"
+            error_detail = f"Puppeteer output parsing failed. stdout: {stdout[:500]}, stderr: {stderr[:500]}"
             logger.error(f"[FREEPIK-DL] {error_detail}")
             return {"error": error_detail}
         
