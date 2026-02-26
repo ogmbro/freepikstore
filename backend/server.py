@@ -16341,8 +16341,20 @@ async def get_user_download_status(user_id: str):
     try:
         # Get settings
         settings = await get_settings()
-        free_daily_limit = settings.get('freepik_free_daily_limit', 1)
+        free_enabled = settings.get('freepik_free_enabled', True)
+        free_daily_limit = settings.get('freepik_free_daily_limit', 1) if free_enabled else 0
         download_price = settings.get('freepik_download_price', 5.0)
+        
+        # If free downloads disabled, return 0
+        if not free_enabled:
+            return {
+                "free_remaining": 0,
+                "has_free_download": False,
+                "today_downloads": 0,
+                "free_daily_limit": 0,
+                "price_if_paid": download_price,
+                "free_enabled": False
+            }
         
         # Count today's downloads for this user
         today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -16359,11 +16371,12 @@ async def get_user_download_status(user_id: str):
             "has_free_download": has_free_download,
             "today_downloads": today_downloads,
             "free_daily_limit": free_daily_limit,
-            "price_if_paid": download_price
+            "price_if_paid": download_price,
+            "free_enabled": True
         }
     except Exception as e:
         logger.error(f"[API] User status error: {e}")
-        return {"free_remaining": 0, "has_free_download": False, "today_downloads": 0, "free_daily_limit": 1, "price_if_paid": 5.0}
+        return {"free_remaining": 0, "has_free_download": False, "today_downloads": 0, "free_daily_limit": 1, "price_if_paid": 5.0, "free_enabled": True}
 
 
 @app.get("/api/freepik/stats")
