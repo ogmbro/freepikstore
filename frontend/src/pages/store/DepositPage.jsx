@@ -1,0 +1,415 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { 
+  ChevronLeft, Wallet, CreditCard, Smartphone, Building2,
+  Copy, Check, ChevronRight, AlertCircle, CheckCircle2
+} from 'lucide-react';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+const DepositPage = () => {
+  const { theme } = useTheme();
+  const { user, isLoggedIn, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  
+  const [step, setStep] = useState(1); // 1: amount, 2: method, 3: payment, 4: confirmation
+  const [amount, setAmount] = useState('');
+  const [selectedMethod, setSelectedMethod] = useState(null);
+  const [transactionId, setTransactionId] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState([]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      navigate('/store/login');
+      return;
+    }
+    fetchPaymentMethods();
+  }, [isLoggedIn, navigate]);
+
+  const fetchPaymentMethods = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/store/payment-methods`);
+      setPaymentMethods(response.data.methods || []);
+    } catch (error) {
+      // Default payment methods if API fails
+      setPaymentMethods([
+        { id: 'bkash', name: 'bKash', type: 'mobile', number: '01700000000', icon: '📱' },
+        { id: 'nagad', name: 'Nagad', type: 'mobile', number: '01800000000', icon: '📱' },
+        { id: 'rocket', name: 'Rocket', type: 'mobile', number: '01900000000', icon: '🚀' },
+      ]);
+    }
+  };
+
+  const quickAmounts = [100, 200, 500, 1000, 2000, 5000];
+
+  const handleCopy = (text) => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast.success('Copied to clipboard');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSubmitDeposit = async () => {
+    if (!transactionId.trim()) {
+      toast.error('Please enter your transaction ID');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('store_token');
+      const response = await axios.post(
+        `${API_URL}/api/store/deposit`,
+        {
+          amount: parseFloat(amount),
+          payment_method: selectedMethod.id,
+          transaction_id: transactionId.trim()
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (response.data.success) {
+        setStep(4);
+        toast.success('Deposit request submitted!');
+      } else {
+        toast.error(response.data.message || 'Failed to submit deposit');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to submit deposit request');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isLoggedIn) return null;
+
+  return (
+    <div className={`min-h-screen ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
+      <div className="max-w-lg mx-auto">
+        {/* Header */}
+        <div className={`sticky top-0 z-10 px-4 py-4 flex items-center justify-between ${theme === 'light' ? 'bg-gray-100' : 'bg-gray-950'}`}>
+          <button 
+            onClick={() => step > 1 ? setStep(step - 1) : navigate('/store/wallet')}
+            className={`p-2 -ml-2 ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <h1 className={`text-lg font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+            Add Money
+          </h1>
+          <div className="w-10" />
+        </div>
+
+        {/* Progress Steps */}
+        <div className="px-4 mb-6">
+          <div className="flex items-center justify-between">
+            {[1, 2, 3, 4].map((s) => (
+              <div key={s} className="flex items-center">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                  step >= s 
+                    ? 'bg-emerald-500 text-white' 
+                    : theme === 'light' ? 'bg-gray-200 text-gray-500' : 'bg-gray-800 text-gray-500'
+                }`}>
+                  {step > s ? <Check className="h-4 w-4" /> : s}
+                </div>
+                {s < 4 && (
+                  <div className={`w-12 sm:w-16 h-1 mx-1 ${
+                    step > s ? 'bg-emerald-500' : theme === 'light' ? 'bg-gray-200' : 'bg-gray-800'
+                  }`} />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between mt-2 text-xs">
+            <span className={step >= 1 ? 'text-emerald-500' : theme === 'light' ? 'text-gray-400' : 'text-gray-600'}>Amount</span>
+            <span className={step >= 2 ? 'text-emerald-500' : theme === 'light' ? 'text-gray-400' : 'text-gray-600'}>Method</span>
+            <span className={step >= 3 ? 'text-emerald-500' : theme === 'light' ? 'text-gray-400' : 'text-gray-600'}>Pay</span>
+            <span className={step >= 4 ? 'text-emerald-500' : theme === 'light' ? 'text-gray-400' : 'text-gray-600'}>Done</span>
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          {/* Step 1: Enter Amount */}
+          {step === 1 && (
+            <motion.div
+              key="step1"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="px-4"
+            >
+              <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-6 shadow-sm`}>
+                <h2 className={`text-lg font-semibold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                  Enter Amount
+                </h2>
+                
+                <div className="relative mb-6">
+                  <span className={`absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold ${theme === 'light' ? 'text-gray-400' : 'text-gray-500'}`}>
+                    ৳
+                  </span>
+                  <input
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0"
+                    className={`w-full pl-12 pr-4 py-4 text-3xl font-bold rounded-2xl border-2 focus:outline-none focus:border-emerald-500 ${
+                      theme === 'light' 
+                        ? 'bg-gray-50 border-gray-200 text-gray-900' 
+                        : 'bg-gray-800 border-gray-700 text-white'
+                    }`}
+                  />
+                </div>
+
+                <p className={`text-sm mb-3 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                  Quick select
+                </p>
+                <div className="grid grid-cols-3 gap-2 mb-6">
+                  {quickAmounts.map((amt) => (
+                    <button
+                      key={amt}
+                      onClick={() => setAmount(amt.toString())}
+                      className={`py-3 rounded-xl font-medium transition-colors ${
+                        amount === amt.toString()
+                          ? 'bg-emerald-500 text-white'
+                          : theme === 'light'
+                            ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                      }`}
+                    >
+                      ৳{amt}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => {
+                    if (!amount || parseFloat(amount) < 50) {
+                      toast.error('Minimum deposit is ৳50');
+                      return;
+                    }
+                    setStep(2);
+                  }}
+                  className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors"
+                >
+                  Continue
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 2: Select Payment Method */}
+          {step === 2 && (
+            <motion.div
+              key="step2"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="px-4"
+            >
+              <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-6 shadow-sm`}>
+                <h2 className={`text-lg font-semibold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                  Select Payment Method
+                </h2>
+                
+                <div className="space-y-3">
+                  {paymentMethods.map((method) => (
+                    <button
+                      key={method.id}
+                      onClick={() => {
+                        setSelectedMethod(method);
+                        setStep(3);
+                      }}
+                      className={`w-full p-4 rounded-2xl flex items-center gap-4 transition-all ${
+                        theme === 'light'
+                          ? 'bg-gray-50 hover:bg-gray-100 border-2 border-transparent hover:border-emerald-500'
+                          : 'bg-gray-800 hover:bg-gray-700 border-2 border-transparent hover:border-emerald-500'
+                      }`}
+                    >
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${
+                        method.id === 'bkash' ? 'bg-pink-100' :
+                        method.id === 'nagad' ? 'bg-orange-100' :
+                        method.id === 'rocket' ? 'bg-purple-100' : 'bg-gray-100'
+                      }`}>
+                        {method.icon || '💳'}
+                      </div>
+                      <div className="flex-1 text-left">
+                        <p className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                          {method.name}
+                        </p>
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                          {method.type === 'mobile' ? 'Mobile Banking' : 'Bank Transfer'}
+                        </p>
+                      </div>
+                      <ChevronRight className={`h-5 w-5 ${theme === 'light' ? 'text-gray-400' : 'text-gray-500'}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 3: Payment Instructions */}
+          {step === 3 && selectedMethod && (
+            <motion.div
+              key="step3"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="px-4"
+            >
+              <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-6 shadow-sm mb-4`}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${
+                    selectedMethod.id === 'bkash' ? 'bg-pink-100' :
+                    selectedMethod.id === 'nagad' ? 'bg-orange-100' :
+                    selectedMethod.id === 'rocket' ? 'bg-purple-100' : 'bg-gray-100'
+                  }`}>
+                    {selectedMethod.icon || '💳'}
+                  </div>
+                  <div>
+                    <h2 className={`text-lg font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                      Pay via {selectedMethod.name}
+                    </h2>
+                    <p className={`text-2xl font-bold text-emerald-500`}>৳{amount}</p>
+                  </div>
+                </div>
+
+                <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-gray-50' : 'bg-gray-800'}`}>
+                  <p className={`text-sm mb-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                    Send money to this number:
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xl font-mono font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                      {selectedMethod.number}
+                    </span>
+                    <button
+                      onClick={() => handleCopy(selectedMethod.number)}
+                      className={`p-2 rounded-lg ${theme === 'light' ? 'bg-gray-200 hover:bg-gray-300' : 'bg-gray-700 hover:bg-gray-600'}`}
+                    >
+                      {copied ? <Check className="h-5 w-5 text-emerald-500" /> : <Copy className="h-5 w-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-amber-50 border border-amber-200' : 'bg-amber-900/20 border border-amber-700'}`}>
+                  <div className="flex gap-3">
+                    <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
+                    <div className={`text-sm ${theme === 'light' ? 'text-amber-800' : 'text-amber-200'}`}>
+                      <p className="font-medium mb-1">Important:</p>
+                      <ul className="list-disc list-inside space-y-1">
+                        <li>Send exact amount: ৳{amount}</li>
+                        <li>Use "Send Money" option</li>
+                        <li>Save the Transaction ID</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                    Enter Transaction ID
+                  </label>
+                  <input
+                    type="text"
+                    value={transactionId}
+                    onChange={(e) => setTransactionId(e.target.value)}
+                    placeholder="e.g., TXN123456789"
+                    className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-emerald-500 ${
+                      theme === 'light'
+                        ? 'bg-gray-50 border-gray-200 text-gray-900'
+                        : 'bg-gray-800 border-gray-700 text-white'
+                    }`}
+                  />
+                </div>
+
+                <button
+                  onClick={handleSubmitDeposit}
+                  disabled={loading || !transactionId.trim()}
+                  className={`w-full py-4 font-semibold rounded-xl transition-colors ${
+                    loading || !transactionId.trim()
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                  }`}
+                >
+                  {loading ? 'Submitting...' : 'I have paid'}
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 4: Confirmation */}
+          {step === 4 && (
+            <motion.div
+              key="step4"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="px-4"
+            >
+              <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-8 shadow-sm text-center`}>
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-emerald-100 flex items-center justify-center">
+                  <CheckCircle2 className="h-10 w-10 text-emerald-500" />
+                </div>
+                
+                <h2 className={`text-xl font-bold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                  Deposit Request Submitted!
+                </h2>
+                <p className={`mb-6 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                  Your deposit of <span className="font-semibold text-emerald-500">৳{amount}</span> is being processed.
+                  You'll be notified once it's approved.
+                </p>
+
+                <div className={`p-4 rounded-xl mb-6 ${theme === 'light' ? 'bg-gray-50' : 'bg-gray-800'}`}>
+                  <div className="flex justify-between mb-2">
+                    <span className={theme === 'light' ? 'text-gray-500' : 'text-gray-400'}>Amount</span>
+                    <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>৳{amount}</span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className={theme === 'light' ? 'text-gray-500' : 'text-gray-400'}>Method</span>
+                    <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{selectedMethod?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className={theme === 'light' ? 'text-gray-500' : 'text-gray-400'}>Transaction ID</span>
+                    <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{transactionId}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <button
+                    onClick={() => navigate('/store/wallet')}
+                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors"
+                  >
+                    Back to Wallet
+                  </button>
+                  <button
+                    onClick={() => {
+                      setStep(1);
+                      setAmount('');
+                      setSelectedMethod(null);
+                      setTransactionId('');
+                    }}
+                    className={`w-full py-4 font-semibold rounded-xl transition-colors ${
+                      theme === 'light'
+                        ? 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                        : 'bg-gray-800 hover:bg-gray-700 text-gray-300'
+                    }`}
+                  >
+                    Make Another Deposit
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+export default DepositPage;
