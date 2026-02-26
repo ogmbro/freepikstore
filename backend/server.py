@@ -863,7 +863,11 @@ Free accounts are rejected.
             "status": status,
             "next_billing": next_billing,
             "payment_brand": payment_brand,
-            "card_last4": card_last4
+            "card_last4": card_last4,
+            # Download limit tracking
+            "downloads_available": downloads_available,
+            "downloads_limit": downloads_limit,
+            "downloads_used": downloads_used
         }
         
         if custom_price:
