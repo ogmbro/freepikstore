@@ -71,6 +71,44 @@ export default function Settings() {
   const [showBotToken, setShowBotToken] = useState(false);
   const [showCryptoToken, setShowCryptoToken] = useState(false);
   const [restartingBot, setRestartingBot] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+    
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image size must be less than 2MB');
+      return;
+    }
+    
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('type', 'shop_logo');
+      
+      const response = await axios.post(`${API}/admin/upload-logo`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      if (response.data.url) {
+        setSettings(prev => ({ ...prev, shop_logo: response.data.url }));
+        toast.success('Logo uploaded successfully!');
+      }
+    } catch (error) {
+      toast.error('Failed to upload logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   const fetchSettings = async () => {
     try {
