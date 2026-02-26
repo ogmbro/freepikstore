@@ -6485,8 +6485,8 @@ Thank you! For support: @OGM010 🙏
     file_buffer = io.BytesIO(file_content)
     file_buffer.name = stock_item['filename']
     
-    # Use validation result for capture message
-    capture_caption = format_capture_message(validation, stock_item)
+    # Use stock_item for capture message (legacy function doesn't validate)
+    capture_caption = format_capture_message(stock_item, stock_item)
     
     await context.bot.send_document(
         chat_id=query.message.chat_id,
