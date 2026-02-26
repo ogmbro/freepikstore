@@ -2301,7 +2301,7 @@ async def set_download_price_command(update: Update, context):
                     return
                 
                 await db.settings.update_one(
-                    {},
+                    {"type": "global"},
                     {"$set": {"freepik_download_price": new_price}},
                     upsert=True
                 )
