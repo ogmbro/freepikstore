@@ -57,6 +57,7 @@ const HomePage = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [featuredSellerProducts, setFeaturedSellerProducts] = useState([]);
+  const [socialGroups, setSocialGroups] = useState({ facebook_group: '', telegram_group: '' });
 
   useEffect(() => {
     fetchData();
