@@ -46,6 +46,17 @@ Build a Telegram bot-based marketplace for Freepik premium account cookies with:
   - Balance is deducted after successful download
   - Downloads are logged to `download_logs` collection
 - Added `/api/freepik/price` endpoint to fetch current download price
+- **FREE DOWNLOAD FEATURE**: Implemented freemium model
+  - Users get free downloads (configurable limit)
+  - After free limit, price per file applies
+  - Admin can enable/disable free downloads from admin panel
+  - Admin can set free daily limit and price per file
+- **ADMIN PANEL**: Added "Freepik" tab in Settings with:
+  - Enable/Disable Free Downloads toggle
+  - Free Downloads Per Day setting
+  - Price Per Download (BDT) setting
+  - Shop Name & Logo URL configuration
+- Simplified frontend messaging (no mention of "per day" limits)
 
 ## Current Status
 - **Bot**: Running on Telegram (@Freepik11Bot for preview)
