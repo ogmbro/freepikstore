@@ -216,12 +216,14 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                 continue
         
         if not json_result:
-            logger.error(f"[FREEPIK-DL] Puppeteer stdout: {result.stdout}")
-            logger.error(f"[FREEPIK-DL] Puppeteer stderr: {result.stderr}")
-            raise Exception("Failed to parse Puppeteer output")
+            error_detail = f"Puppeteer output parsing failed. stdout: {result.stdout[:500]}, stderr: {result.stderr[:500]}"
+            logger.error(f"[FREEPIK-DL] {error_detail}")
+            return {"error": error_detail}
         
         if not json_result.get('success'):
-            raise Exception(json_result.get('error', 'Unknown error from Puppeteer'))
+            error_msg = json_result.get('error', 'Unknown error from Puppeteer')
+            logger.error(f"[FREEPIK-DL] Puppeteer error: {error_msg}")
+            return {"error": f"Puppeteer: {error_msg}"}
         
         download_url = json_result.get('downloadUrl')
         filename = json_result.get('filename', f'freepik_{resource_id}.{selected_format or "jpg"}')
@@ -238,7 +240,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         )
         
         if file_resp.status_code != 200:
-            raise Exception(f"Failed to download file: HTTP {file_resp.status_code}")
+            return {"error": f"File download failed: HTTP {file_resp.status_code}"}
         
         logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes")
         
@@ -246,10 +248,10 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         
     except subprocess.TimeoutExpired:
         logger.error("[FREEPIK-DL] Puppeteer timed out")
-        raise Exception("Download timed out")
+        return {"error": "Download timed out (120s)"}
     except Exception as e:
         logger.error(f"[FREEPIK-DL] Error: {e}")
-        raise
+        return {"error": str(e)}
 
 
 async def download_preview_image(image_url: str, title: str) -> Dict[str, Any]:
