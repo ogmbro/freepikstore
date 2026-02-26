@@ -42,40 +42,40 @@ const ResellerPage = () => {
 
   const benefits = [
     {
-      icon: Percent,
-      title: 'Up to 40% Discount',
-      description: 'Get exclusive wholesale pricing on all products',
-      color: 'from-emerald-500 to-teal-500'
+      icon: Store,
+      title: 'Your Own Mini Website',
+      description: 'Get your own branded mini store to showcase and sell your products',
+      color: 'from-violet-500 to-purple-500'
     },
     {
       icon: TrendingUp,
-      title: 'Earn Commissions',
-      description: 'Earn commission on every sale you make',
+      title: 'Sell on Our Platform',
+      description: 'List and sell your products directly on Ai Bazaar marketplace',
       color: 'from-blue-500 to-indigo-500'
     },
     {
       icon: Users,
-      title: 'Priority Support',
-      description: 'Get dedicated support from our team',
-      color: 'from-violet-500 to-purple-500'
-    },
-    {
-      icon: Gift,
-      title: 'Exclusive Products',
-      description: 'Access to products before public release',
-      color: 'from-pink-500 to-rose-500'
+      title: 'Access to Customers',
+      description: 'Reach thousands of active buyers on our platform',
+      color: 'from-emerald-500 to-teal-500'
     },
     {
       icon: Zap,
-      title: 'Fast Delivery',
-      description: 'Priority processing for all your orders',
+      title: 'Easy Product Management',
+      description: 'Simple dashboard to add, edit, and manage your products',
       color: 'from-amber-500 to-orange-500'
     },
     {
       icon: Shield,
-      title: 'Verified Badge',
-      description: 'Get a verified reseller badge on your profile',
+      title: 'Secure Payments',
+      description: 'Get paid securely through our trusted payment system',
       color: 'from-cyan-500 to-blue-500'
+    },
+    {
+      icon: Gift,
+      title: 'No Monthly Fees',
+      description: 'Start selling for free - only pay commission on sales',
+      color: 'from-pink-500 to-rose-500'
     }
   ];
 
