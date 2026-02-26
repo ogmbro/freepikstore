@@ -13483,6 +13483,7 @@ async def apply_reseller(application: ResellerApplication):
         "email": application.email.lower(),
         "phone": application.phone,
         "telegram": application.telegram,
+        "platform_link": application.platform_link,
         "experience": application.experience,
         "reason": application.reason,
         "user_id": application.user_id,
@@ -13509,6 +13510,7 @@ async def apply_reseller(application: ResellerApplication):
                 <p><strong>Email:</strong> {application.email}</p>
                 <p><strong>Phone:</strong> {application.phone}</p>
                 <p><strong>Telegram:</strong> {application.telegram or 'N/A'}</p>
+                <p><strong>Seller Platform:</strong> <a href="{application.platform_link}">{application.platform_link or 'N/A'}</a></p>
                 <p><strong>Experience:</strong> {application.experience or 'N/A'}</p>
                 <p><strong>Reason:</strong> {application.reason or 'N/A'}</p>
                 """
