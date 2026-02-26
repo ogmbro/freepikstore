@@ -15243,20 +15243,67 @@ async def get_current_user_transactions(request: Request):
     
     return {"transactions": transactions[:100]}
 
-# Payment Methods for Deposit
+# Payment Methods for Deposit (Same as Bot)
 @api_router.get("/store/payment-methods")
 async def get_payment_methods():
-    """Get available payment methods for deposit"""
+    """Get available payment methods for deposit - synced with bot settings"""
     settings = await get_settings()
     
-    # Get payment methods from settings or use defaults
-    methods = settings.get('deposit_methods', [
-        {"id": "bkash", "name": "bKash", "type": "mobile", "number": "01700000000", "icon": "📱"},
-        {"id": "nagad", "name": "Nagad", "type": "mobile", "number": "01800000000", "icon": "📱"},
-        {"id": "rocket", "name": "Rocket", "type": "mobile", "number": "01900000000", "icon": "🚀"},
-    ])
+    # Get payment methods from bot settings
+    payment_methods = settings.get('payment_methods', [])
+    active_methods = [pm for pm in payment_methods if pm.get('active', True)]
     
-    return {"methods": methods}
+    # Format for web UI
+    methods = []
+    for pm in active_methods:
+        name = pm.get('name', '')
+        method_data = {
+            "id": name.lower().replace(' ', '_'),
+            "name": name,
+            "type": "mobile" if any(x in name.lower() for x in ['bkash', 'nagad', 'rocket']) else "crypto" if any(x in name.lower() for x in ['btc', 'ltc', 'trx', 'usdt', 'bep', 'crypto', 'binance']) else "other",
+            "active": pm.get('active', True)
+        }
+        
+        # Add number/address based on type
+        if pm.get('number'):
+            method_data['number'] = pm['number']
+        if pm.get('address'):
+            method_data['address'] = pm['address']
+        if pm.get('id'):
+            method_data['account_id'] = pm['id']
+        
+        # Add icon based on name
+        name_lower = name.lower()
+        if 'bkash' in name_lower:
+            method_data['icon'] = '📱'
+            method_data['color'] = 'pink'
+        elif 'nagad' in name_lower:
+            method_data['icon'] = '💳'
+            method_data['color'] = 'orange'
+        elif 'rocket' in name_lower:
+            method_data['icon'] = '🚀'
+            method_data['color'] = 'purple'
+        elif any(x in name_lower for x in ['ltc', 'btc', 'trx', 'usdt', 'bep', 'crypto', 'binance']):
+            method_data['icon'] = '🪙'
+            method_data['color'] = 'yellow'
+        elif 'bank' in name_lower:
+            method_data['icon'] = '🏦'
+            method_data['color'] = 'blue'
+        else:
+            method_data['icon'] = '💵'
+            method_data['color'] = 'green'
+        
+        methods.append(method_data)
+    
+    # Add deposit agent info
+    agent_username = settings.get('deposit_agent_username', 'OGM010')
+    
+    return {
+        "methods": methods,
+        "agent_username": agent_username,
+        "has_zinipay": bool(ZINIPAY_API_KEY),
+        "has_cryptopay": bool(crypto_pay)
+    }
 
 # Store Deposit Request
 class DepositRequest(BaseModel):
