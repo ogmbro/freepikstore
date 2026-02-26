@@ -13354,25 +13354,24 @@ async def forgot_password(data: ForgotPasswordRequest):
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
+            shop_logo = settings.get('shop_logo', '')
+            
+            email_html = get_email_template(
+                title="Password Reset Request",
+                content=f"""
+                    <p>Hi <strong>{user.get('name', 'there')}</strong>,</p>
+                    <p>We received a request to reset your password. Use the code below to create a new password.</p>
+                """,
+                otp_code=reset_code,
+                shop_name=shop_name,
+                shop_logo=shop_logo
+            )
             
             resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": data.email.lower(),
                 "subject": f"Reset your password - {shop_name}",
-                "html": f"""
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <h2 style="color: #ef4444;">Password Reset Request</h2>
-                    <p>Hi {user.get('name', 'there')},</p>
-                    <p>We received a request to reset your password. Use the code below:</p>
-                    <div style="background: #fef2f2; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
-                        <h1 style="color: #ef4444; font-size: 36px; letter-spacing: 5px; margin: 0;">{reset_code}</h1>
-                    </div>
-                    <p>This code will expire in 1 hour.</p>
-                    <p>If you didn't request a password reset, please ignore this email.</p>
-                    <br>
-                    <p>Best regards,<br>{shop_name} Team</p>
-                </div>
-                """
+                "html": email_html
             })
             logger.info(f"Password reset email sent to {data.email}")
         except Exception as e:
