@@ -13652,10 +13652,10 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     elif sort == "newest":
         pass  # Already in default order
     
-    # Filter out demo/invalid products (price 0, name is N/A or empty)
+    # Filter out demo/invalid products (price < 1, name is N/A or empty)
     valid_products = [
         p for p in products 
-        if p.get("price", 0) > 0 
+        if p.get("price", 0) >= 1 
         and p.get("name") 
         and p.get("name").upper() != "N/A"
         and p.get("name").strip() != ""
