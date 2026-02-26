@@ -13538,7 +13538,7 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     products = []
     settings = await get_settings()
     
-    # 1. Get products from store_products collection (new products)
+    # 1. Get products from store_products collection (admin uploaded products)
     store_query = {"is_active": True}
     if category and category != "all":
         # Case-insensitive category matching
@@ -13547,21 +13547,22 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     store_products = await db.store_products.find(store_query, {"_id": 0, "delivery_content": 0}).to_list(200)
     
     for item in store_products:
-        if item.get("stock_quantity", 0) > 0:
-            products.append({
-                "id": item.get("id"),
-                "name": item.get("name", "Product"),
-                "email": "",
-                "description": item.get("description", ""),
-                "category": item.get("category", "ai-tools"),
-                "price": item.get("price", 0),
-                "original_price": item.get("original_price"),
-                "image": item.get("image_url"),
-                "credits": None,
-                "account_type": None,
-                "plan": None,
-                "product_type": "store"
-            })
+        # Show all active products regardless of stock
+        products.append({
+            "id": item.get("id"),
+            "name": item.get("name", "Product"),
+            "email": "",
+            "description": item.get("description", ""),
+            "category": item.get("category", "ai-tools"),
+            "price": item.get("price", 0),
+            "original_price": item.get("original_price"),
+            "image": item.get("image_url"),
+            "credits": None,
+            "account_type": None,
+            "plan": None,
+            "product_type": "store",
+            "stock_count": item.get("stock_quantity", 0)
+        })
     
     # 2. Get product folders (main products like Freepik, CapCut etc.)
     folder_query = {"is_active": True}
@@ -13595,17 +13596,17 @@ async def get_store_products(category: str = None, sort: str = "newest"):
             if stats:
                 plans = stats[0].get("plans", [])
                 prices = [freepik_prices.get(p, 300) for p in plans if p]
-                folder_price = min(prices) if prices else folder.get("price", 300)
+                folder_price = min(prices) if prices else folder.get("price", folder.get("base_price", 300))
             else:
-                folder_price = folder.get("price", 300)
+                folder_price = folder.get("price", folder.get("base_price", 300))
         else:
             stock_count = await db.folder_stock.count_documents({
                 "folder_id": folder["id"],
                 "sold": False
             })
-            folder_price = folder.get("price", 0)
+            folder_price = folder.get("price", folder.get("base_price", 0))
         
-        # Include all active folders (show all products like Featured section)
+        # Include all active folders
         products.append({
             "id": folder.get("id"),
             "name": folder.get("name", "Product"),
@@ -13623,8 +13624,40 @@ async def get_store_products(category: str = None, sort: str = "newest"):
             "delivery_type": folder.get("delivery_type", "instant")
         })
     
-    # NOTE: Cookie stock items (db.stock) are NOT shown in shop - they are only for internal use
-    # Only show actual store products and product folders
+    # 3. Get approved seller products
+    seller_query = {"is_active": True, "approval_status": "approved"}
+    if category and category != "all":
+        seller_query["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}
+    
+    seller_products = await db.seller_products.find(seller_query, {"_id": 0}).to_list(200)
+    
+    for product in seller_products:
+        # Get seller info
+        seller = await db.sellers.find_one({"id": product.get("seller_id")}, {"_id": 0, "shop_name": 1, "shop_slug": 1})
+        
+        # Get stock count
+        stock_count = await db.seller_product_stock.count_documents({
+            "product_id": product["id"],
+            "is_sold": False
+        })
+        
+        products.append({
+            "id": product.get("id"),
+            "name": product.get("name", "Product"),
+            "email": "",
+            "description": product.get("description", ""),
+            "category": product.get("category", ""),
+            "price": product.get("price", 0),
+            "original_price": None,
+            "image": product.get("image_url"),
+            "credits": None,
+            "account_type": None,
+            "plan": None,
+            "product_type": "seller",
+            "stock_count": stock_count,
+            "seller": seller,
+            "delivery_type": product.get("delivery_type", "instant")
+        })
     
     # Sort products
     if sort == "price-low":
@@ -13634,11 +13667,10 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     elif sort == "newest":
         pass  # Already in default order
     
-    # Filter out demo/invalid products (price < 1, name is N/A or empty)
+    # Only filter out products with name "N/A" or empty name (keep all prices including 0)
     valid_products = [
         p for p in products 
-        if p.get("price", 0) >= 1 
-        and p.get("name") 
+        if p.get("name") 
         and p.get("name").upper() != "N/A"
         and p.get("name").strip() != ""
     ]
