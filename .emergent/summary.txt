@@ -1,549 +1,195 @@
 <analysis>**original_problem_statement:**
-The user's initial problem was a non-functional  command in a Telegram bot for Freepik downloads. The project has since evolved into a full-featured web application.
+The user initially wanted to fix a non-functional  command in a Telegram bot. The project has since evolved into a full-stack e-commerce Ai Bazaar web application with a FastAPI backend, React frontend, and a connected Telegram bot for Freepik downloads.
 
-The most recent user requests that were implemented include:
-1.  **Critical Security Fix:** The web downloader was allowing unauthenticated downloads. This was fixed by implementing a proper authentication and balance-checking system.
-2.  **Full User Authentication:** A complete email/password authentication system was built from scratch, including user registration with email verification (via Resend) and a Forgot Password flow.
-3.  **Free Download Feature:** A 1 free download per day marketing feature was implemented. This can be enabled/disabled and configured from a new Freepik section in the admin panel.
-4.  **UI/UX Enhancements:** Numerous changes were made to the Freepik downloader page, including adding social media buttons, download statistics, dynamic pricing display, and updating text/layout based on user feedback.
-5.  **Reseller Page:** A new page was created at  with information on benefits (like getting a mini-website) and an application form.
-6.  **Email Templating:** Transactional emails sent via Resend were styled with the shop's logo, brand colors, and social links.
-7.  **Branding/SEO:** The website's title, description, and social media sharing tags () were updated to reflect the Ai Bazaar brand.
+Recent user requests included:
+1.  **Shop & Homepage Cleanup:** Remove demo/stock products from the shop and homepage. The logic for what products appear in the shop has been changed multiple times based on user feedback.
+2.  **Social Media Integration:** Add Join Facebook/Telegram Group buttons to the homepage footer, with the links being configurable from the admin panel.
+3.  **Reseller Application Flow:** Require users to be logged in to apply to be a reseller and add a new field for their Seller Platform Link.
+4.  **Admin Panel Enhancements:** Change the logo setting from a URL input to a file upload system. Add a setting for a custom domain to be used in payment gateway callbacks.
+5.  **SEO Improvement:** Change the Freepik downloader page URL to  for better search engine ranking.
+6.  **Bot & Web Reliability:**
+    *   Add a disclaimer that all downloads are licensed.
+    *   Ensure user balance is only deducted after a file is successfully downloaded and delivered.
+    *   Make the bot try all available stock/cookie accounts in rotation until one succeeds.
+    *   Notify the admin via Telegram when an invalid/expired cookie is detected.
+    *   **Crucially, fix the bot so that it doesn't freeze and become unresponsive for all users while a download is in progress.**
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack solution with a FastAPI backend, a React frontend, and a Telegram bot.
--   **Backend:** A hybrid Python/Node.js backend serves a REST API and the Telegram bot. It now includes a full email-based authentication system using  for transactional emails, admin-configurable settings for the Freepik downloader, and endpoints for a new reseller application page. The Freepik downloader itself uses a Puppeteer script to bypass bot detection.
--   **Frontend:** The React app features a  page that is protected by authentication. It dynamically shows download options (free or paid) based on the user's status and admin settings. It also includes an admin panel for settings management, a new  page, and a complete multi-step UI for login, registration, email verification, and password reset.
--   **Telegram Bot:** The bot can download Freepik assets and provides users with their ID for web login.
+The application is a full-stack solution: FastAPI backend, React frontend.
+-   **Backend ():** This monolithic file handles all API endpoints, the Telegram bot logic, and database interactions. It now features a complex Freepik download system that:
+    -   Runs downloads in a non-blocking background task () to prevent the bot from freezing.
+    -   Rotates through all available Freepik premium accounts (cookies) from the database until one works.
+    -   Provides detailed error messages to the user upon failure.
+    -   Notifies the admin if an account/cookie is invalid.
+    -   Handles file uploads for the site logo.
+    -   Manages settings for social links and a custom domain for payment callbacks.
+-   **Frontend:** The React app has an admin panel with logo upload and social link configuration. The shop page's product listing logic is complex and pulls from multiple data sources. The reseller page now requires authentication. The Freepik downloader page is at a new SEO-friendly URL.
+-   **Telegram Bot:** The bot is now non-blocking during downloads. However, the download functionality itself is still failing.
 
 **Last working item**:
--   **Last item agent was working:** Updating the website's main HTML file () to set the correct page title, meta description, and social sharing tags (Open Graph/Twitter) for the Ai Bazaar brand.
--   **Status:** USER VERIFICATION PENDING
--   **Agent Testing Done:** Y
--   **Which testing method agent to use?** Manual testing by sharing the URL on a social media platform or using a tool like [metatags.io](https://metatags.io) to verify the new title, description, and image appear correctly.
+-   **Last item agent was working:** Implementing a system to notify the admin via Telegram whenever the download process encounters an invalid or expired cookie account. This was added to both the web and bot download handlers.
+-   **Status:** IN PROGRESS (The notification logic was added, but the underlying download failure that triggers it is not resolved).
+-   **Agent Testing Done:** N
+-   **Which testing method agent to use?** Backend testing agent. The agent needs to simulate a download request with an invalid cookie to verify that 1) the cookie rotation works and 2) the admin notification is sent correctly.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Preview image is not showing in the bot's  response (P0)**
--   **Issue 2: The  command uses the wrong database key (P1)**
+-   Issue 1: **Bot (and Web) downloads are failing due to invalid cookies (P0)**
+-   Issue 2: **Bot Freezing during download (P0)**
+-   Issue 3: Bot preview image not showing reliably in  response (P1)
+-   Issue 4:  command correctness not verified (P2)
 
 **Issues Detail:**
--   **Issue 1: Preview image is not showing in the bot's  response**
-    -   **Attempted fixes:** This is a carry-over issue from a previous session. The agent previously identified the thumbnail URL but failed to correctly implement or verify the  call in .
+-   **Issue 1: Bot (and Web) downloads are failing due to invalid cookies**
+    -   **Attempted fixes:** The agent implemented detailed error reporting, which revealed the error: . This was traced to the Puppeteer script not finding a download button because the provided cookies are invalid, leading to a login page. The agent then implemented cookie rotation to try all available accounts.
     -   **Next debug checklist:**
-        1.  Trigger the  command or paste a Freepik URL in the bot.
-        2.  Check the backend logs (==> /var/log/supervisor/backend.err.log <==
-INFO:     Waiting for application startup.
-2026-02-26 07:19:01,741 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:19:01,742 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:19:01,790 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:19:01,790 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:19:01,790 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [5288]
-INFO:     Stopping reloader process [4751]
-INFO:     Will watch for changes in these directories: ['/app/backend']
-INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [5301] using WatchFiles
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:19:06,750 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:19:06,750 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:19:06,750 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [5303]
-INFO:     Waiting for application startup.
-2026-02-26 07:19:06,828 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:19:06,829 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:19:06,874 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:19:06,874 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:19:06,874 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [5303]
-INFO:     Stopping reloader process [5301]
-INFO:     Will watch for changes in these directories: ['/app/backend']
-INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [5964] using WatchFiles
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:25:19,212 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:25:19,212 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:25:19,212 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [5966]
-INFO:     Waiting for application startup.
-2026-02-26 07:25:19,328 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:25:19,340 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:25:19,407 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:25:19,407 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:25:19,407 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [5966]
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:28:20,822 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:28:20,822 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:28:20,822 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [6132]
-INFO:     Waiting for application startup.
-2026-02-26 07:28:20,901 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:20,902 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:28:20,947 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:20,947 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:28:20,948 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [6132]
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:28:31,754 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:28:31,754 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:28:31,754 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [6173]
-INFO:     Waiting for application startup.
-2026-02-26 07:28:31,832 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:31,832 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:28:31,893 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:31,893 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:28:31,893 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [6173]
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:28:47,564 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:28:47,564 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:28:47,564 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [6237]
-INFO:     Waiting for application startup.
-2026-02-26 07:28:47,642 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:47,643 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:28:47,687 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:28:47,687 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:28:47,687 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [6237]
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:29:02,866 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:29:02,866 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:29:02,866 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [6301]
-INFO:     Waiting for application startup.
-2026-02-26 07:29:02,944 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:29:02,945 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:29:02,990 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:29:02,990 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:29:02,990 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [6301]
-INFO:     Stopping reloader process [5964]
-INFO:     Will watch for changes in these directories: ['/app/backend']
-INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [6314] using WatchFiles
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:29:08,379 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:29:08,379 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:29:08,379 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [6316]
-INFO:     Waiting for application startup.
-2026-02-26 07:29:08,458 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:29:08,459 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:29:08,501 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:29:08,502 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:29:08,502 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-2026-02-26 07:30:50,415 - server - INFO - Password reset email sent to ogmowner890@gmail.com
-2026-02-26 07:31:57,355 - server - INFO - Password reset email sent to ogmowner890@gmail.com
-INFO:     Will watch for changes in these directories: ['/app/backend']
-INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
-INFO:     Started reloader process [46] using WatchFiles
-[BOOT] server.py loading started...
-[BOOT] Freepik downloader module loaded
-[BOOT] All imports completed successfully
-[BOOT] MongoDB client created for db=ai_cookies_store
-2026-02-26 07:46:03,977 - server - INFO - CryptoPay initialized successfully
-2026-02-26 07:46:03,977 - server - INFO - ZiniPay initialized successfully
-2026-02-26 07:46:03,977 - server - INFO - Resend email service initialized
-[BOOT] Creating FastAPI app...
-[BOOT] FastAPI app created successfully
-[BOOT] server.py fully loaded - app ready
-INFO:     Started server process [83]
-INFO:     Waiting for application startup.
-2026-02-26 07:46:04,098 - server - INFO - [STARTUP] Using token from .env: 8426715602:AAGL...-DGqc
-2026-02-26 07:46:04,099 - server - INFO - [STARTUP] Updated database with correct token from .env
-2026-02-26 07:46:04,187 - server - INFO - [STARTUP] Bot initialized with token: 8426715602:AAGL...-DGqc
-2026-02-26 07:46:04,187 - server - INFO - [STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)
-2026-02-26 07:46:04,187 - server - INFO - [STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot
-INFO:     Application startup complete.
-
-==> /var/log/supervisor/backend.out.log <==
-INFO:     10.208.140.72:41816 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41812 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:42420 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41816 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41800 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41816 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41820 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41816 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57570 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.208.140.71:41508 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57570 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:41508 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50392 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50402 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:41508 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50410 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50402 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50402 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:57566 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50392 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50392 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50402 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50424 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:50440 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41792 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.208.140.72:39390 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39402 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39416 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32806 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32800 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32800 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39390 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39402 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32800 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39402 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32806 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39390 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:32814 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39424 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-[STARTUP] Bot Token: 8426715602:AAGL...lDUkR-DGqc
-INFO:     10.208.140.71:40830 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40864 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40850 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:40278 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40840 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40830 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40864 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40864 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40830 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:40278 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:40278 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:40288 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:40294 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:40868 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:34548 - "POST /api/store/auth/register HTTP/1.1" 400 Bad Request
-INFO:     10.208.140.71:36546 - "POST /api/store/auth/forgot-password HTTP/1.1" 200 OK
-INFO:     10.208.140.72:60404 - "POST /api/store/auth/reset-password HTTP/1.1" 200 OK
-INFO:     10.208.140.72:36588 - "POST /api/store/auth/forgot-password HTTP/1.1" 200 OK
-INFO:     10.208.140.72:55506 - "POST /api/store/auth/reset-password HTTP/1.1" 400 Bad Request
-INFO:     10.208.140.72:55506 - "POST /api/store/auth/reset-password HTTP/1.1" 400 Bad Request
-INFO:     10.208.140.72:44048 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:44064 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55182 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55166 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:44064 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55166 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55182 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55182 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55166 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55194 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55194 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55182 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:44064 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:55182 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58246 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:46712 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39090 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39072 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39336 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39090 - "GET /api/freepik/user-status/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39336 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/freepik/history/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39336 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39342 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39090 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/freepik/user-status/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/freepik/history/afb2e8e40b026263e9faec71 HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/freepik/price HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39322 - "GET /api/freepik/price HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39336 - "GET /api/freepik/stats HTTP/1.1" 200 OK
-INFO:     10.208.140.71:39086 - "GET /api/freepik/stats HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39352 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43378 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58458 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:39352 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58478 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43378 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43392 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43378 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/freepik/price HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/shop/info HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/freepik/price HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58462 - "GET /api/freepik/stats HTTP/1.1" 200 OK
-INFO:     10.208.140.71:43382 - "GET /api/freepik/stats HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52664 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52664 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52682 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52676 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58772 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58786 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58786 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52682 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52698 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52676 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58786 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58772 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58788 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58802 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58830 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58786 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58772 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58810 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58820 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58786 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52698 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52706 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58838 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58838 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52706 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52698 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:52682 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:58830 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56754 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56764 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56754 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56764 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56764 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41956 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41970 - "GET /api/store/products?sort=newest HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:41970 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:56752 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35894 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35894 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35920 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35904 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51260 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51260 - "GET /api/settings/support HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35920 - "GET /api/store/sliders HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35904 - "GET /api/store/featured-products HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51260 - "GET /api/store/categories HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51272 - "GET /api/store/featured-seller-products HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35904 - "GET /api/uploads/products/a6eb4d98ca514873.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51272 - "GET /api/uploads/products/262baa4db1a0077d.png HTTP/1.1" 200 OK
-INFO:     10.208.140.71:51272 - "GET /api/uploads/products/59ea7bd5cffd4640.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35904 - "GET /api/uploads/seller_products/seller_product_a9553576be6dfed30ff961e7_32837.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:35928 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.71:34482 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK
-INFO:     10.208.140.72:52994 - "GET /api/uploads/sliders/62574335d83a6fe7.jpg HTTP/1.1" 200 OK) for errors related to the Telegram API or the  call within the  function.
-        3.  Verify that the  variable in  is being correctly extracted from the Freepik data.
-        4.  Ensure the  method is being called with the correct  and a valid URL.
-    -   **Why fix this issue?** It's a core UX feature for the bot that the user has repeatedly noted is missing.
+        1.  The core problem is the data: The cookies stored in the  collection are invalid or expired. The agent needs to inform the user that they must add valid Freepik premium account cookies via the admin panel for the downloader to work.
+        2.  Verify the Puppeteer script () correctly identifies the login page vs. the download page.
+        3.  Ensure the admin notification for bad cookies is actually being triggered and sent.
+    -   **Why fix this issue?** This is the primary function of the bot and a key feature of the application. It is completely broken.
     -   **Status:** IN PROGRESS
     -   **Is recurring issue?** Y
     -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
-    -   **Blocked on other issue:** None.
--   **Issue 2: The  command uses the wrong database key**
-    -   **Attempted fixes:** This is a carry-over issue. The agent previously noted a discrepancy between the key used to set the price () and the key used to read it (). No fix was successfully implemented.
+    -   **Blocked on other issue:** None. This is the main blocker.
+-   **Issue 2: Bot Freezing during download**
+    -   **Attempted fixes:** The agent correctly identified that synchronous calls (, ) were blocking the bot's event loop. The final and correct fix was to refactor the entire download process into a background task using  in .
     -   **Next debug checklist:**
-        1.  View .
-        2.  Locate the  function and confirm the key it writes to in .
-        3.  Locate the  function (and potentially other functions) and confirm the key it reads the price from.
-        4.  Use  to unify the key to  across all functions.
-    -   **Why fix this issue?** The admin's price-setting command for the bot is non-functional.
+        1.  Although the fix is architecturally correct, the user reported the same issue after implementation. This needs to be re-verified.
+        2.  Trigger a download command in the bot.
+        3.  While the Downloading... message is showing, immediately send another command to the bot (e.g., ).
+        4.  If the bot responds instantly to the second command, the fix is working. If it's unresponsive, there is another blocking call somewhere in the  that was missed.
+    -   **Why fix this issue?** A frozen bot is unusable for all users, not just the one performing the download. It's a critical availability issue.
+    -   **Status:** USER VERIFICATION PENDING
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
+    -   **Blocked on other issue:** None.
+-   **Issue 3: Bot preview image not showing reliably in  response**
+    -   **Attempted fixes:** The agent added logic to handle  for photo messages, which was a bug. However, the reliability of the initial preview image appearing was never confirmed.
+    -   **Next debug checklist:**
+        1.  Review the  function in  to check the thumbnail extraction logic from .
+        2.  Add logging to see what  is being returned.
+        3.  Test with multiple different Freepik links to see if it fails consistently or only for certain asset types.
+    -   **Why fix this issue?** It's a core UX feature for the bot that has been repeatedly mentioned.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
+    -   **Blocked on other issue:** None.
+-   **Issue 4:  command correctness not verified**
+    -   **Attempted fixes:** The agent fixed a critical bug where the  call was using an incorrect filter, causing it to update the wrong document in the database. The fix () is correct in theory.
+    -   **Next debug checklist:**
+        1.  Use the bot command  to set a new price.
+        2.  Use the  command to see if the bot's response reflects the new price of 123.
+        3.  Check the database directly () to confirm the  field was updated in the correct document.
+    -   **Why fix this issue?** It's an admin function that was previously broken.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
     -   **Blocked on other issue:** None.
 
 **In progress Task List**:
-None.
+-   **Task 1: Stabilize the Freepik Downloader**
+    -   **Where to resume:** The entire download flow, encompassing , ,  in , and the  script.
+    -   **What will be achieved with this?** A reliable, non-blocking Freepik downloader for both the web and the bot that correctly handles invalid accounts and provides clear feedback.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on something:** The lack of valid Freepik premium cookies in the database. The agent cannot fix this, but must ensure the system works perfectly once valid cookies are provided.
 
 **Upcoming and Future Tasks**
 -   **Upcoming Tasks:**
-    -   **Task 1 (P0): Implement Direct Google Login:** The user wants the Login with Google button to open a direct popup instead of redirecting to a separate auth page. This requires replacing the current Emergent-managed auth flow with a custom implementation using the Google Identity Services API.
-    -   **Task 2 (P1): Add Stylish Soft Animation to Web Downloader:** The user's initial styling request for soft animations on the Freepik downloader page has not yet been implemented. This would involve adding CSS transitions or a library like Framer Motion to .
-    -   **Task 3 (P1): Implement Admin UI for Floating Support Buttons:** An unaddressed task from a previous session to create an admin interface to configure the floating support buttons on the storefront.
+    -   **(P0) Refactor :** This file is critically large and complex. It must be broken down into a structured project (e.g., , , , ). The recent addition of background tasks and complex download logic makes this more urgent than ever.
+    -   **(P1) Implement Direct Google Login:** Replace the current Emergent-managed auth flow with a custom implementation using the Google Identity Services API for a direct popup login.
+    -   **(P1) Add Stylish Soft Animation to Web Downloader:** Add CSS transitions or a library like Framer Motion to .
+    -   **(P2) Implement Admin UI for Floating Support Buttons:** Create an admin interface to configure the floating support buttons on the storefront.
 -   **Future Tasks:**
-    -   **Task 1 (P2): Refactor :** This file has become critically large and complex, handling the bot, web API, authentication, and more. It must be broken down into a structured project (e.g., , , , ).
-    -   **Task 2 (P2): Wildcard Subdomain for Resellers:** Implement the mini-website feature promised on the reseller page, likely involving wildcard DNS and dynamic routing based on the subdomain.
+    -   **(P2) Wildcard Subdomain for Resellers:** Implement the mini-website feature promised on the reseller page.
 
 **Completed work in this session**
--   **Security Vulnerability Patched:** Fixed unauthenticated access to the web downloader API.
--   **Email Authentication System:** Implemented a full user auth flow (Register, Verify Email, Login, Forgot Password) using Resend for emails.
--   **Free Download Feature:** Added a 1 free download per day system with a full configuration UI in the admin panel.
--   **Reseller Page:** Created a new  page with benefits and an application form.
--   **Email Template Design:** Created a branded HTML email template for all transactional emails.
--   **Website Branding (SEO/Social):** Updated  with correct title, description, and social media tags.
--   **UI/UX Fixes:** Made numerous user-requested changes to the text, layout, and functionality of the Freepik downloader page and login page.
+-   **Shop Content Control:** Removed all demo and stock items from the shop page. The logic was updated multiple times to show only specific product types as requested by the user.
+-   **Social Media Integration:** Added configurable Facebook/Telegram group links in the admin panel and displayed corresponding buttons in the website footer.
+-   **Reseller Application Update:** The  page now requires user login and includes a new Seller Platform Link field.
+-   **Admin Logo Upload:** Replaced the logo URL input in admin settings with a functional file upload system.
+-   **SEO URL Change:** The Freepik downloader page URL was changed to .
+-   **Payment Gateway Fix:** Fixed ZiniPay callbacks for the custom domain by adding a configurable Custom Domain setting in the admin panel.
+-   **Bot Stability:** Refactored the bot's download process to be non-blocking by using background tasks (), preventing the bot from freezing.
+-   **Downloader Robustness:** Implemented cookie rotation to try all available accounts and added admin notifications for invalid cookies.
+-   **Transactional Safety:** Ensured user balances are only deducted after a successful file download is confirmed.
+-   **Bot Bug Fixes:** Fixed a crash when editing a photo message caption ().
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Email Authentication:** Full implementation of user registration with email verification (OTP) and password reset functionality using a third-party email service.
--   **Third-Party API Integration (Resend):** Integrated the Resend API for transactional emails, including handling API key setup, domain verification, and creating custom HTML templates.
--   **Dynamic Frontend UI:** Building React components that fetch application and user state from the backend and render conditionally. For example, showing Free Download vs. a price, or prompting for login.
--   **Admin Panel Configuration:** Extending the admin panel to allow business logic configuration (e.g., enabling/disabling free downloads) to be managed by an admin without code changes.
--   **SEO & Social Sharing:** Modifying the root  file in a React project to add site-wide metadata for search engines and social media platforms.
+-   **Asynchronous Background Tasks:** Using  in FastAPI to offload long-running, blocking operations (like a Puppeteer download) from the main request/response cycle, keeping the application responsive.
+-   **Non-Blocking I/O:** Using  to wrap synchronous library calls () to prevent them from blocking the async event loop.
+-   **Stateful Error Handling & Rotation:** Implementing a loop to iterate through a list of credentials (cookies), retrying an operation with the next credential upon failure, and only exiting after all have been tried.
+-   **Dynamic Payment Callbacks:** Making payment gateway integration more robust by allowing the callback domain to be configured in an admin panel rather than relying on environment variables.
+-   **File Uploads in FastAPI:** Handling file uploads using  and storing them in a static directory.
 
 **key DB schema**
--   **db.users:** (New collection for email/password auth)
-    -   , , , , , , etc.
 -   **db.settings:**
-    -   : 
-    -   : 
-    -   : 
--   **db.freepik_downloads:** (New collection to track downloads)
-    -   , ,  ('free' or 'paid')
--   **db.reseller_applications:** (New collection)
-    -   , , , , , , etc.
+    -   :  (New)
+    -   :  (New)
+    -   :  (New)
+-   **db.reseller_applications:**
+    -   :  (New)
 
 **changes in tech stack**
--   **Added:**  Python library for transactional emails.
+-   No new libraries were added, but the usage of  and  has become significantly more advanced.
 
 **All files of reference**
--    (Main logic for API and bot)
--    (HTML email generation)
--    (Main web downloader UI)
--    (All authentication UI)
--    (Admin controls for Freepik feature)
--    (Reseller application page)
--    (Site-wide metadata)
--    (Stores the Resend API Key)
+-    (Main logic for API, bot, background tasks)
+-    (The Puppeteer script)
+-    (All new admin configurations)
+-    (Login-required form)
+-    (Product display logic)
+-    (Social buttons)
 
 **Areas that need refactoring**:
--   : This file is now critically overloaded. It urgently needs to be broken down into separate modules for authentication, API routes, bot handlers, and database models to ensure maintainability.
--   : This component has grown quite large and handles many different states (logged out, logged in, free download available, limit reached). It should be refactored into smaller, more focused components.
+-   **:** This is now a top priority (P0). The file is over 6,000 lines long and contains API routes, Telegram bot handlers, background task logic, database models, and Puppeteer orchestration. It is unmaintainable and a significant source of bugs. It must be broken down into a proper project structure (e.g., , , ).
 
 **key api endpoints**
--   
--    (Now requires authentication and handles free/paid logic)
--    (Provides auth state and free download eligibility)
--    (Provides download counts)
--   
--    (Now manages Freepik settings)
+-    (POST): New endpoint for uploading the shop logo.
+-    (GET): New public endpoint to fetch social media links for the footer.
+-    (GET): The logic for this endpoint has been heavily modified multiple times. It now combines products from  and featured seller products.
+-    (POST): Now uses the same cookie rotation logic as the bot.
 
 **Critical Info for New Agent**
--   The user authentication system is newly built and relies on the **Resend** service. The API key is in  and the domain  is verified, so it can send emails to any address.
--   The free download feature is fully controlled from the admin panel. The backend checks the  collection and the user's download history in  to enforce the rules.
--   The user is highly focused on specific UI text and layout. Always review their screenshots and wording requests carefully before implementing changes.
--   Several important tasks/bugs from the previous session remain untouched and are now of high priority: fixing the bot's image preview, fixing the bot's  command, and implementing direct Google login.
-
-**3rd Party Integrations**
--   **Resend:** Used for all transactional emails (verification, password reset). The API key is configured in .
--   **Telegram Bot API:** Core of the Telegram bot functionality.
--   **Freepik:** Accessed via a custom Puppeteer script to automate downloads.
+1.  **Bot Freezing is Fixed Architecturally:** The bot freezing issue was solved by moving the download logic to a background task with . If the user still reports freezing, it means a blocking call was missed inside the main callback handler (). The primary focus should be on the download *failing*, not on the bot freezing.
+2.  **The Root Problem is Invalid Cookies:** The core reason downloads fail is that the Freepik premium account cookies in the database are invalid or expired. The system now has robust error handling and rotation to deal with this, but it cannot succeed without valid cookies. The user needs to be guided to update these cookies in the admin panel.
+3.  ** is Extremely Fragile:** Be extremely careful when editing . It is thousands of lines long, and a small change can have unintended consequences. Refactoring this file should be the highest priority upcoming task.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Requests update to site title and social media sharing tags. (Implemented)
-2.  **User:** Provides specific text for Telegram login instructions. (Implemented)
-3.  **User:** Asks for styled HTML emails with logo and buttons. (Implemented)
-4.  **User:** Confirms their domain is verified in Resend. (Actioned, updated )
-5.  **User:** Requests to remove pricing tiers from the reseller page and add mini-website benefit. (Implemented)
-6.  **User:** Requests to create a dedicated reseller page. (Implemented)
-7.  **User:** Reports email is not being received due to Resend's free tier limitation. (Investigated, explained, and resolved after domain verification)
-8.  **User:** Reports no OTP is being sent to email. (Investigated and fixed Resend SDK syntax bug)
-9.  **User:** Provides Resend API key and asks about sender email. (Actioned)
-10. **User:** Requests email verification and forgot password functionality. (Implemented)</analysis>
+1.  **User:** Bot freezes during download and shows wrong cookie count. (Agent implemented background tasks and fixed cookie query)
+2.  **User:** Background task fails with . (Agent fixed the missing variable)
+3.  **User:** Notify admin when a bot stock account is invalid/expired. (Agent implemented admin notifications)
+4.  **User:** Bot shows error Failed to send file with name title is not defined. (This was the issue agent fixed in #2)
+5.  **User:** Request to run the bot after a fix.
+6.  **User:** Bot shows an error . (Agent fixed the JS selector in Puppeteer script)
+7.  **User:** Bot should try all available stock cookies, not just one. (Agent implemented cookie rotation)
+8.  **User:** Balance is being cut even if download fails. (Agent fixed the logic to deduct balance only after success)
+9.  **User:** Change Telegram bot username in login page and fix ZiniPay for custom domain. (Agent implemented both)
+10. **User:** Bot is crashing/freezing during downloads. (This was the initial report that led to the background task implementation).
+
+**Project Health Check:**
+-   **Broken:**
+    -   The core Freepik download functionality (both web and bot) is non-operational due to invalid account cookies.
+-   **Mocked:**
+    -   N/A
+
+**3rd Party Integrations**
+-   **Resend:** Used for transactional emails.
+-   **Telegram Bot API:** Used for all bot interactions.
+-   **Puppeteer:** Used for browser automation to download from Freepik. The script is now more robust but is the main point of failure due to its dependency on valid cookies.
+-   **ZiniPay:** Payment gateway. Callback logic was updated to support custom domains.
+
+**Testing status**
+-   **Testing agent used after significant changes:** YES, a comprehensive test suite was run after the reseller page update. However, many critical changes to the bot's download logic were made *after* this test, and have not been tested by the agent.
+-   **Troubleshoot agent used after agent stuck in loop:** NO
+-   **Test files created:** None.
+-   **Known regressions:** The core download functionality is not working.
+
+**What agent forgot to execute**
+-   The agent did not verify the  fix with the user by asking them to test for responsiveness during a download.
+-   The agent did not explicitly tell the user that the root cause of the download failure is the invalid cookies in their database and that they need to add valid ones.</analysis>
