@@ -99,7 +99,13 @@ export default function Settings() {
         terms_ai_credit: settings.terms_ai_credit,
         terms_download: settings.terms_download,
         bot_token: settings.bot_token,
-        cryptopay_token: settings.cryptopay_token
+        cryptopay_token: settings.cryptopay_token,
+        // Freepik Settings
+        freepik_download_price: settings.freepik_download_price,
+        freepik_free_enabled: settings.freepik_free_enabled,
+        freepik_free_daily_limit: settings.freepik_free_daily_limit,
+        shop_name: settings.shop_name,
+        shop_logo: settings.shop_logo
       });
       
       // Also update public support settings for floating buttons
