@@ -411,7 +411,7 @@ const LoginPage = () => {
                       <ol className={`text-sm space-y-2 ${isDark ? 'text-blue-200/80' : 'text-blue-600'}`}>
                         <li className="flex items-start gap-2">
                           <span className="font-bold">1.</span>
-                          <span>Open our Telegram Bot: <a href="https://t.me/Freepik11Bot" target="_blank" rel="noopener noreferrer" className="font-semibold underline">@Freepik11Bot</a></span>
+                          <span>Open our Telegram Bot: <a href="https://t.me/Freepik12Bot" target="_blank" rel="noopener noreferrer" className="font-semibold underline">@Freepik12Bot</a></span>
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="font-bold">2.</span>
@@ -444,7 +444,7 @@ const LoginPage = () => {
 
                     {/* Direct Bot Link */}
                     <a
-                      href="https://t.me/Freepik11Bot"
+                      href="https://t.me/Freepik12Bot"
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all ${
@@ -452,7 +452,7 @@ const LoginPage = () => {
                       }`}
                     >
                       <Send className="w-4 h-4" />
-                      Open @Freepik11Bot
+                      Open @Freepik12Bot
                     </a>
 
                     <button
