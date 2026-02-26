@@ -156,7 +156,9 @@ export default function Settings() {
         shop_name: settings.shop_name,
         shop_logo: settings.shop_logo,
         // Social Group Links
-        social_groups: settings.social_groups
+        social_groups: settings.social_groups,
+        // Custom domain
+        custom_domain: settings.custom_domain
       });
       
       // Also update public support settings for floating buttons
