@@ -137,6 +137,15 @@ ZINIPAY_VERIFY_URL = "https://api.zinipay.com/v1/payment/verify"
 if ZINIPAY_API_KEY:
     logger.info("ZiniPay initialized successfully")
 
+# Resend Email Configuration
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
+    logger.info("Resend email service initialized")
+else:
+    logger.warning("RESEND_API_KEY not set - email features disabled")
+
 # Initialize Telegram Bot - will be properly initialized in startup with DB token
 bot = None  # Initialized later with correct token
 telegram_app = None
