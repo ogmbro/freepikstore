@@ -2185,6 +2185,7 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
     """Background task to process Freepik download - doesn't block the bot"""
     try:
         url = pending.get('url', '')
+        title = pending.get('title', f'Freepik Asset {resource_id}')
         file_buffer = None
         filename = f"freepik_{resource_id}.{selected_format.lower()}"
         
