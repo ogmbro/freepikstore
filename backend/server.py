@@ -15243,6 +15243,113 @@ async def get_current_user_transactions(request: Request):
     
     return {"transactions": transactions[:100]}
 
+# Payment Methods for Deposit
+@api_router.get("/store/payment-methods")
+async def get_payment_methods():
+    """Get available payment methods for deposit"""
+    settings = await get_settings()
+    
+    # Get payment methods from settings or use defaults
+    methods = settings.get('deposit_methods', [
+        {"id": "bkash", "name": "bKash", "type": "mobile", "number": "01700000000", "icon": "📱"},
+        {"id": "nagad", "name": "Nagad", "type": "mobile", "number": "01800000000", "icon": "📱"},
+        {"id": "rocket", "name": "Rocket", "type": "mobile", "number": "01900000000", "icon": "🚀"},
+    ])
+    
+    return {"methods": methods}
+
+# Store Deposit Request
+class DepositRequest(BaseModel):
+    amount: float
+    payment_method: str
+    transaction_id: str
+
+@api_router.post("/store/deposit")
+async def create_deposit_request(request: Request, deposit: DepositRequest):
+    """Create a deposit request"""
+    # Get token from header
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    token = auth_header.replace("Bearer ", "")
+    
+    # Decode token to get user_id
+    try:
+        import jwt
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        user_id = payload.get("user_id")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    
+    # Validate amount
+    if deposit.amount < 50:
+        raise HTTPException(status_code=400, detail="Minimum deposit is ৳50")
+    
+    # Check for duplicate transaction ID
+    existing = await db.store_deposits.find_one({"transaction_id": deposit.transaction_id})
+    if existing:
+        raise HTTPException(status_code=400, detail="This transaction ID has already been used")
+    
+    # Get user info
+    user = await db.store_users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Create deposit request
+    deposit_id = generate_id()
+    deposit_data = {
+        "id": deposit_id,
+        "user_id": user_id,
+        "user_email": user.get("email"),
+        "user_name": user.get("name"),
+        "amount": deposit.amount,
+        "payment_method": deposit.payment_method,
+        "transaction_id": deposit.transaction_id,
+        "status": "pending",  # pending, approved, rejected
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.store_deposits.insert_one(deposit_data)
+    
+    # Add to transactions history
+    await db.store_transactions.insert_one({
+        "id": generate_id(),
+        "user_id": user_id,
+        "type": "credit",
+        "amount": deposit.amount,
+        "description": f"Deposit via {deposit.payment_method} (Pending)",
+        "status": "pending",
+        "reference_id": deposit_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Notify admin (if bot is running)
+    try:
+        admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+        await bot.send_message(
+            chat_id=admin_id,
+            text=f"💰 *New Deposit Request*\n\n"
+                 f"━━━━━━━━━━━━━━━━━━━━\n"
+                 f"👤 User: {user.get('name', 'N/A')}\n"
+                 f"📧 Email: {user.get('email', 'N/A')}\n"
+                 f"💵 Amount: *৳{deposit.amount}*\n"
+                 f"💳 Method: {deposit.payment_method}\n"
+                 f"🔢 TXN ID: `{deposit.transaction_id}`\n"
+                 f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                 f"_Review and approve in Admin Panel_",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to notify admin about deposit: {e}")
+    
+    return {"success": True, "deposit_id": deposit_id, "message": "Deposit request submitted successfully"}
+
 # ============== END STORE API ENDPOINTS ==============
 
 # Restart bot with new token
