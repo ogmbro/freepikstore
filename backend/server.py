@@ -13306,24 +13306,24 @@ async def resend_verification(data: ForgotPasswordRequest):
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
+            shop_logo = settings.get('shop_logo', '')
+            
+            email_html = get_email_template(
+                title="Email Verification",
+                content=f"""
+                    <p>Hi <strong>{user.get('name', 'there')}</strong>,</p>
+                    <p>Here's your new verification code to complete your registration.</p>
+                """,
+                otp_code=verification_code,
+                shop_name=shop_name,
+                shop_logo=shop_logo
+            )
             
             resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": data.email.lower(),
                 "subject": f"Verify your email - {shop_name}",
-                "html": f"""
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <h2 style="color: #10b981;">Email Verification</h2>
-                    <p>Hi {user.get('name', 'there')},</p>
-                    <p>Here's your new verification code:</p>
-                    <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
-                        <h1 style="color: #10b981; font-size: 36px; letter-spacing: 5px; margin: 0;">{verification_code}</h1>
-                    </div>
-                    <p>This code will expire in 1 hour.</p>
-                    <br>
-                    <p>Best regards,<br>{shop_name} Team</p>
-                </div>
-                """
+                "html": email_html
             })
             email_sent = True
         except Exception as e:
