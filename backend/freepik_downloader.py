@@ -169,8 +169,10 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                     if file_resp.status_code == 200:
                         logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes via API")
                         return {"buffer": file_resp.content, "filename": filename}
+                    else:
+                        logger.info(f"[FREEPIK-DL] API file download returned {file_resp.status_code}")
             else:
-                logger.info(f"[FREEPIK-DL] API returned {resp.status_code}, falling back to Puppeteer")
+                logger.info(f"[FREEPIK-DL] API returned {resp.status_code}: {resp.text[:200]}, falling back to Puppeteer")
         except Exception as e:
             logger.info(f"[FREEPIK-DL] API error: {e}, falling back to Puppeteer")
     
@@ -179,7 +181,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
     
     if not _cookies:
         logger.error("[FREEPIK-DL] No cookies set")
-        raise Exception("No valid cookies available for download")
+        return {"error": "No cookies configured. Add Freepik cookies in admin panel."}
     
     # Prepare options for Node.js script
     options = {
