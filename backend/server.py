@@ -260,6 +260,12 @@ class SettingsUpdate(BaseModel):
     cryptopay_token: Optional[str] = None
     skip_cookie_validation: Optional[bool] = None
     auto_swap_invalid_cookies: Optional[bool] = None
+    # Freepik settings
+    freepik_download_price: Optional[float] = None
+    freepik_free_enabled: Optional[bool] = None
+    freepik_free_daily_limit: Optional[int] = None
+    shop_name: Optional[str] = None
+    shop_logo: Optional[str] = None
 
 class AdminLogin(BaseModel):
     password: str
