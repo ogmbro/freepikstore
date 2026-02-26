@@ -403,6 +403,19 @@ const LoginPage = () => {
                   </form>
                 ) : (
                   <form onSubmit={handleTelegramLogin} className="space-y-4">
+                    {/* Instructions Box */}
+                    <div className={`p-4 rounded-xl ${isDark ? 'bg-blue-900/20 border border-blue-800' : 'bg-blue-50 border border-blue-100'}`}>
+                      <p className={`text-sm font-medium mb-2 ${isDark ? 'text-blue-300' : 'text-blue-700'}`}>
+                        How to get your Telegram ID:
+                      </p>
+                      <ol className={`text-sm space-y-1 ${isDark ? 'text-blue-200/80' : 'text-blue-600'}`}>
+                        <li>1. Open Telegram app</li>
+                        <li>2. Search for <strong>@Freepik11Bot</strong></li>
+                        <li>3. Send <strong>/start</strong> command</li>
+                        <li>4. Bot will show your User ID</li>
+                      </ol>
+                    </div>
+
                     <div>
                       <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                         Telegram User ID
@@ -416,13 +429,23 @@ const LoginPage = () => {
                           className={`w-full pl-10 pr-4 py-3 rounded-xl border ${
                             isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
                           } focus:outline-none focus:ring-2 focus:ring-emerald-500`}
-                          placeholder="Your Telegram ID"
+                          placeholder="Enter your numeric ID (e.g. 1234567890)"
                         />
                       </div>
-                      <p className={`mt-2 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                        Get your ID from @Freepik11Bot using /start command
-                      </p>
                     </div>
+
+                    {/* Direct Bot Link */}
+                    <a
+                      href="https://t.me/Freepik11Bot"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all ${
+                        isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Send className="w-4 h-4" />
+                      Open @Freepik11Bot in Telegram
+                    </a>
 
                     <button
                       type="submit"
