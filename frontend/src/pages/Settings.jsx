@@ -20,7 +20,9 @@ import {
   Bot,
   Eye,
   EyeOff,
-  AlertTriangle
+  AlertTriangle,
+  Download,
+  Gift
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -45,7 +47,13 @@ export default function Settings() {
     welcome_message: "",
     terms_reseller: "",
     terms_ai_credit: "",
-    terms_download: ""
+    terms_download: "",
+    // Freepik Settings
+    freepik_download_price: 5,
+    freepik_free_enabled: true,
+    freepik_free_daily_limit: 1,
+    shop_name: "Ai Bazaar",
+    shop_logo: ""
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
