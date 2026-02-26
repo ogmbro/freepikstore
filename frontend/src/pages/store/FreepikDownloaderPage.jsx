@@ -1,11 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store, LogIn, Wallet } from 'lucide-react';
+import { ArrowLeft, Download, Image, FileText, Layers, Star, Loader2, CheckCircle, AlertCircle, Sparkles, Store, LogIn, Wallet, History, Calendar, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+// Facebook and Telegram icons
+const FacebookIcon = () => (
+  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+  </svg>
+);
+
+const TelegramIcon = () => (
+  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+  </svg>
+);
 
 const FreepikDownloaderPage = () => {
   const navigate = useNavigate();
@@ -19,8 +32,10 @@ const FreepikDownloaderPage = () => {
   const [selectedFormat, setSelectedFormat] = useState('');
   const [shopInfo, setShopInfo] = useState({ name: 'Premium Store', logo: '', tagline: 'Premium Digital Assets' });
   const [downloadPrice, setDownloadPrice] = useState(5.0);
+  const [downloadHistory, setDownloadHistory] = useState([]);
+  const [stats, setStats] = useState({ total: 0, today: 0 });
 
-  // Fetch shop info and download price on mount
+  // Fetch data on mount
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -33,12 +48,33 @@ const FreepikDownloaderPage = () => {
         const priceResponse = await fetch(`${API_URL}/api/freepik/price`);
         const priceData = await priceResponse.json();
         if (priceData.price) setDownloadPrice(priceData.price);
+        
+        // Fetch download stats
+        const statsResponse = await fetch(`${API_URL}/api/freepik/stats`);
+        const statsData = await statsResponse.json();
+        if (statsData) setStats(statsData);
       } catch (err) {
         console.log('Using default values');
       }
     };
     fetchData();
   }, []);
+
+  // Fetch user's download history when logged in
+  useEffect(() => {
+    const fetchHistory = async () => {
+      if (!isLoggedIn || !user) return;
+      try {
+        const userId = user.telegram_id || user.id;
+        const response = await fetch(`${API_URL}/api/freepik/history/${userId}`);
+        const data = await response.json();
+        if (data.history) setDownloadHistory(data.history);
+      } catch (err) {
+        console.log('Could not fetch download history');
+      }
+    };
+    fetchHistory();
+  }, [isLoggedIn, user, success]); // Refetch after successful download
 
   const extractResourceId = (url) => {
     const match = url.match(/_(\d+)\.htm/);
@@ -96,7 +132,7 @@ const FreepikDownloaderPage = () => {
     const userBalance = user.balance || 0;
     if (userBalance < downloadPrice) {
       toast.error(`Insufficient balance. You need ${downloadPrice} BDT but have ${userBalance.toFixed(2)} BDT`);
-      setError(`Insufficient balance. You need ${downloadPrice} BDT. Please deposit funds first.`);
+      setError(`Insufficient balance. You need ${downloadPrice} BDT.`);
       return;
     }
 
@@ -145,8 +181,11 @@ const FreepikDownloaderPage = () => {
       const newBalance = userBalance - downloadPrice;
       updateBalance(newBalance);
       
-      setSuccess(`Downloaded: ${filename} (${downloadPrice} BDT deducted)`);
-      toast.success(`Download complete! ${downloadPrice} BDT deducted from balance.`);
+      // Update stats
+      setStats(prev => ({ total: prev.total + 1, today: prev.today + 1 }));
+      
+      setSuccess(`Downloaded: ${filename}`);
+      toast.success(`Download complete! ${downloadPrice} BDT deducted.`);
     } catch (err) {
       setError(err.message || 'Download failed');
       toast.error(err.message || 'Download failed');
@@ -210,7 +249,6 @@ const FreepikDownloaderPage = () => {
               className="flex items-center gap-2 text-slate-500 hover:text-slate-700 transition-colors text-sm"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Back</span>
             </Link>
           </div>
         </div>
@@ -241,7 +279,7 @@ const FreepikDownloaderPage = () => {
           </p>
         </motion.div>
 
-        {/* Login Required Notice */}
+        {/* Login To Download Notice */}
         {!isLoggedIn && (
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
@@ -249,14 +287,14 @@ const FreepikDownloaderPage = () => {
             className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-8 text-center"
           >
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-amber-800 mb-2">Login Required</h3>
+            <h3 className="text-lg font-semibold text-amber-800 mb-2">Login To Download</h3>
             <p className="text-amber-700 mb-4">Please login first to download files.</p>
             <Link 
               to="/store/login"
               className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium"
             >
               <LogIn className="w-5 h-5" />
-              Login to Continue
+              Login To Download
             </Link>
           </motion.div>
         )}
@@ -300,7 +338,6 @@ const FreepikDownloaderPage = () => {
               </motion.button>
             </div>
 
-            {/* Example URL hint */}
             <p className="mt-3 text-xs text-slate-400">
               Example: freepik.com/premium-vector/funny-design_12345.htm
             </p>
@@ -362,7 +399,7 @@ const FreepikDownloaderPage = () => {
                         ? 'bg-amber-500/90 text-white' 
                         : 'bg-emerald-500/90 text-white'
                     }`}>
-                      {assetInfo.isPremium ? '⭐ Premium' : '✓ Free'}
+                      {assetInfo.isPremium ? 'Premium' : 'Free'}
                     </span>
                   </div>
                 </motion.div>
@@ -426,21 +463,20 @@ const FreepikDownloaderPage = () => {
                       <span className="font-medium">Insufficient Balance</span>
                     </div>
                     <p className="text-red-600 text-sm mt-1">
-                      You need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT. 
-                      <Link to="/store" className="underline ml-1">Deposit funds</Link>
+                      You need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT.
                     </p>
                   </motion.div>
                 )}
 
                 {/* Download Button */}
                 <motion.button
-                  onClick={handleDownload}
-                  disabled={downloading || !selectedFormat || !isLoggedIn || !canAfford}
-                  whileHover={{ scale: canAfford ? 1.02 : 1 }}
-                  whileTap={{ scale: canAfford ? 0.98 : 1 }}
+                  onClick={!isLoggedIn ? () => navigate('/store/login') : handleDownload}
+                  disabled={downloading || !selectedFormat || (isLoggedIn && !canAfford)}
+                  whileHover={{ scale: (isLoggedIn && canAfford) || !isLoggedIn ? 1.02 : 1 }}
+                  whileTap={{ scale: (isLoggedIn && canAfford) || !isLoggedIn ? 0.98 : 1 }}
                   className={`w-full py-4 font-bold rounded-2xl transition-all flex items-center justify-center gap-3 text-lg ${
                     !isLoggedIn 
-                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                      ? 'bg-amber-500 text-white hover:bg-amber-600 cursor-pointer'
                       : !canAfford
                         ? 'bg-red-100 text-red-400 cursor-not-allowed'
                         : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 shadow-lg shadow-emerald-500/25'
@@ -450,7 +486,7 @@ const FreepikDownloaderPage = () => {
                   {!isLoggedIn ? (
                     <>
                       <LogIn className="w-6 h-6" />
-                      Login Required
+                      Login To Download
                     </>
                   ) : !canAfford ? (
                     <>
@@ -473,6 +509,54 @@ const FreepikDownloaderPage = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Recent Download History - Only for logged in users */}
+        {isLoggedIn && downloadHistory.length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 p-6 md:p-8 mb-8"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-violet-100 rounded-xl flex items-center justify-center">
+                <History className="w-5 h-5 text-violet-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-800">Recent Downloads</h3>
+                <p className="text-sm text-slate-500">Your download history</p>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              {downloadHistory.slice(0, 5).map((item, index) => (
+                <motion.div
+                  key={item.id || index}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1 * index }}
+                  className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                      <Download className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">Resource #{item.resource_id}</p>
+                      <p className="text-xs text-slate-400">{item.format} format</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-emerald-600">{item.price} BDT</p>
+                    <p className="text-xs text-slate-400">
+                      {new Date(item.downloaded_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {/* Supported Formats */}
         <motion.div 
@@ -511,11 +595,69 @@ const FreepikDownloaderPage = () => {
           ))}
         </motion.div>
 
-        {/* Pricing Card */}
+        {/* Download Stats */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          className="grid grid-cols-2 gap-4 mb-8"
+        >
+          <div className="bg-white rounded-2xl p-5 shadow-lg shadow-slate-200/50 border border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-800">{stats.total.toLocaleString()}</p>
+                <p className="text-sm text-slate-500">Total Downloads</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-2xl p-5 shadow-lg shadow-slate-200/50 border border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
+                <Calendar className="w-6 h-6 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-800">{stats.today.toLocaleString()}</p>
+                <p className="text-sm text-slate-500">Downloads Today</p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Join Community Buttons */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
+        >
+          <a 
+            href="https://facebook.com/groups/1025836636285292/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-3 px-6 py-4 bg-[#1877F2] text-white rounded-2xl hover:bg-[#166FE5] transition-all shadow-lg shadow-blue-500/25 font-semibold"
+          >
+            <FacebookIcon />
+            Join Facebook Group
+          </a>
+          <a 
+            href="https://t.me/+8r0pmN7VAg1kZDI1"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-3 px-6 py-4 bg-[#0088CC] text-white rounded-2xl hover:bg-[#0077B5] transition-all shadow-lg shadow-cyan-500/25 font-semibold"
+          >
+            <TelegramIcon />
+            Join Telegram Group
+          </a>
+        </motion.div>
+
+        {/* Pricing Card */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
           className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-8 text-center text-white shadow-xl shadow-emerald-500/25"
         >
           <motion.div
@@ -529,7 +671,7 @@ const FreepikDownloaderPage = () => {
           </motion.div>
           <div className="text-5xl font-bold mb-2">{downloadPrice.toFixed(2)} BDT</div>
           <p className="text-emerald-100 mb-1">per download</p>
-          <p className="text-emerald-200/70 text-sm">Login required • Balance deducted per download</p>
+          <p className="text-emerald-200/70 text-sm">Login required to download</p>
         </motion.div>
       </div>
     </div>
