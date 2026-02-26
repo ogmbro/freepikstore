@@ -40,6 +40,7 @@ import SellerProductPage from "./pages/store/SellerProductPage";
 import WalletPage from "./pages/store/WalletPage";
 import TransactionHistoryPage from "./pages/store/TransactionHistoryPage";
 import StoreSettingsPage from "./pages/store/SettingsPage";
+import DepositPage from "./pages/store/DepositPage";
 import SellerManagement from "./pages/SellerManagement";
 import FreepikDownloaderPage from "./pages/store/FreepikDownloaderPage";
 import ResellerPage from "./pages/store/ResellerPage";
