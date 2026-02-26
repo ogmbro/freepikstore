@@ -2274,12 +2274,47 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
                         logger.warning(f"[DL-CB] ❌ Cookie {cookie_email} failed: {download_error}")
                         
                         # Mark cookie as invalid if it's expired/invalid
-                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower() or 'login' in download_error.lower():
+                        if 'invalid' in download_error.lower() or 'expired' in download_error.lower() or 'login' in download_error.lower() or 'limit' in download_error.lower():
                             await db.stock.update_one(
                                 {"id": stock_id},
                                 {"$set": {"is_valid": False, "validation_error": download_error}}
                             )
                             logger.info(f"[DL-CB] Marked {cookie_email} as invalid")
+                            
+                            # Send notification to admin
+                            try:
+                                admin_settings = await get_settings()
+                                admin_ids = admin_settings.get('admin_ids', [])
+                                # Also get from ADMIN_IDS env
+                                if not admin_ids:
+                                    admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                                    if admin_ids_str:
+                                        admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
+                                
+                                if admin_ids and bot_application and bot_application.bot:
+                                    notification_msg = f"""⚠️ *Cookie Alert!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Account: `{cookie_email}`
+❌ Status: *Invalid/Expired*
+📝 Error: `{download_error[:150]}`
+━━━━━━━━━━━━━━━━━━━━
+
+_This account has been marked as invalid and won't be used for future downloads._
+
+🔧 Action: Please add new cookies or remove this account from stock."""
+                                    
+                                    for admin_id in admin_ids:
+                                        try:
+                                            await bot_application.bot.send_message(
+                                                chat_id=admin_id,
+                                                text=notification_msg,
+                                                parse_mode='Markdown'
+                                            )
+                                        except Exception as notify_err:
+                                            logger.warning(f"[DL-CB] Could not notify admin {admin_id}: {notify_err}")
+                            except Exception as notify_err:
+                                logger.warning(f"[DL-CB] Admin notification failed: {notify_err}")
                         
                         continue  # Try next cookie
                     else:
