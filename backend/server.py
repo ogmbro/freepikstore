@@ -1966,7 +1966,13 @@ async def freepik_download_command(update: Update, context):
                 title = title_match.group(1).replace('-', ' ').title()
         title = title[:50]
         
-        logger.info(f"[DL] Asset: {title}, Formats: {file_types}")
+        # Fallback: construct thumbnail URL from resource ID if not found
+        if not thumbnail_url:
+            # Try Freepik's CDN thumbnail URL format
+            thumbnail_url = f"https://img.freepik.com/free-vector/placeholder_{resource_id}.jpg?w=400"
+            logger.info(f"[DL] Using fallback thumbnail URL: {thumbnail_url}")
+        
+        logger.info(f"[DL] Asset: {title}, Formats: {file_types}, Thumbnail: {thumbnail_url}")
         
         if not file_types:
             # Default formats for vectors
