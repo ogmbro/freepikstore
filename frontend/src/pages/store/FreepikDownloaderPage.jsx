@@ -330,13 +330,13 @@ const FreepikDownloaderPage = () => {
               <div>
                 <p className="font-semibold">
                   {isFreeAvailable 
-                    ? `${userStatus.free_remaining} Free Download Available!` 
-                    : 'Free Download Used Today'}
+                    ? 'Free Download Available!' 
+                    : 'Free Download Used'}
                 </p>
                 <p className={`text-sm ${isFreeAvailable ? 'text-emerald-100' : 'text-slate-500'}`}>
                   {isFreeAvailable 
-                    ? '1 free download per day' 
-                    : `Next free download tomorrow • ${downloadPrice} BDT per file`}
+                    ? 'Download for free' 
+                    : `${downloadPrice} BDT per file`}
                 </p>
               </div>
             </div>
@@ -351,8 +351,8 @@ const FreepikDownloaderPage = () => {
             className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-6 mb-8 text-center text-white"
           >
             <Gift className="w-12 h-12 mx-auto mb-3 opacity-90" />
-            <h3 className="text-xl font-bold mb-2">1 Free Download Per Day!</h3>
-            <p className="text-emerald-100 mb-4">Login to get your free daily download</p>
+            <h3 className="text-xl font-bold mb-2">Free Download!</h3>
+            <p className="text-emerald-100 mb-4">Login to get your free download</p>
             <Link 
               to="/store/login"
               className="inline-flex items-center gap-2 px-6 py-3 bg-white text-emerald-600 rounded-xl hover:bg-emerald-50 transition-colors font-semibold"
