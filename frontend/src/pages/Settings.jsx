@@ -76,7 +76,8 @@ export default function Settings() {
       setSettings(prev => ({
         ...prev,
         ...response.data,
-        support_channels: response.data.support_channels || prev.support_channels
+        support_channels: response.data.support_channels || prev.support_channels,
+        social_groups: response.data.social_groups || prev.social_groups
       }));
     } catch (error) {
       toast.error("Failed to fetch settings");
