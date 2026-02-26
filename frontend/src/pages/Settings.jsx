@@ -61,7 +61,9 @@ export default function Settings() {
     social_groups: {
       facebook_group: "",
       telegram_group: ""
-    }
+    },
+    // Custom domain for payment callbacks
+    custom_domain: ""
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
