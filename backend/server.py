@@ -12703,6 +12703,10 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.shop_logo is not None:
         update_dict["shop_logo"] = settings_update.shop_logo
     
+    # Social group links
+    if settings_update.social_groups is not None:
+        update_dict["social_groups"] = settings_update.social_groups
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
