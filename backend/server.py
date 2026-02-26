@@ -2252,15 +2252,21 @@ async def handle_freepik_download_callback(query, data):
         
         # Check result
         if not file_buffer:
-            await query.message.edit_text(
+            error_msg = (
                 f"❌ *Could not download {selected_format}*\n\n"
                 "Possible reasons:\n"
                 "• API key may be invalid\n"
                 "• No valid cookies in stock\n"
                 "• Asset requires premium access\n\n"
-                "_Contact admin for help._",
-                parse_mode='Markdown'
+                "_Contact admin for help._"
             )
+            try:
+                await query.message.edit_text(error_msg, parse_mode='Markdown')
+            except Exception:
+                try:
+                    await query.message.edit_caption(caption=error_msg, parse_mode='Markdown')
+                except Exception:
+                    await query.message.reply_text(error_msg, parse_mode='Markdown')
             return
         
         # Success! Deduct balance
