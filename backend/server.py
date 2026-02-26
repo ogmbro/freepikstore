@@ -13535,10 +13535,68 @@ async def update_reseller_application(app_id: str, status: str):
 # Store Products
 @api_router.get("/store/products")
 async def get_store_products(category: str = None, sort: str = "newest"):
-    """Get ONLY featured products from verified sellers for shop page"""
+    """Get products for shop page - same as homepage featured products + seller products"""
     products = []
+    settings = await get_settings()
     
-    # ONLY get featured products from approved/verified sellers
+    # 1. Get product folders (Freepik, CapCut Pro, Dev etc.) - SAME AS HOMEPAGE
+    folder_query = {"is_active": True}
+    if category and category != "all":
+        cat_doc = await db.categories.find_one({"name": {"$regex": f"^{re.escape(category)}$", "$options": "i"}})
+        if cat_doc:
+            folder_query["category_id"] = cat_doc.get("id")
+    
+    folders = await db.product_folders.find(folder_query, {"_id": 0}).to_list(200)
+    
+    # Default pricing for Freepik plans
+    freepik_prices = {
+        "Premium": 350,
+        "Premium+": 450,
+        "Essential": 250,
+        "Business": 550,
+        "Pro": 400,
+    }
+    
+    for folder in folders:
+        # Check stock based on folder type
+        if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+            stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
+            pipeline = [
+                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
+                {"$group": {"_id": None, "plans": {"$addToSet": "$plan"}}}
+            ]
+            stats = await db.stock.aggregate(pipeline).to_list(1)
+            if stats:
+                plans = stats[0].get("plans", [])
+                prices = [freepik_prices.get(p, 300) for p in plans if p]
+                folder_price = min(prices) if prices else folder.get("price", folder.get("base_price", 300))
+            else:
+                folder_price = folder.get("price", folder.get("base_price", 300))
+        else:
+            stock_count = await db.folder_stock.count_documents({
+                "folder_id": folder["id"],
+                "sold": False
+            })
+            folder_price = folder.get("price", folder.get("base_price", 0))
+        
+        products.append({
+            "id": folder.get("id"),
+            "name": folder.get("name", "Product"),
+            "email": "",
+            "description": folder.get("description", ""),
+            "category": folder.get("category_id", "ai-tools"),
+            "price": folder_price,
+            "original_price": folder.get("original_price"),
+            "image": folder.get("image_url"),
+            "credits": folder.get("credits"),
+            "account_type": None,
+            "plan": None,
+            "product_type": "folder",
+            "stock_count": stock_count,
+            "delivery_type": folder.get("delivery_type", "instant")
+        })
+    
+    # 2. Get featured products from approved sellers
     seller_query = {"is_active": True, "approval_status": "approved", "is_featured": True}
     if category and category != "all":
         seller_query["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}
@@ -13546,10 +13604,7 @@ async def get_store_products(category: str = None, sort: str = "newest"):
     seller_products = await db.seller_products.find(seller_query, {"_id": 0}).to_list(200)
     
     for product in seller_products:
-        # Get seller info
         seller = await db.sellers.find_one({"id": product.get("seller_id")}, {"_id": 0, "shop_name": 1, "shop_slug": 1, "shop_logo": 1})
-        
-        # Get stock count
         stock_count = await db.seller_product_stock.count_documents({
             "product_id": product["id"],
             "is_sold": False
