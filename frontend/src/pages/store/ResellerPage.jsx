@@ -138,7 +138,7 @@ const ResellerPage = () => {
               Become a Reseller
             </h1>
             <p className="text-xl text-white/80 max-w-2xl mx-auto mb-8">
-              Get exclusive discounts up to 40%, earn commissions on every sale, and grow your business with Ai Bazaar.
+              Get your own branded mini website, list your products on our marketplace, and reach thousands of customers.
             </p>
             <a 
               href="#apply" 
