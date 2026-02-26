@@ -138,7 +138,19 @@ A full-featured web application for selling digital products (AI tool accounts, 
 ---
 
 ## Last Updated
-December 2025
+February 2026
+
+### Recent Changes (Feb 2026)
+- **Download Cookies - Download Limit Check Feature:**
+  - When user buys an account, bot now checks if it has ≥50 available downloads
+  - If selected account has <50 downloads, bot automatically finds another account of the same plan type
+  - If no valid accounts with ≥50 downloads found → User is refunded (balance not deducted)
+  - Admin is notified when stock is running low (≤3 accounts of a plan type)
+  - Admin is notified when all accounts of a plan type have insufficient downloads
+  - Download limit info (`downloads_available`, `downloads_limit`, `downloads_used`) now stored in stock collection
+  - `/add` command now captures and stores download limit info
+
+### December 2025
 - Added reseller application login requirement
 - Added seller platform link field to reseller form
 - Moved social buttons to footer
