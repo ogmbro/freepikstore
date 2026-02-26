@@ -65,7 +65,7 @@ const FreepikDownloaderPage = () => {
   useEffect(() => {
     const fetchUserStatus = async () => {
       if (!isLoggedIn || !user) {
-        setUserStatus({ free_remaining: 1, has_free_download: true, price_if_paid: downloadPrice });
+        setUserStatus({ free_remaining: 1, has_free_download: true, price_if_paid: downloadPrice, free_enabled: true });
         return;
       }
       try {
