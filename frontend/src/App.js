@@ -37,6 +37,8 @@ import SellerDashboard from "./pages/store/SellerDashboard";
 import AddEditProduct from "./pages/store/AddEditProduct";
 import SellerStorePage from "./pages/store/SellerStorePage";
 import SellerProductPage from "./pages/store/SellerProductPage";
+import WalletPage from "./pages/store/WalletPage";
+import TransactionHistoryPage from "./pages/store/TransactionHistoryPage";
 import SellerManagement from "./pages/SellerManagement";
 import FreepikDownloaderPage from "./pages/store/FreepikDownloaderPage";
 import ResellerPage from "./pages/store/ResellerPage";
