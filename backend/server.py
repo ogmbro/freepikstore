@@ -13108,6 +13108,82 @@ async def store_telegram_login(data: TelegramLoginRequest):
         }
     }
 
+# Email Template Helper
+def get_email_template(title: str, content: str, otp_code: str = None, shop_name: str = "Ai Bazaar", shop_logo: str = ""):
+    """Generate beautiful HTML email template"""
+    
+    otp_section = ""
+    if otp_code:
+        otp_section = f"""
+        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px; border-radius: 16px; text-align: center; margin: 30px 0;">
+            <p style="color: rgba(255,255,255,0.9); font-size: 14px; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 2px;">Your Verification Code</p>
+            <h1 style="color: #ffffff; font-size: 48px; letter-spacing: 12px; margin: 0; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.1);">{otp_code}</h1>
+            <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin: 15px 0 0 0;">This code expires in 1 hour</p>
+        </div>
+        """
+    
+    logo_section = f'<img src="{shop_logo}" alt="{shop_name}" style="width: 80px; height: 80px; border-radius: 16px; object-fit: cover;">' if shop_logo else f'<div style="width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto;"><span style="color: white; font-size: 32px; font-weight: bold;">AI</span></div>'
+    
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+            <!-- Main Card -->
+            <div style="background: #ffffff; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
+                
+                <!-- Header with Logo -->
+                <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); padding: 40px; text-align: center;">
+                    {logo_section}
+                    <h1 style="color: #ffffff; font-size: 28px; margin: 20px 0 5px 0; font-weight: bold;">{shop_name}</h1>
+                    <p style="color: rgba(255,255,255,0.7); font-size: 14px; margin: 0;">Premium Digital Assets Store</p>
+                </div>
+                
+                <!-- Content -->
+                <div style="padding: 40px;">
+                    <h2 style="color: #1e293b; font-size: 24px; margin: 0 0 20px 0; font-weight: bold;">{title}</h2>
+                    
+                    <div style="color: #64748b; font-size: 16px; line-height: 1.6;">
+                        {content}
+                    </div>
+                    
+                    {otp_section}
+                    
+                    <p style="color: #94a3b8; font-size: 14px; margin-top: 30px;">
+                        If you didn't request this, please ignore this email.
+                    </p>
+                </div>
+                
+                <!-- Social Buttons -->
+                <div style="padding: 30px 40px; background: #f8fafc; border-top: 1px solid #e2e8f0;">
+                    <p style="color: #64748b; font-size: 14px; text-align: center; margin: 0 0 20px 0;">Join our community for updates & support</p>
+                    <div style="text-align: center;">
+                        <a href="https://facebook.com/groups/1025836636285292/" style="display: inline-block; background: #1877F2; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 5px;">
+                            Join Facebook Group
+                        </a>
+                        <a href="https://t.me/+8r0pmN7VAg1kZDI1" style="display: inline-block; background: #0088cc; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 5px;">
+                            Join Telegram Group
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Footer -->
+                <div style="padding: 25px 40px; background: #1e293b; text-align: center;">
+                    <p style="color: rgba(255,255,255,0.6); font-size: 12px; margin: 0;">
+                        © 2024 {shop_name}. All rights reserved.<br>
+                        <a href="https://aibazaar.store" style="color: #10b981; text-decoration: none;">aibazaar.store</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
 # Store Auth
 @api_router.post("/store/auth/register")
 async def store_register(user_data: StoreUserCreate):
