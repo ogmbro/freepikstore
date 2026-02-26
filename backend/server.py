@@ -6019,8 +6019,12 @@ Use 💰 Deposit to add funds.
     await query.message.reply_text(confirmation_text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 async def process_download_item_buy(query, telegram_id, data, context):
-    """Process specific download item purchase with cookie validation"""
+    """Process specific download item purchase with cookie validation and download limit check.
+    If the selected account has <50 downloads available, try to find another account of the same plan type.
+    If no valid accounts found, refund the user.
+    """
     item_id = data.replace("download_item_", "")
+    MIN_DOWNLOAD_LIMIT = 50  # Minimum downloads required for delivery
     
     user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
     if not user:
@@ -6039,8 +6043,10 @@ async def process_download_item_buy(query, telegram_id, data, context):
     
     if user['currency'] == 'USD':
         price = download_price_bdt / settings.get('exchange_rate', 120)
+        currency_symbol = "$"
     else:
         price = download_price_bdt
+        currency_symbol = "৳"
     
     if user['balance'] < price:
         await query.message.reply_text(
@@ -6057,7 +6063,7 @@ Use 💰 Deposit to add funds.
         )
         return
     
-    # Check if cookie is still available
+    # Check if initially selected cookie is still available
     stock_item = await db.stock.find_one({"id": item_id, "sold": False}, {"_id": 0})
     if not stock_item:
         await query.message.reply_text(
@@ -6066,67 +6072,191 @@ Use 💰 Deposit to add funds.
         )
         return
     
-    # Validate cookie before processing purchase
-    await query.message.reply_text("🔄 *Validating account...*", parse_mode='Markdown')
+    original_plan = stock_item.get('plan', 'Premium')
+    admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
     
-    file_content = base64.b64decode(stock_item['file_content'])
-    cookie_text = file_content.decode('utf-8', errors='replace')
+    # Show validating message
+    progress_msg = await query.message.reply_text(
+        "🔄 *Validating account and checking download limit...*", 
+        parse_mode='Markdown'
+    )
     
-    validation = await validate_cookie_for_purchase(cookie_text)
+    # Helper function to try a single account
+    async def try_account(item):
+        """Validate an account and check if it has enough downloads. Returns (success, validation, reason)"""
+        file_content = base64.b64decode(item['file_content'])
+        cookie_text = file_content.decode('utf-8', errors='replace')
+        
+        validation = await validate_cookie_for_purchase(cookie_text)
+        
+        if not validation['valid']:
+            return False, validation, f"invalid: {validation.get('error', 'Unknown')}"
+        
+        downloads_available = validation.get('downloads_available', 0)
+        if downloads_available < MIN_DOWNLOAD_LIMIT:
+            return False, validation, f"low_downloads: {downloads_available}/{MIN_DOWNLOAD_LIMIT}"
+        
+        return True, validation, None
     
-    if not validation['valid']:
-        # Cookie is invalid - mark as sold (to remove from stock) but don't charge user
-        await db.stock.update_one(
-            {"id": stock_item['id']},
-            {
-                "$set": {
-                    "sold": True,
-                    "sold_to": "INVALID_REMOVED",
-                    "sold_at": datetime.now(timezone.utc).isoformat(),
-                    "invalid_reason": validation['error']
+    # Try the originally selected account first
+    success, validation, fail_reason = await try_account(stock_item)
+    delivered_item = stock_item
+    
+    if not success:
+        # Original account failed - try to find another account of the same plan type
+        logger.info(f"[Download Buy] Original account failed ({fail_reason}), searching for alternatives of plan: {original_plan}")
+        
+        # Update original account based on failure reason
+        if "invalid" in fail_reason:
+            await db.stock.update_one(
+                {"id": stock_item['id']},
+                {
+                    "$set": {
+                        "sold": True,
+                        "sold_to": "INVALID_REMOVED",
+                        "sold_at": datetime.now(timezone.utc).isoformat(),
+                        "invalid_reason": validation.get('error', 'Unknown')
+                    }
                 }
-            }
-        )
+            )
+            # Notify admin about invalid account
+            try:
+                await context.bot.send_message(
+                    chat_id=admin_id,
+                    text=f"⚠️ *Invalid Stock Detected*\n\n"
+                         f"Stock ID: `{stock_item['id']}`\n"
+                         f"Email: `{stock_item['email']}`\n"
+                         f"Plan: {stock_item['plan']}\n"
+                         f"Reason: {validation.get('error', 'Unknown')}\n\n"
+                         f"_Stock has been removed from inventory._",
+                    parse_mode='Markdown'
+                )
+            except:
+                pass
+        elif "low_downloads" in fail_reason:
+            # Update download info in stock
+            await db.stock.update_one(
+                {"id": stock_item['id']},
+                {
+                    "$set": {
+                        "downloads_available": validation.get('downloads_available', 0),
+                        "downloads_limit": validation.get('downloads_limit', 0),
+                        "downloads_used": validation.get('downloads_used', 0),
+                        "last_validated": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+            )
         
-        # Show refund message to user
-        await query.message.reply_text(
-            f"""
-❌ *Account Invalid*
-
-━━━━━━━━━━━━━━━━━━━━
-The account we tried to deliver was invalid.
-
-💰 *Your balance has NOT been deducted.*
-Balance: *{user['balance']:.2f} {user['currency']}*
-
-Please try purchasing again.
-━━━━━━━━━━━━━━━━━━━━
-
-_Reason: {validation['error']}_
-""",
-            reply_markup=get_main_keyboard(),
-            parse_mode='Markdown'
-        )
+        # Find alternative accounts with the same plan type
+        alternative_accounts = await db.stock.find({
+            "sold": False,
+            "id": {"$ne": stock_item['id']},  # Exclude the one we already tried
+            "plan": {"$regex": f"^{re.escape(original_plan)}$", "$options": "i"}
+        }, {"_id": 0}).to_list(50)
         
-        # Notify admin about invalid stock
+        # Update progress message
         try:
-            admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
-            await context.bot.send_message(
-                chat_id=admin_id,
-                text=f"⚠️ *Invalid Stock Detected*\n\n"
-                     f"Stock ID: `{stock_item['id']}`\n"
-                     f"Email: `{stock_item['email']}`\n"
-                     f"Plan: {stock_item['plan']}\n"
-                     f"Reason: {validation['error']}\n\n"
-                     f"_Stock has been removed from inventory._",
+            await progress_msg.edit_text(
+                f"🔄 *Original account has <{MIN_DOWNLOAD_LIMIT} downloads.*\n"
+                f"Searching for another *{original_plan}* account...\n"
+                f"📦 Checking {len(alternative_accounts)} alternatives...",
                 parse_mode='Markdown'
             )
         except:
             pass
         
-        return
+        # Try each alternative account
+        found_valid = False
+        for alt_item in alternative_accounts:
+            await asyncio.sleep(0.5)  # Rate limiting
+            alt_success, alt_validation, alt_fail_reason = await try_account(alt_item)
+            
+            if alt_success:
+                # Found a valid alternative!
+                found_valid = True
+                delivered_item = alt_item
+                validation = alt_validation
+                success = True
+                logger.info(f"[Download Buy] Found valid alternative: {alt_item.get('email')}")
+                break
+            else:
+                # Update this account's status too
+                if "invalid" in alt_fail_reason:
+                    await db.stock.update_one(
+                        {"id": alt_item['id']},
+                        {
+                            "$set": {
+                                "sold": True,
+                                "sold_to": "INVALID_REMOVED",
+                                "sold_at": datetime.now(timezone.utc).isoformat(),
+                                "invalid_reason": alt_validation.get('error', 'Unknown')
+                            }
+                        }
+                    )
+                elif "low_downloads" in alt_fail_reason:
+                    await db.stock.update_one(
+                        {"id": alt_item['id']},
+                        {
+                            "$set": {
+                                "downloads_available": alt_validation.get('downloads_available', 0),
+                                "downloads_limit": alt_validation.get('downloads_limit', 0),
+                                "downloads_used": alt_validation.get('downloads_used', 0),
+                                "last_validated": datetime.now(timezone.utc).isoformat()
+                            }
+                        }
+                    )
+        
+        if not found_valid:
+            # No valid accounts found - REFUND user (but we didn't charge yet, so just inform)
+            try:
+                await progress_msg.delete()
+            except:
+                pass
+            
+            # Notify admin about stock shortage
+            try:
+                await context.bot.send_message(
+                    chat_id=admin_id,
+                    text=f"🚨 *STOCK ALERT - No Valid Accounts!*\n\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n"
+                         f"📋 Plan: *{original_plan}*\n"
+                         f"⚠️ All accounts of this type have <{MIN_DOWNLOAD_LIMIT} downloads\n"
+                         f"👤 User `{telegram_id}` tried to purchase\n"
+                         f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                         f"_Please add new stock for this plan type!_",
+                    parse_mode='Markdown'
+                )
+            except:
+                pass
+            
+            await query.message.reply_text(
+                f"""
+❌ *No Valid Accounts Available*
+
+━━━━━━━━━━━━━━━━━━━━
+📋 Plan: *{original_plan}*
+⚠️ All accounts of this type have insufficient download limit (<{MIN_DOWNLOAD_LIMIT} downloads)
+
+💰 *Your balance has NOT been deducted.*
+Balance: *{user['balance']:.2f} {user['currency']}*
+
+Please try a different plan type or contact support.
+━━━━━━━━━━━━━━━━━━━━
+""",
+                reply_markup=get_main_keyboard(),
+                parse_mode='Markdown'
+            )
+            return
     
-    # Cookie is valid - Process purchase - deduct balance
+    # Delete progress message
+    try:
+        await progress_msg.delete()
+    except:
+        pass
+    
+    # Account is valid and has enough downloads - Process purchase - deduct balance
+    file_content = base64.b64decode(delivered_item['file_content'])
+    
     await db.users.update_one(
         {"telegram_id": telegram_id},
         {"$inc": {"balance": -price, "total_purchases": 1}}
@@ -6134,14 +6264,18 @@ _Reason: {validation['error']}_
     
     # Mark as sold - each cookie sold to only 1 person
     await db.stock.update_one(
-        {"id": stock_item['id']},
+        {"id": delivered_item['id']},
         {
             "$set": {
                 "sold": True,
                 "sold_to": telegram_id,
                 "sold_at": datetime.now(timezone.utc).isoformat(),
                 "sold_via": "download",
-                "price_at_sale": price
+                "price_at_sale": price,
+                # Update download info from validation
+                "downloads_available": validation.get('downloads_available', 0),
+                "downloads_limit": validation.get('downloads_limit', 0),
+                "downloads_used": validation.get('downloads_used', 0)
             }
         }
     )
@@ -6149,11 +6283,12 @@ _Reason: {validation['error']}_
     await db.purchases.insert_one({
         "id": generate_id(),
         "user_telegram_id": telegram_id,
-        "stock_id": stock_item['id'],
-        "email": stock_item.get('email'),
+        "stock_id": delivered_item['id'],
+        "email": delivered_item.get('email'),
         "product_name": "Freepik Download Cookie",
-        "plan": stock_item['plan'],
-        "credits": stock_item.get('credits', 0),
+        "plan": delivered_item['plan'],
+        "credits": delivered_item.get('credits', 0),
+        "downloads_available": validation.get('downloads_available', 0),
         "price": price,
         "currency": user['currency'],
         "purchase_type": "download_cookies",
@@ -6165,18 +6300,26 @@ _Reason: {validation['error']}_
     terms = settings.get('terms_messages', {}).get('download', 
         "All accounts have 30 days replacement warranty.\nIf your account gets damaged within 30 days after purchase, we will refund your balance.\nDaily download limit: 100 downloads per day.")
     
+    # Show which account was delivered (original or alternative)
+    delivery_note = ""
+    if delivered_item['id'] != item_id:
+        delivery_note = f"\n_Note: Delivered a different {original_plan} account with better download limit._"
+    
+    downloads_available = validation.get('downloads_available', 0)
+    downloads_limit = validation.get('downloads_limit', 100)
+    
     success_msg = f"""
 ✅ *Purchase Successful!*
 
 ━━━━━━━━━━━━━━━━━━━━
-📧 Account: `{stock_item['email']}`
-📋 Plan: *{stock_item['plan']}*
-📥 Daily Limit: *100 downloads/day*
+📧 Account: `{delivered_item['email']}`
+📋 Plan: *{delivered_item['plan']}*
+📥 Downloads Available: *{downloads_available}/{downloads_limit}*
 💰 Price: *{price:.0f} {user['currency']}*
 ━━━━━━━━━━━━━━━━━━━━
 
 📋 *Terms & Conditions:*
-{terms}
+{terms}{delivery_note}
 
 Thank you! 🙏
 Support: @OGM010
@@ -6187,10 +6330,10 @@ Support: @OGM010
     # Send file with full capture details
     import io
     file_buffer = io.BytesIO(file_content)
-    file_buffer.name = stock_item['filename']
+    file_buffer.name = delivered_item['filename']
     
     # Use validation result for capture message  
-    capture_caption = format_capture_message(validation, stock_item)
+    capture_caption = format_capture_message(validation, delivered_item)
     
     await context.bot.send_document(
         chat_id=query.message.chat_id,
@@ -6204,8 +6347,29 @@ Support: @OGM010
         purchase_type="Download Cookie",
         items_count=1,
         total_price=price,
-        credits=validation.get('credits', stock_item.get('credits', 0))
+        credits=validation.get('credits', delivered_item.get('credits', 0))
     )
+    
+    # Check if stock is running low for this plan type and notify admin
+    remaining_stock = await db.stock.count_documents({
+        "sold": False,
+        "plan": {"$regex": f"^{re.escape(original_plan)}$", "$options": "i"}
+    })
+    
+    if remaining_stock <= 3:
+        try:
+            await context.bot.send_message(
+                chat_id=admin_id,
+                text=f"📦 *Low Stock Alert*\n\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n"
+                     f"📋 Plan: *{original_plan}*\n"
+                     f"📦 Remaining: *{remaining_stock}* accounts\n"
+                     f"━━━━━━━━━━━━━━━━━━━━\n\n"
+                     f"_Please add more stock for this plan type!_",
+                parse_mode='Markdown'
+            )
+        except:
+            pass
 
 async def process_download_buy(query, telegram_id, data, context):
     """Process download cookies purchase - legacy function"""
