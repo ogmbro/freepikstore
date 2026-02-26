@@ -2192,12 +2192,12 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
         settings = await get_settings()
         freepik_api_key = settings.get('freepik_api_key', '')
         
-        # Get cookies from stock account
+        # Get cookies from stock account - get ALL unsold stock
         cookie_string = ""
         stock_accounts = await db.stock.find(
-            {"sold": {"$ne": True}},
+            {"sold": {"$ne": True}, "file_content": {"$exists": True, "$ne": ""}},
             {"_id": 0}
-        ).sort("credits", -1).limit(5).to_list(length=5)
+        ).sort("credits", -1).to_list(length=20)
         
         # Collect ALL valid cookies from stock
         all_cookies = []
