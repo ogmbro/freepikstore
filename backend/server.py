@@ -12867,6 +12867,10 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.social_groups is not None:
         update_dict["social_groups"] = settings_update.social_groups
     
+    # Custom domain for payment callbacks
+    if settings_update.custom_domain is not None:
+        update_dict["custom_domain"] = settings_update.custom_domain
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
