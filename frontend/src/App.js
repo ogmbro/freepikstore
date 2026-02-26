@@ -92,6 +92,7 @@ function App() {
                 <Route path="/store/wallet" element={<WalletPage />} />
                 <Route path="/store/history" element={<TransactionHistoryPage />} />
                 <Route path="/store/settings" element={<StoreSettingsPage />} />
+                <Route path="/store/deposit" element={<DepositPage />} />
                 <Route path="/store/freepik-downloader" element={<FreepikDownloaderPage />} />
                 <Route path="/store/freepik" element={<FreepikDownloaderPage />} /> {/* Redirect old URL */}
                 <Route path="/store/reseller" element={<ResellerPage />} />
