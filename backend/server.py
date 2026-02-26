@@ -13116,6 +13116,9 @@ async def store_register(user_data: StoreUserCreate):
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
+    # Generate verification code
+    verification_code = ''.join([str(random.randint(0, 9)) for _ in range(6)])
+    
     user_id = generate_id()
     user = {
         "id": user_id,
@@ -13124,21 +13127,209 @@ async def store_register(user_data: StoreUserCreate):
         "password_hash": hash_password(user_data.password),
         "balance": 0.0,
         "purchases_count": 0,
+        "email_verified": False,
+        "verification_code": verification_code,
+        "verification_code_expires": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.store_users.insert_one(user)
     
+    # Send verification email
+    email_sent = False
+    if RESEND_API_KEY:
+        try:
+            settings = await get_settings()
+            shop_name = settings.get('shop_name', 'Ai Bazaar')
+            
+            resend.emails.send({
+                "from": SENDER_EMAIL,
+                "to": user_data.email.lower(),
+                "subject": f"Verify your email - {shop_name}",
+                "html": f"""
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <h2 style="color: #10b981;">Welcome to {shop_name}!</h2>
+                    <p>Hi {user_data.name},</p>
+                    <p>Thank you for registering. Please verify your email address using the code below:</p>
+                    <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
+                        <h1 style="color: #10b981; font-size: 36px; letter-spacing: 5px; margin: 0;">{verification_code}</h1>
+                    </div>
+                    <p>This code will expire in 1 hour.</p>
+                    <p>If you didn't create an account, please ignore this email.</p>
+                    <br>
+                    <p>Best regards,<br>{shop_name} Team</p>
+                </div>
+                """
+            })
+            email_sent = True
+            logger.info(f"Verification email sent to {user_data.email}")
+        except Exception as e:
+            logger.error(f"Failed to send verification email: {e}")
+    
     return {
         "success": True,
+        "email_sent": email_sent,
+        "requires_verification": True,
         "user": {
             "id": user_id,
             "name": user_data.name,
             "email": user_data.email.lower(),
             "balance": 0.0,
             "purchases_count": 0,
+            "email_verified": False,
             "created_at": user["created_at"]
         }
     }
+
+@api_router.post("/store/auth/verify-email")
+async def verify_email(data: EmailVerificationRequest):
+    user = await db.store_users.find_one({"email": data.email.lower()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("email_verified"):
+        return {"success": True, "message": "Email already verified"}
+    
+    stored_code = user.get("verification_code")
+    expires = user.get("verification_code_expires")
+    
+    if not stored_code or stored_code != data.code:
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    if expires and datetime.fromisoformat(expires) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Verification code expired")
+    
+    await db.store_users.update_one(
+        {"email": data.email.lower()},
+        {"$set": {"email_verified": True}, "$unset": {"verification_code": "", "verification_code_expires": ""}}
+    )
+    
+    return {"success": True, "message": "Email verified successfully"}
+
+@api_router.post("/store/auth/resend-verification")
+async def resend_verification(data: ForgotPasswordRequest):
+    user = await db.store_users.find_one({"email": data.email.lower()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("email_verified"):
+        return {"success": True, "message": "Email already verified"}
+    
+    # Generate new code
+    verification_code = ''.join([str(random.randint(0, 9)) for _ in range(6)])
+    
+    await db.store_users.update_one(
+        {"email": data.email.lower()},
+        {"$set": {
+            "verification_code": verification_code,
+            "verification_code_expires": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        }}
+    )
+    
+    # Send email
+    email_sent = False
+    if RESEND_API_KEY:
+        try:
+            settings = await get_settings()
+            shop_name = settings.get('shop_name', 'Ai Bazaar')
+            
+            resend.emails.send({
+                "from": SENDER_EMAIL,
+                "to": data.email.lower(),
+                "subject": f"Verify your email - {shop_name}",
+                "html": f"""
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <h2 style="color: #10b981;">Email Verification</h2>
+                    <p>Hi {user.get('name', 'there')},</p>
+                    <p>Here's your new verification code:</p>
+                    <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
+                        <h1 style="color: #10b981; font-size: 36px; letter-spacing: 5px; margin: 0;">{verification_code}</h1>
+                    </div>
+                    <p>This code will expire in 1 hour.</p>
+                    <br>
+                    <p>Best regards,<br>{shop_name} Team</p>
+                </div>
+                """
+            })
+            email_sent = True
+        except Exception as e:
+            logger.error(f"Failed to resend verification email: {e}")
+    
+    return {"success": True, "email_sent": email_sent}
+
+@api_router.post("/store/auth/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest):
+    user = await db.store_users.find_one({"email": data.email.lower()})
+    if not user:
+        # Don't reveal if email exists
+        return {"success": True, "message": "If the email exists, a reset code has been sent"}
+    
+    # Generate reset code
+    reset_code = ''.join([str(random.randint(0, 9)) for _ in range(6)])
+    
+    await db.store_users.update_one(
+        {"email": data.email.lower()},
+        {"$set": {
+            "reset_code": reset_code,
+            "reset_code_expires": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        }}
+    )
+    
+    # Send email
+    if RESEND_API_KEY:
+        try:
+            settings = await get_settings()
+            shop_name = settings.get('shop_name', 'Ai Bazaar')
+            
+            resend.emails.send({
+                "from": SENDER_EMAIL,
+                "to": data.email.lower(),
+                "subject": f"Reset your password - {shop_name}",
+                "html": f"""
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <h2 style="color: #ef4444;">Password Reset Request</h2>
+                    <p>Hi {user.get('name', 'there')},</p>
+                    <p>We received a request to reset your password. Use the code below:</p>
+                    <div style="background: #fef2f2; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0;">
+                        <h1 style="color: #ef4444; font-size: 36px; letter-spacing: 5px; margin: 0;">{reset_code}</h1>
+                    </div>
+                    <p>This code will expire in 1 hour.</p>
+                    <p>If you didn't request a password reset, please ignore this email.</p>
+                    <br>
+                    <p>Best regards,<br>{shop_name} Team</p>
+                </div>
+                """
+            })
+            logger.info(f"Password reset email sent to {data.email}")
+        except Exception as e:
+            logger.error(f"Failed to send reset email: {e}")
+    
+    return {"success": True, "message": "If the email exists, a reset code has been sent"}
+
+@api_router.post("/store/auth/reset-password")
+async def reset_password(data: ResetPasswordRequest):
+    user = await db.store_users.find_one({"email": data.email.lower()})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    stored_code = user.get("reset_code")
+    expires = user.get("reset_code_expires")
+    
+    if not stored_code or stored_code != data.code:
+        raise HTTPException(status_code=400, detail="Invalid reset code")
+    
+    if expires and datetime.fromisoformat(expires) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Reset code expired")
+    
+    # Update password
+    await db.store_users.update_one(
+        {"email": data.email.lower()},
+        {
+            "$set": {"password_hash": hash_password(data.new_password)},
+            "$unset": {"reset_code": "", "reset_code_expires": ""}
+        }
+    )
+    
+    return {"success": True, "message": "Password reset successfully"}
 
 @api_router.post("/store/auth/login")
 async def store_login(credentials: StoreUserLogin):
