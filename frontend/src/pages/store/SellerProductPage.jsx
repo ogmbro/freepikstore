@@ -181,11 +181,41 @@ const SellerProductPage = () => {
                     Your credentials:
                   </p>
                   {purchaseResult.credentials.map((cred, index) => {
-                    // Parse credentials format: email:password or email:password:description
-                    const parts = cred.credentials.split(':');
-                    const email = parts[0] || '';
-                    const password = parts[1] || '';
-                    const description = parts.slice(2).join(':') || '';
+                    // Detect credential type and parse accordingly
+                    const credData = cred.credentials || '';
+                    let credentialType = 'email_password';
+                    let displayContent = {};
+                    
+                    if (credData.startsWith('COOKIE:')) {
+                      credentialType = 'cookie';
+                      const parts = credData.substring(7).split(':');
+                      displayContent = {
+                        cookie: parts[0] || '',
+                        description: parts.slice(1).join(':') || ''
+                      };
+                    } else if (credData.startsWith('LICENSE:')) {
+                      credentialType = 'license_key';
+                      const parts = credData.substring(8).split(':');
+                      displayContent = {
+                        license_key: parts[0] || '',
+                        description: parts.slice(1).join(':') || ''
+                      };
+                    } else if (credData.startsWith('OTHER:')) {
+                      credentialType = 'other';
+                      const parts = credData.substring(6).split(':');
+                      displayContent = {
+                        data: parts[0] || '',
+                        description: parts.slice(1).join(':') || ''
+                      };
+                    } else {
+                      // Default: email:password format
+                      const parts = credData.split(':');
+                      displayContent = {
+                        email: parts[0] || '',
+                        password: parts[1] || '',
+                        description: parts.slice(2).join(':') || ''
+                      };
+                    }
                     
                     return (
                       <div 
@@ -195,29 +225,72 @@ const SellerProductPage = () => {
                         }`}
                       >
                         <div className="space-y-2">
-                          <div className="flex items-start gap-2">
-                            <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                              Email:
-                            </span>
-                            <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
-                              {email}
-                            </span>
-                          </div>
-                          <div className="flex items-start gap-2">
-                            <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                              Password:
-                            </span>
-                            <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
-                              {password}
-                            </span>
-                          </div>
-                          {description && (
+                          {/* Email/Password Type */}
+                          {credentialType === 'email_password' && (
+                            <>
+                              <div className="flex items-start gap-2">
+                                <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                  Email:
+                                </span>
+                                <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                                  {displayContent.email}
+                                </span>
+                              </div>
+                              <div className="flex items-start gap-2">
+                                <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                  Password:
+                                </span>
+                                <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                                  {displayContent.password}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                          
+                          {/* Cookie Type */}
+                          {credentialType === 'cookie' && (
+                            <div>
+                              <span className={`text-xs font-medium block mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                Cookie:
+                              </span>
+                              <div className={`text-xs font-mono break-all p-2 rounded max-h-32 overflow-y-auto ${theme === 'light' ? 'bg-gray-200 text-gray-800' : 'bg-gray-700 text-gray-200'}`}>
+                                {displayContent.cookie}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* License Key Type */}
+                          {credentialType === 'license_key' && (
                             <div className="flex items-start gap-2">
+                              <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                License Key:
+                              </span>
+                              <span className={`text-sm font-mono break-all ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                                {displayContent.license_key}
+                              </span>
+                            </div>
+                          )}
+                          
+                          {/* Other Type */}
+                          {credentialType === 'other' && (
+                            <div>
+                              <span className={`text-xs font-medium block mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                                Credential:
+                              </span>
+                              <div className={`text-sm font-mono break-all p-2 rounded ${theme === 'light' ? 'bg-gray-200 text-gray-800' : 'bg-gray-700 text-gray-200'}`}>
+                                {displayContent.data}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Description (common for all types) */}
+                          {displayContent.description && (
+                            <div className="flex items-start gap-2 pt-1 border-t border-gray-200 dark:border-gray-700 mt-2">
                               <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
                                 Note:
                               </span>
                               <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-300'}`}>
-                                {description}
+                                {displayContent.description}
                               </span>
                             </div>
                           )}
