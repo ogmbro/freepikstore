@@ -959,11 +959,23 @@ const AddEditProduct = () => {
                           }`}
                         >
                           <div className="flex-1 min-w-0">
-                            <p className={`text-sm truncate ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
-                              {stock.email}
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                stock.type === 'email_password' ? 'bg-blue-500/20 text-blue-400' :
+                                stock.type === 'cookie' ? 'bg-amber-500/20 text-amber-400' :
+                                stock.type === 'license_key' ? 'bg-emerald-500/20 text-emerald-400' :
+                                'bg-purple-500/20 text-purple-400'
+                              }`}>
+                                {stock.type === 'email_password' ? 'E/P' :
+                                 stock.type === 'cookie' ? 'Cookie' :
+                                 stock.type === 'license_key' ? 'Key' : 'Other'}
+                              </span>
+                              <p className={`text-sm truncate ${theme === 'light' ? 'text-gray-800' : 'text-gray-200'}`}>
+                                {stock.displayText}
+                              </p>
+                            </div>
                             {stock.description && (
-                              <p className={`text-xs truncate ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                              <p className={`text-xs truncate mt-0.5 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
                                 {stock.description}
                               </p>
                             )}
@@ -972,6 +984,7 @@ const AddEditProduct = () => {
                             type="button"
                             onClick={() => removeStockFromList(index)}
                             className="p-1 text-red-500 hover:bg-red-500/10 rounded ml-2"
+                            data-testid={`remove-stock-${index}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
