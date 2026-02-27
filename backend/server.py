@@ -13814,14 +13814,19 @@ def get_email_template(title: str, content: str, otp_code: str = None, shop_name
     
     otp_section = ""
     if otp_code:
+        # Split OTP into individual digits for better mobile display
+        otp_digits = ''.join([f'<span style="display: inline-block; background: rgba(255,255,255,0.2); width: 38px; height: 50px; line-height: 50px; border-radius: 10px; margin: 0 3px; font-size: 28px; font-weight: 800; font-family: Arial, sans-serif;">{digit}</span>' for digit in otp_code])
+        
         otp_section = f"""
-        <div style="background: linear-gradient({color['gradient']}); padding: 35px; border-radius: 20px; text-align: center; margin: 30px 0; box-shadow: 0 10px 40px rgba(16, 185, 129, 0.3);">
-            <p style="color: rgba(255,255,255,0.9); font-size: 13px; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 3px; font-weight: 600;">Your Verification Code</p>
-            <div style="background: rgba(255,255,255,0.15); border-radius: 16px; padding: 20px; display: inline-block;">
-                <h1 style="color: #ffffff; font-size: 42px; letter-spacing: 16px; margin: 0; font-weight: 800; font-family: 'Courier New', monospace;">{otp_code}</h1>
+        <div style="background: linear-gradient({color['gradient']}); padding: 30px 20px; border-radius: 20px; text-align: center; margin: 30px 0; box-shadow: 0 10px 40px rgba(16, 185, 129, 0.3);">
+            <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 2px; font-weight: 600;">Your Verification Code</p>
+            <div style="background: rgba(255,255,255,0.1); border-radius: 16px; padding: 15px 10px; display: inline-block;">
+                <div style="color: #ffffff; margin: 0;">
+                    {otp_digits}
+                </div>
             </div>
-            <p style="color: rgba(255,255,255,0.85); font-size: 13px; margin: 20px 0 0 0;">
-                <span style="background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px;">⏱️ Expires in 1 hour</span>
+            <p style="color: rgba(255,255,255,0.85); font-size: 12px; margin: 18px 0 0 0;">
+                <span style="background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px;">Expires in 1 hour</span>
             </p>
         </div>
         """
