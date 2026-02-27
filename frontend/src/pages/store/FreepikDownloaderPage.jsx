@@ -729,10 +729,15 @@ const FreepikDownloaderPage = () => {
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => handleRedownload(item.id)}
-                          className="px-3 py-2 bg-emerald-500 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600 flex items-center gap-1"
+                          disabled={redownloading === item.id}
+                          className="px-3 py-2 bg-emerald-500 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600 flex items-center gap-1 disabled:opacity-50"
                           data-testid={`redownload-${item.id}`}
                         >
-                          <Download className="w-3 h-3" />
+                          {redownloading === item.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Download className="w-3 h-3" />
+                          )}
                           <span>{secondsRemaining}s</span>
                         </motion.button>
                       ) : (
