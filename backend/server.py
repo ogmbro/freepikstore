@@ -15515,17 +15515,8 @@ async def create_deposit_request(deposit: DepositRequest):
     
     await db.store_deposits.insert_one(deposit_data)
     
-    # Add to transactions history
-    await db.store_transactions.insert_one({
-        "id": generate_id(),
-        "user_id": user_id,
-        "type": "credit",
-        "amount": deposit.amount,
-        "description": f"Deposit via {deposit.payment_method} (Pending)",
-        "status": "pending",
-        "reference_id": deposit_id,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    })
+    # Note: We don't create separate transaction entry here
+    # The deposit itself will appear in transaction history when fetching from store_deposits
     
     # Notify admin (if bot is running)
     try:
