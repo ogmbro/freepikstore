@@ -15307,8 +15307,8 @@ async def get_user_transactions(user_id: str):
     
     return {"transactions": transactions}
 
-# Authenticated User Transactions
-@api_router.get("/store/user/transactions")
+# Authenticated User Transactions (query param based)
+@api_router.get("/store/transactions")
 async def get_current_user_transactions(user_id: str = None):
     """Get transactions for a user by user_id query param"""
     if not user_id:
