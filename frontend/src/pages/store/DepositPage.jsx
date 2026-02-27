@@ -59,17 +59,22 @@ const DepositPage = () => {
       return;
     }
 
+    if (!user?.id) {
+      toast.error('Please login first');
+      navigate('/store/login');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('store_token');
       const response = await axios.post(
         `${API_URL}/api/store/deposit`,
         {
           amount: parseFloat(amount),
           payment_method: selectedMethod.id,
-          transaction_id: transactionId.trim()
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
+          transaction_id: transactionId.trim(),
+          user_id: user.id
+        }
       );
 
       if (response.data.success) {
