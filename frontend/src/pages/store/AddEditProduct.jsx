@@ -712,45 +712,110 @@ const AddEditProduct = () => {
                 </label>
                 
                 <div className="space-y-3">
-                  {/* Email Input */}
-                  <div>
-                    <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      value={stockInput.email}
-                      onChange={(e) => setStockInput({ ...stockInput, email: e.target.value })}
-                      placeholder="email@example.com"
-                      className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
-                        theme === 'light'
-                          ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
-                          : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
-                      } focus:outline-none`}
-                      data-testid="stock-email-input"
-                    />
-                  </div>
+                  {/* Dynamic fields based on credential type */}
+                  {formData.credentialType === 'email_password' && (
+                    <>
+                      {/* Email Input */}
+                      <div>
+                        <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                          Email *
+                        </label>
+                        <input
+                          type="email"
+                          value={stockInput.email}
+                          onChange={(e) => setStockInput({ ...stockInput, email: e.target.value })}
+                          placeholder="email@example.com"
+                          className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                            theme === 'light'
+                              ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                              : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                          } focus:outline-none`}
+                          data-testid="stock-email-input"
+                        />
+                      </div>
+                      
+                      {/* Password Input */}
+                      <div>
+                        <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                          Password *
+                        </label>
+                        <input
+                          type="text"
+                          value={stockInput.password}
+                          onChange={(e) => setStockInput({ ...stockInput, password: e.target.value })}
+                          placeholder="Enter password"
+                          className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                            theme === 'light'
+                              ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                              : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                          } focus:outline-none`}
+                          data-testid="stock-password-input"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {formData.credentialType === 'cookie' && (
+                    <div>
+                      <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                        Cookie Content *
+                      </label>
+                      <textarea
+                        value={stockInput.cookie || ''}
+                        onChange={(e) => setStockInput({ ...stockInput, cookie: e.target.value })}
+                        placeholder="Paste cookie content here..."
+                        rows={4}
+                        className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm font-mono ${
+                          theme === 'light'
+                            ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                            : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                        } focus:outline-none`}
+                        data-testid="stock-cookie-input"
+                      />
+                    </div>
+                  )}
+
+                  {formData.credentialType === 'license_key' && (
+                    <div>
+                      <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                        License Key *
+                      </label>
+                      <input
+                        type="text"
+                        value={stockInput.license_key || ''}
+                        onChange={(e) => setStockInput({ ...stockInput, license_key: e.target.value })}
+                        placeholder="XXXX-XXXX-XXXX-XXXX"
+                        className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm font-mono ${
+                          theme === 'light'
+                            ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                            : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                        } focus:outline-none`}
+                        data-testid="stock-license-input"
+                      />
+                    </div>
+                  )}
+
+                  {formData.credentialType === 'other' && (
+                    <div>
+                      <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                        Credential Data *
+                      </label>
+                      <textarea
+                        value={stockInput.other_data || ''}
+                        onChange={(e) => setStockInput({ ...stockInput, other_data: e.target.value })}
+                        placeholder="Enter credential data..."
+                        rows={3}
+                        className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
+                          theme === 'light'
+                            ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
+                            : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
+                        } focus:outline-none`}
+                        data-testid="stock-other-input"
+                      />
+                    </div>
+                  )}
                   
-                  {/* Password Input */}
-                  <div>
-                    <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                      Password *
-                    </label>
-                    <input
-                      type="text"
-                      value={stockInput.password}
-                      onChange={(e) => setStockInput({ ...stockInput, password: e.target.value })}
-                      placeholder="Enter password"
-                      className={`w-full px-3 py-2 rounded-lg border transition-colors text-sm ${
-                        theme === 'light'
-                          ? 'bg-white border-gray-200 text-gray-900 focus:border-emerald-500'
-                          : 'bg-gray-900 border-gray-600 text-white focus:border-emerald-500'
-                      } focus:outline-none`}
-                      data-testid="stock-password-input"
-                    />
-                  </div>
-                  
-                  {/* Description Input */}
+                  {/* Description Input (common for all types) */}
                   <div>
                     <label className={`block text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
                       Description (Optional)
@@ -781,7 +846,7 @@ const AddEditProduct = () => {
                     data-testid="add-stock-btn"
                   >
                     <Plus className="w-4 h-4" />
-                    Add Product
+                    Add to Stock
                   </button>
                 </div>
                 
