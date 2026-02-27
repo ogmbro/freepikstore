@@ -273,6 +273,51 @@ const FreepikDownloaderPage = () => {
     window.URL.revokeObjectURL(downloadUrl);
   };
 
+  // Handle re-download from history (FREE - no balance deduction)
+  const handleRedownload = async (downloadId) => {
+    if (!user) return;
+    
+    setRedownloading(downloadId);
+    
+    try {
+      const userId = user.telegram_id || user.id;
+      const response = await fetch(`${API_URL}/api/freepik/redownload/${downloadId}?user_id=${userId}`);
+      
+      // Check content type
+      const contentType = response.headers.get('Content-Type') || '';
+      
+      if (contentType.includes('application/json')) {
+        const errorData = await response.json();
+        toast.error(errorData.error || 'Re-download failed');
+        return;
+      }
+      
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = 'freepik_download';
+      
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^";\n]+)"?/);
+        if (match) filename = match[1];
+      }
+      
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      toast.success('Re-download complete! (FREE)');
+    } catch (err) {
+      toast.error('Re-download failed');
+    } finally {
+      setRedownloading(null);
+    }
+  };
+
   // Calculate pricing display
   const userBalance = user?.balance || 0;
   const isFreeAvailable = isLoggedIn && userStatus.has_free_download;
