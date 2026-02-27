@@ -88,8 +88,10 @@ export default function Users() {
   };
 
   const filteredUsers = users.filter(user => 
-    user.telegram_id?.toLowerCase().includes(search.toLowerCase()) ||
-    user.username?.toLowerCase().includes(search.toLowerCase())
+    String(user.telegram_id || '').toLowerCase().includes(search.toLowerCase()) ||
+    String(user.username || '').toLowerCase().includes(search.toLowerCase()) ||
+    String(user.email || '').toLowerCase().includes(search.toLowerCase()) ||
+    String(user.name || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const totalBalance = users.reduce((sum, user) => sum + (user.balance || 0), 0);
