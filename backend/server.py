@@ -14027,12 +14027,7 @@ async def resend_verification(data: ForgotPasswordRequest):
                 shop_logo=shop_logo
             )
             
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": data.email.lower(),
-                "subject": f"Verify your email - {shop_name}",
-                "html": email_html
-            })
+            send_email(data.email.lower(), f"Verify your email - {shop_name}", email_html)
             email_sent = True
         except Exception as e:
             logger.error(f"Failed to resend verification email: {e}")
