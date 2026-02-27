@@ -14192,11 +14192,7 @@ async def apply_reseller(application: ResellerApplication):
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             admin_email = settings.get('admin_email', 'gokuxogm1@gmail.com')
             
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": [admin_email],
-                "subject": f"New Reseller Application - {shop_name}",
-                "html": f"""
+            email_html = f"""
                 <h2>New Reseller Application</h2>
                 <p><strong>Name:</strong> {application.name}</p>
                 <p><strong>Email:</strong> {application.email}</p>
@@ -14206,7 +14202,7 @@ async def apply_reseller(application: ResellerApplication):
                 <p><strong>Experience:</strong> {application.experience or 'N/A'}</p>
                 <p><strong>Reason:</strong> {application.reason or 'N/A'}</p>
                 """
-            })
+            send_email(admin_email, f"New Reseller Application - {shop_name}", email_html)
         except Exception as e:
             logger.error(f"Failed to send reseller notification: {e}")
     
