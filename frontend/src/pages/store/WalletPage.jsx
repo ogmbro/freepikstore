@@ -25,14 +25,12 @@ const WalletPage = () => {
       return;
     }
     fetchTransactions();
-  }, [isLoggedIn, navigate]);
+  }, [isLoggedIn, navigate, user]);
 
   const fetchTransactions = async () => {
+    if (!user?.id) return;
     try {
-      const token = localStorage.getItem('store_token');
-      const response = await axios.get(`${API_URL}/api/store/user/transactions`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const response = await axios.get(`${API_URL}/api/store/user/transactions?user_id=${user.id}`);
       setTransactions(response.data.transactions || []);
     } catch (error) {
       console.error('Failed to fetch transactions:', error);
