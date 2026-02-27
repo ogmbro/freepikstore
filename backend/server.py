@@ -18156,24 +18156,27 @@ async def startup():
     if bot_auto_start in ('false', '0', 'no', 'disabled'):
         logger.info("[STARTUP] BOT_AUTO_START=false - Bot will NOT auto-start (preview mode)")
         logger.info("[STARTUP] Use /api/bot/start endpoint or Admin Panel to manually start the bot")
-        return
-    
-    logger.info("[STARTUP] BOT_AUTO_START=true - Attempting to start bot...")
-    
-    # Auto-start bot (don't crash if token is invalid)
-    try:
-        # First, delete any existing webhook to avoid conflicts with other instances
-        try:
-            await bot.delete_webhook(drop_pending_updates=True)
-            logger.info("[STARTUP] Cleared webhook and pending updates")
-        except Exception as wh_err:
-            logger.warning(f"[STARTUP] Could not clear webhook: {wh_err}")
+    else:
+        logger.info("[STARTUP] BOT_AUTO_START=true - Attempting to start bot...")
         
-        await start_bot()
-        logger.info("Telegram bot started successfully")
-    except Exception as e:
-        logger.error(f"Failed to start bot: {e}")
-        logger.warning("Bot failed to start but API will continue running. Please check TELEGRAM_BOT_TOKEN.")
+        # Auto-start bot (don't crash if token is invalid)
+        try:
+            # First, delete any existing webhook to avoid conflicts with other instances
+            try:
+                await bot.delete_webhook(drop_pending_updates=True)
+                logger.info("[STARTUP] Cleared webhook and pending updates")
+            except Exception as wh_err:
+                logger.warning(f"[STARTUP] Could not clear webhook: {wh_err}")
+            
+            await start_bot()
+            logger.info("Telegram bot started successfully")
+        except Exception as e:
+            logger.error(f"Failed to start bot: {e}")
+            logger.warning("Bot failed to start but API will continue running. Please check TELEGRAM_BOT_TOKEN.")
+    
+    # Start background cleanup task for expired download files
+    asyncio.create_task(cleanup_expired_downloads())
+    logger.info("[STARTUP] Started download cleanup background task (1 minute expiry)")
 
 @app.on_event("shutdown")
 async def shutdown():
