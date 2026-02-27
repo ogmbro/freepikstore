@@ -25,7 +25,8 @@ import {
   Gift,
   Users,
   Upload,
-  Image
+  Image,
+  Key
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
