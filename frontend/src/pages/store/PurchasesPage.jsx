@@ -587,57 +587,26 @@ const PurchasesPage = () => {
                         </p>
                         <div className="space-y-3">
                           {purchase.purchased_items.map((item, idx) => {
-                            // Detect credential type and parse accordingly
+                            // Parse credential based on explicit prefix ONLY
                             const credData = item.credentials || '';
                             let credentialType = 'email_password';
                             let displayContent = {};
                             
-                            // Check for explicit prefixes first
                             if (credData.startsWith('COOKIE:')) {
                               credentialType = 'cookie';
-                              const cookieContent = credData.substring(7);
-                              const lastColonIdx = cookieContent.lastIndexOf(':');
-                              if (lastColonIdx > 50) {
-                                displayContent = {
-                                  cookie: cookieContent.substring(0, lastColonIdx),
-                                  description: cookieContent.substring(lastColonIdx + 1)
-                                };
-                              } else {
-                                displayContent = { cookie: cookieContent, description: '' };
-                              }
+                              displayContent = { cookie: credData.substring(7) };
                             } else if (credData.startsWith('LICENSE:')) {
                               credentialType = 'license_key';
-                              const parts = credData.substring(8).split(':');
-                              displayContent = {
-                                license_key: parts[0] || '',
-                                description: parts.slice(1).join(':') || ''
-                              };
+                              displayContent = { license_key: credData.substring(8) };
                             } else if (credData.startsWith('OTHER:')) {
                               credentialType = 'other';
-                              const parts = credData.substring(6).split(':');
-                              displayContent = {
-                                data: parts[0] || '',
-                                description: parts.slice(1).join(':') || ''
-                              };
-                            } 
-                            // Auto-detect cookie format (Netscape cookie format patterns)
-                            else if (
-                              credData.includes('\tTRUE\t') || 
-                              credData.includes('\tFALSE\t') ||
-                              credData.includes('.freepik.com') ||
-                              credData.includes('GR_TOKEN') ||
-                              credData.includes('GR_REFRESH') ||
-                              (credData.length > 100 && !credData.includes('@'))
-                            ) {
-                              credentialType = 'cookie';
-                              displayContent = { cookie: credData, description: '' };
+                              displayContent = { data: credData.substring(6) };
                             } else {
-                              // Default: email:password format
+                              // Default: show as email:password format
                               const parts = credData.split(':');
                               displayContent = {
                                 email: parts[0] || '',
-                                password: parts[1] || '',
-                                description: parts.slice(2).join(':') || ''
+                                password: parts.slice(1).join(':') || ''
                               };
                             }
                             
@@ -734,18 +703,6 @@ const PurchasesPage = () => {
                                       <div className={`text-sm font-mono break-all p-3 rounded-lg ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
                                         {displayContent.data}
                                       </div>
-                                    </div>
-                                  )}
-                                  
-                                  {/* Description (common for all types) */}
-                                  {displayContent.description && (
-                                    <div className={`flex items-start gap-2 pt-2 border-t ${isDark ? 'border-zinc-700' : 'border-slate-200'}`}>
-                                      <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                        Note:
-                                      </span>
-                                      <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                                        {displayContent.description}
-                                      </span>
                                     </div>
                                   )}
                                 </div>
