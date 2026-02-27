@@ -329,6 +329,8 @@ const SellerProductPage = () => {
                     );
                   })}
                 </div>
+              )}
+
               {purchaseResult.type === 'manual' && (
                 <div className={`p-4 rounded-xl ${theme === 'light' ? 'bg-amber-50' : 'bg-amber-900/20'}`}>
                   <div className="flex gap-3">
