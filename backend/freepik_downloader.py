@@ -141,27 +141,28 @@ async def extract_asset_info(url: str) -> Dict[str, Any]:
 
 async def download_asset(resource_id: str, original_url: str, selected_format: str = None) -> Dict[str, Any]:
     """
-    Download asset using Puppeteer (Node.js)
-    Returns: { buffer, filename }
+    Download asset using pure Python - NO Node.js required
+    Uses curl_cffi with browser impersonation to bypass bot detection
+    Returns: { buffer, filename } or { error }
     """
-    import asyncio
-    
     logger.info(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}, format={selected_format}")
     
-    # Helper to run blocking curl requests in executor
     loop = asyncio.get_event_loop()
+    proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
+    fmt = (selected_format or "jpg").lower()
     
     def sync_curl_get(url, **kwargs):
         return curl_requests.get(url, **kwargs)
+    
+    def sync_curl_post(url, **kwargs):
+        return curl_requests.post(url, **kwargs)
     
     # First try API download (works for non-premium or if user has premium API key)
     if FREEPIK_API_KEY:
         logger.info(f"[FREEPIK-DL] Trying API download first...")
         try:
             headers = {"x-freepik-api-key": FREEPIK_API_KEY}
-            proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
             
-            # Run in executor to not block
             resp = await loop.run_in_executor(None, lambda: sync_curl_get(
                 f"{FREEPIK_API_BASE}/resources/{resource_id}/download",
                 headers=headers,
@@ -178,103 +179,224 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                 if file_url:
                     logger.info(f"[FREEPIK-DL] Got file URL from API, downloading...")
                     file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
-                        file_url, impersonate='chrome120', proxies=proxies, timeout=60
+                        file_url, impersonate='chrome120', proxies=proxies, timeout=120
                     ))
                     if file_resp.status_code == 200:
                         logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes via API")
                         return {"buffer": file_resp.content, "filename": filename}
-                    else:
-                        logger.info(f"[FREEPIK-DL] API file download returned {file_resp.status_code}")
             else:
-                logger.info(f"[FREEPIK-DL] API returned {resp.status_code}: {resp.text[:200]}, falling back to Puppeteer")
+                logger.info(f"[FREEPIK-DL] API returned {resp.status_code}, trying cookie-based download...")
         except Exception as e:
-            logger.info(f"[FREEPIK-DL] API error: {e}, falling back to Puppeteer")
+            logger.info(f"[FREEPIK-DL] API error: {e}, trying cookie-based download...")
     
-    # Use Puppeteer for premium downloads
-    logger.info("[FREEPIK-DL] Using Puppeteer for download...")
+    # Pure Python cookie-based download (replaces Puppeteer)
+    logger.info("[FREEPIK-DL] Using Python cookie-based download...")
     
     if not _cookies:
         logger.error("[FREEPIK-DL] No cookies set")
         return {"error": "No cookies configured. Add Freepik cookies in admin panel."}
     
-    # Prepare options for Node.js script
-    options = {
-        "url": original_url,
-        "resourceId": resource_id,
-        "cookies": _cookies,
-        "proxy": _proxy,
-        "format": selected_format.lower() if selected_format else "jpg"
-    }
-    
     try:
-        # Call Node.js Puppeteer script - ASYNC to not block the bot
-        script_path = os.path.join(os.path.dirname(__file__), 'freepik_puppeteer.js')
+        # Build headers that mimic a real browser
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Referer': 'https://www.freepik.com/',
+            'Origin': 'https://www.freepik.com',
+            'Cookie': _cookies_string,
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'same-origin',
+            'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+            'Sec-Ch-Ua-Mobile': '?0',
+            'Sec-Ch-Ua-Platform': '"Windows"',
+        }
         
-        logger.info(f"[FREEPIK-DL] Calling Puppeteer script (async)...")
-        
-        # Use asyncio subprocess to not block the event loop
-        import asyncio
-        process = await asyncio.create_subprocess_exec(
-            'node', script_path, json.dumps(options),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            cwd=os.path.dirname(__file__)
-        )
-        
-        try:
-            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=120)
-            stdout = stdout.decode('utf-8', errors='replace')
-            stderr = stderr.decode('utf-8', errors='replace')
-        except asyncio.TimeoutError:
-            process.kill()
-            await process.wait()
-            logger.error("[FREEPIK-DL] Puppeteer timed out")
-            return {"error": "Download timed out (120s)"}
-        
-        # Parse output - look for JSON result at the end
-        output_lines = stdout.strip().split('\n')
-        json_result = None
-        
-        for line in reversed(output_lines):
-            try:
-                json_result = json.loads(line)
-                break
-            except json.JSONDecodeError:
-                continue
-        
-        if not json_result:
-            error_detail = f"Puppeteer output parsing failed. stdout: {stdout[:500]}, stderr: {stderr[:500]}"
-            logger.error(f"[FREEPIK-DL] {error_detail}")
-            return {"error": error_detail}
-        
-        if not json_result.get('success'):
-            error_msg = json_result.get('error', 'Unknown error from Puppeteer')
-            logger.error(f"[FREEPIK-DL] Puppeteer error: {error_msg}")
-            return {"error": f"Puppeteer: {error_msg}"}
-        
-        download_url = json_result.get('downloadUrl')
-        filename = json_result.get('filename', f'freepik_{resource_id}.{selected_format or "jpg"}')
-        
-        logger.info(f"[FREEPIK-DL] Got download URL from Puppeteer, fetching file...")
-        
-        # Download the actual file using curl_cffi (with proxy) - run in executor
-        proxies = {'http': _proxy, 'https': _proxy} if _proxy else None
-        file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
-            download_url,
-            impersonate='chrome120',
+        # Step 1: Visit the resource page to get session/tokens
+        logger.info(f"[FREEPIK-DL] Step 1: Visiting resource page...")
+        page_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
+            original_url,
+            headers=headers,
             proxies=proxies,
-            timeout=120
+            impersonate='chrome120',
+            timeout=30,
+            allow_redirects=True
         ))
         
-        if file_resp.status_code != 200:
-            return {"error": f"File download failed: HTTP {file_resp.status_code}"}
+        if page_resp.status_code != 200:
+            logger.warning(f"[FREEPIK-DL] Page visit returned {page_resp.status_code}")
         
-        logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes")
+        # Update cookies from response
+        response_cookies = page_resp.cookies
+        for cookie in response_cookies:
+            _cookies[cookie.name] = cookie.value
         
-        return {"buffer": file_resp.content, "filename": filename}
+        # Rebuild cookie string
+        updated_cookie_string = "; ".join([f"{k}={v}" for k, v in _cookies.items()])
+        headers['Cookie'] = updated_cookie_string
+        
+        # Step 2: Try different download endpoints
+        download_endpoints = [
+            # Direct download API endpoint
+            f"https://www.freepik.com/api/download/resource/{resource_id}?format={fmt}",
+            f"https://www.freepik.com/download/{resource_id}/{fmt}",
+            # Legacy download endpoint
+            f"https://www.freepik.com/_xhr/download/{resource_id}?format={fmt}",
+            # Another common endpoint
+            f"https://contributor.freepik.com/api/download/{resource_id}?format={fmt}",
+        ]
+        
+        # Try XHR headers for API calls
+        xhr_headers = headers.copy()
+        xhr_headers.update({
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/plain, */*',
+            'Content-Type': 'application/json',
+        })
+        
+        download_url = None
+        filename = f"freepik_{resource_id}.{fmt}"
+        
+        # Step 2a: Try to find download button/link in the page
+        page_content = page_resp.text
+        
+        # Look for download URL patterns in the page
+        download_patterns = [
+            r'"downloadUrl"\s*:\s*"([^"]+)"',
+            r'"download_url"\s*:\s*"([^"]+)"',
+            r'data-download-url="([^"]+)"',
+            r'href="(https://[^"]*download[^"]*)"',
+            r'"url"\s*:\s*"(https://[^"]*(?:contributor|cdn)[^"]*\.(?:zip|eps|ai|psd|jpg|png)[^"]*)"',
+        ]
+        
+        for pattern in download_patterns:
+            match = re.search(pattern, page_content, re.IGNORECASE)
+            if match:
+                potential_url = match.group(1).replace('\\/', '/').replace('\\u0026', '&')
+                if 'download' in potential_url.lower() or any(ext in potential_url.lower() for ext in ['.zip', '.eps', '.ai', '.psd', '.jpg', '.png']):
+                    download_url = potential_url
+                    logger.info(f"[FREEPIK-DL] Found download URL in page content")
+                    break
+        
+        # Step 2b: Try API endpoints if no URL found in page
+        if not download_url:
+            logger.info(f"[FREEPIK-DL] Step 2b: Trying API endpoints...")
+            
+            for endpoint in download_endpoints:
+                try:
+                    resp = await loop.run_in_executor(None, lambda url=endpoint: sync_curl_get(
+                        url,
+                        headers=xhr_headers,
+                        proxies=proxies,
+                        impersonate='chrome120',
+                        timeout=30,
+                        allow_redirects=False
+                    ))
+                    
+                    logger.info(f"[FREEPIK-DL] Endpoint {endpoint[:60]}... returned {resp.status_code}")
+                    
+                    # Check for redirect to download URL
+                    if resp.status_code in [301, 302, 303, 307, 308]:
+                        download_url = resp.headers.get('Location')
+                        if download_url:
+                            logger.info(f"[FREEPIK-DL] Got redirect to download URL")
+                            break
+                    
+                    # Check for JSON response with download URL
+                    if resp.status_code == 200:
+                        try:
+                            data = resp.json()
+                            download_url = (
+                                data.get('url') or 
+                                data.get('download_url') or 
+                                data.get('downloadUrl') or
+                                data.get('data', {}).get('url') or
+                                data.get('data', {}).get('download_url')
+                            )
+                            if download_url:
+                                filename = data.get('filename') or data.get('data', {}).get('filename') or filename
+                                logger.info(f"[FREEPIK-DL] Got download URL from JSON response")
+                                break
+                        except:
+                            # Not JSON, maybe direct file download
+                            content_type = resp.headers.get('Content-Type', '')
+                            if 'application/zip' in content_type or 'image/' in content_type or 'application/postscript' in content_type:
+                                logger.info(f"[FREEPIK-DL] Direct file download from endpoint")
+                                return {"buffer": resp.content, "filename": filename}
+                            
+                except Exception as e:
+                    logger.warning(f"[FREEPIK-DL] Endpoint error: {e}")
+                    continue
+        
+        # Step 2c: Try POST request to download endpoint
+        if not download_url:
+            logger.info(f"[FREEPIK-DL] Step 2c: Trying POST download...")
+            try:
+                post_data = {"resource_id": resource_id, "format": fmt}
+                resp = await loop.run_in_executor(None, lambda: sync_curl_post(
+                    f"https://www.freepik.com/api/download/resource/{resource_id}",
+                    headers=xhr_headers,
+                    json=post_data,
+                    proxies=proxies,
+                    impersonate='chrome120',
+                    timeout=30
+                ))
+                
+                if resp.status_code == 200:
+                    try:
+                        data = resp.json()
+                        download_url = data.get('url') or data.get('download_url') or data.get('downloadUrl')
+                        if download_url:
+                            filename = data.get('filename', filename)
+                            logger.info(f"[FREEPIK-DL] Got download URL from POST request")
+                    except:
+                        pass
+            except Exception as e:
+                logger.warning(f"[FREEPIK-DL] POST download error: {e}")
+        
+        # Step 3: Download the file from the URL
+        if download_url:
+            logger.info(f"[FREEPIK-DL] Step 3: Downloading file from URL...")
+            
+            # Handle relative URLs
+            if download_url.startswith('/'):
+                download_url = f"https://www.freepik.com{download_url}"
+            
+            file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
+                download_url,
+                headers=headers,
+                proxies=proxies,
+                impersonate='chrome120',
+                timeout=120,
+                allow_redirects=True
+            ))
+            
+            if file_resp.status_code == 200:
+                content_length = len(file_resp.content)
+                if content_length > 1000:  # Minimum file size check
+                    logger.info(f"[FREEPIK-DL] Downloaded {content_length} bytes")
+                    
+                    # Try to get filename from Content-Disposition header
+                    content_disposition = file_resp.headers.get('Content-Disposition', '')
+                    if 'filename=' in content_disposition:
+                        match = re.search(r'filename[*]?=["\']?([^"\';]+)', content_disposition)
+                        if match:
+                            filename = match.group(1).strip()
+                    
+                    return {"buffer": file_resp.content, "filename": filename}
+                else:
+                    logger.warning(f"[FREEPIK-DL] File too small ({content_length} bytes), likely an error page")
+            else:
+                logger.warning(f"[FREEPIK-DL] File download returned {file_resp.status_code}")
+        
+        # If all methods failed, return error
+        logger.error("[FREEPIK-DL] All download methods failed")
+        return {"error": "Could not download file. The cookie may be invalid or expired."}
         
     except asyncio.TimeoutError:
-        logger.error("[FREEPIK-DL] Puppeteer timed out")
+        logger.error("[FREEPIK-DL] Download timed out")
         return {"error": "Download timed out (120s)"}
     except Exception as e:
         logger.error(f"[FREEPIK-DL] Error: {e}")
