@@ -280,6 +280,8 @@ class SettingsUpdate(BaseModel):
     social_groups: Optional[dict] = None
     # Custom domain for payment callbacks
     custom_domain: Optional[str] = None
+    # Web payment methods (separate from bot)
+    web_payment_methods: Optional[dict] = None
 
 class AdminLogin(BaseModel):
     password: str
