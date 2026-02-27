@@ -14036,24 +14036,25 @@ async def store_register(user_data: StoreUserCreate):
     
     # Send verification email
     email_sent = False
-    if RESEND_API_KEY:
+    if BREVO_API_KEY or RESEND_API_KEY:
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             shop_logo = settings.get('shop_logo', '')
             
             email_html = get_email_template(
-                title="Welcome to Ai Bazaar!",
+                title="Welcome to Ai Bazaar! 🎉",
                 content=f"""
                     <p>Hi <strong>{user_data.name}</strong>,</p>
-                    <p>Thank you for creating an account with us! To complete your registration, please verify your email address using the code below.</p>
+                    <p>Thank you for creating an account with us! To complete your registration and start exploring premium digital assets, please verify your email using the code below.</p>
                 """,
                 otp_code=verification_code,
                 shop_name=shop_name,
-                shop_logo=shop_logo
+                shop_logo=shop_logo,
+                template_type="success"
             )
             
-            send_email(user_data.email.lower(), f"Verify your email - {shop_name}", email_html)
+            send_email(user_data.email.lower(), f"🔐 Verify your email - {shop_name}", email_html)
             email_sent = True
             logger.info(f"Verification email sent to {user_data.email}")
         except Exception as e:
