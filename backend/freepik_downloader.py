@@ -365,9 +365,9 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
             elif resp2.status_code == 429:
                 return {"error": "Download limit reached for this account."}
         
-        # All methods failed
+        # All methods failed - use a generic message that won't trigger stock deletion
         logger.error("[FREEPIK-DL] All download methods failed")
-        return {"error": "Could not download file. The cookie may be invalid or expired."}
+        return {"error": "Download failed. Please try again or contact support."}
         
     except asyncio.TimeoutError:
         logger.error("[FREEPIK-DL] Download timed out")
