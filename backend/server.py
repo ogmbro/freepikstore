@@ -2317,7 +2317,7 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
                                     if admin_ids_str:
                                         admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                                 
-                                if admin_ids and bot_application and bot_application.bot:
+                                if admin_ids and telegram_app and telegram_app.bot:
                                     notification_msg = f"""🚨 *Invalid Account Removed!*
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -2332,7 +2332,7 @@ _Account details forwarded below 👇_"""
                                     for admin_id in admin_ids:
                                         try:
                                             # Send alert
-                                            await bot_application.bot.send_message(
+                                            await telegram_app.bot.send_message(
                                                 chat_id=admin_id,
                                                 text=notification_msg,
                                                 parse_mode='Markdown'
@@ -2346,7 +2346,7 @@ _Account details forwarded below 👇_"""
                                                 cookie_file = io.BytesIO(cookie_content.encode('utf-8'))
                                                 cookie_file.name = f"INVALID_{cookie_email.replace('@', '_at_')}.txt"
                                                 
-                                                await bot_application.bot.send_document(
+                                                await telegram_app.bot.send_document(
                                                     chat_id=admin_id,
                                                     document=cookie_file,
                                                     caption=f"🔐 Cookie backup for: {cookie_email}\n⚠️ This account was invalid/expired"
@@ -2474,7 +2474,7 @@ _Account details forwarded below 👇_"""
             # Send SUCCESS notification to admin
             try:
                 admin_ids_str = os.environ.get('ADMIN_IDS', '') or os.environ.get('ADMIN_TELEGRAM_ID', '')
-                if admin_ids_str and bot_application and bot_application.bot:
+                if admin_ids_str and telegram_app and telegram_app.bot:
                     admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                     
                     # Get user info
@@ -2492,7 +2492,7 @@ _Account details forwarded below 👇_"""
                     
                     for admin_id in admin_ids:
                         try:
-                            await bot_application.bot.send_message(
+                            await telegram_app.bot.send_message(
                                 chat_id=admin_id,
                                 text=success_msg,
                                 parse_mode='Markdown'
@@ -17853,7 +17853,7 @@ async def download_freepik_asset(request: dict):
                             # Send notification + forward account to admin via bot
                             try:
                                 admin_ids_str = os.environ.get('ADMIN_IDS', '') or os.environ.get('ADMIN_TELEGRAM_ID', '')
-                                if admin_ids_str and bot_application and bot_application.bot:
+                                if admin_ids_str and telegram_app and telegram_app.bot:
                                     admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                                     
                                     # Alert message
@@ -17871,7 +17871,7 @@ _Account details forwarded below 👇_"""
                                     for admin_id in admin_ids:
                                         try:
                                             # Send alert
-                                            await bot_application.bot.send_message(
+                                            await telegram_app.bot.send_message(
                                                 chat_id=admin_id,
                                                 text=notification_msg,
                                                 parse_mode='Markdown'
@@ -17885,7 +17885,7 @@ _Account details forwarded below 👇_"""
                                                 cookie_file = io.BytesIO(cookie_content.encode('utf-8'))
                                                 cookie_file.name = f"INVALID_{cookie_data['email'].replace('@', '_at_')}.txt"
                                                 
-                                                await bot_application.bot.send_document(
+                                                await telegram_app.bot.send_document(
                                                     chat_id=admin_id,
                                                     document=cookie_file,
                                                     caption=f"🔐 Cookie backup for: {cookie_data['email']}\n⚠️ This account was invalid/expired"
@@ -17937,7 +17937,7 @@ _Account details forwarded below 👇_"""
                 # Send SUCCESS notification to admin via Telegram
                 try:
                     admin_ids_str = os.environ.get('ADMIN_IDS', '') or os.environ.get('ADMIN_TELEGRAM_ID', '')
-                    if admin_ids_str and bot_application and bot_application.bot:
+                    if admin_ids_str and telegram_app and telegram_app.bot:
                         admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                         
                         # Get user info
@@ -17955,7 +17955,7 @@ _Account details forwarded below 👇_"""
                         
                         for admin_id in admin_ids:
                             try:
-                                await bot_application.bot.send_message(
+                                await telegram_app.bot.send_message(
                                     chat_id=admin_id,
                                     text=success_msg,
                                     parse_mode='Markdown'
