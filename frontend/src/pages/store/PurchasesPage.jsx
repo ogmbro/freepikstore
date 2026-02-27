@@ -582,10 +582,10 @@ const PurchasesPage = () => {
                     {/* Seller Purchase Credentials */}
                     {purchase.source === 'seller' && purchase.purchased_items && purchase.purchased_items.length > 0 && (
                       <div className={`mt-4 pt-3 border-t ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
-                        <p className={`text-sm font-medium mb-2 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
-                          Your Credentials:
+                        <p className={`text-sm font-medium mb-3 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                          Your login details:
                         </p>
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                           {purchase.purchased_items.map((item, idx) => {
                             // Parse credential based on explicit prefix ONLY
                             const credData = item.credentials || '';
@@ -613,98 +613,113 @@ const PurchasesPage = () => {
                             return (
                               <div 
                                 key={idx}
-                                className={`p-3 rounded-lg ${isDark ? 'bg-zinc-800' : 'bg-slate-100'}`}
+                                className={`rounded-2xl overflow-hidden ${isDark ? 'bg-zinc-800 border border-zinc-700' : 'bg-white border border-slate-200 shadow-sm'}`}
                               >
-                                <div className="space-y-3">
+                                {/* Header */}
+                                <div className={`px-4 py-3 ${
+                                  credentialType === 'cookie' 
+                                    ? (isDark ? 'bg-amber-900/30' : 'bg-amber-50')
+                                    : credentialType === 'license_key'
+                                    ? (isDark ? 'bg-blue-900/30' : 'bg-blue-50')
+                                    : credentialType === 'other'
+                                    ? (isDark ? 'bg-purple-900/30' : 'bg-purple-50')
+                                    : (isDark ? 'bg-emerald-900/30' : 'bg-emerald-50')
+                                }`}>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xl">
+                                      {credentialType === 'cookie' ? '🍪' 
+                                        : credentialType === 'license_key' ? '🔑' 
+                                        : credentialType === 'other' ? '📄'
+                                        : '📧'}
+                                    </span>
+                                    <span className={`text-sm font-bold ${
+                                      credentialType === 'cookie' 
+                                        ? (isDark ? 'text-amber-400' : 'text-amber-700')
+                                        : credentialType === 'license_key'
+                                        ? (isDark ? 'text-blue-400' : 'text-blue-700')
+                                        : credentialType === 'other'
+                                        ? (isDark ? 'text-purple-400' : 'text-purple-700')
+                                        : (isDark ? 'text-emerald-400' : 'text-emerald-700')
+                                    }`}>
+                                      {credentialType === 'cookie' ? 'Login Type: Cookie' 
+                                        : credentialType === 'license_key' ? 'Login Type: License Key'
+                                        : credentialType === 'other' ? 'Login Type: Custom'
+                                        : 'Login Type: Email & Password'}
+                                    </span>
+                                  </div>
+                                </div>
+                                
+                                {/* Content Box */}
+                                <div className="p-4">
                                   {/* Email/Password Type */}
                                   {credentialType === 'email_password' && (
-                                    <>
-                                      <div className="flex items-start justify-between gap-2">
-                                        <div className="flex items-start gap-2 flex-1">
-                                          <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                            Email:
-                                          </span>
-                                          <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
-                                            {displayContent.email}
-                                          </span>
+                                    <div className="space-y-3">
+                                      <div>
+                                        <p className={`text-xs font-semibold mb-1.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>Email</p>
+                                        <div className={`p-3 rounded-xl font-mono text-sm break-all ${isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'}`}>
+                                          {displayContent.email}
                                         </div>
-                                        <button
-                                          onClick={() => copyToClipboard(item.credentials)}
-                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
-                                        >
-                                          <Copy className="h-4 w-4" />
-                                        </button>
                                       </div>
-                                      <div className="flex items-start gap-2">
-                                        <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                          Password:
-                                        </span>
-                                        <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                      <div>
+                                        <p className={`text-xs font-semibold mb-1.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>Password</p>
+                                        <div className={`p-3 rounded-xl font-mono text-sm break-all ${isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'}`}>
                                           {displayContent.password}
-                                        </span>
+                                        </div>
                                       </div>
-                                    </>
+                                    </div>
                                   )}
                                   
                                   {/* Cookie Type */}
                                   {credentialType === 'cookie' && (
-                                    <div>
-                                      <div className="flex items-center justify-between mb-2">
-                                        <span className={`text-sm font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
-                                          🍪 Cookie
-                                        </span>
-                                        <button
-                                          onClick={() => copyToClipboard(displayContent.cookie)}
-                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}
-                                        >
-                                          📋 Copy
-                                        </button>
-                                      </div>
-                                      <div className={`text-xs font-mono break-all p-3 rounded-lg max-h-40 overflow-y-auto ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                                        {displayContent.cookie}
-                                      </div>
+                                    <div className={`p-3 rounded-xl font-mono text-xs break-all max-h-60 overflow-y-auto ${
+                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
+                                    }`}>
+                                      {displayContent.cookie}
                                     </div>
                                   )}
                                   
                                   {/* License Key Type */}
                                   {credentialType === 'license_key' && (
-                                    <div>
-                                      <div className="flex items-center justify-between mb-2">
-                                        <span className={`text-sm font-semibold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>
-                                          🔑 License Key
-                                        </span>
-                                        <button
-                                          onClick={() => copyToClipboard(displayContent.license_key)}
-                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/30' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'}`}
-                                        >
-                                          📋 Copy
-                                        </button>
-                                      </div>
-                                      <div className={`text-sm font-mono break-all p-3 rounded-lg ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                                        {displayContent.license_key}
-                                      </div>
+                                    <div className={`p-3 rounded-xl font-mono text-sm break-all ${
+                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
+                                    }`}>
+                                      {displayContent.license_key}
                                     </div>
                                   )}
                                   
                                   {/* Other Type */}
                                   {credentialType === 'other' && (
-                                    <div>
-                                      <div className="flex items-center justify-between mb-2">
-                                        <span className={`text-sm font-semibold ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>
-                                          📄 Credential
-                                        </span>
-                                        <button
-                                          onClick={() => copyToClipboard(displayContent.data)}
-                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-purple-500/20 text-purple-400 hover:bg-purple-500/30' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'}`}
-                                        >
-                                          📋 Copy
-                                        </button>
-                                      </div>
-                                      <div className={`text-sm font-mono break-all p-3 rounded-lg ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
-                                        {displayContent.data}
-                                      </div>
+                                    <div className={`p-3 rounded-xl font-mono text-sm break-all max-h-60 overflow-y-auto ${
+                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
+                                    }`}>
+                                      {displayContent.data}
                                     </div>
                                   )}
+                                  
+                                  {/* Copy Button */}
+                                  <button
+                                    onClick={() => {
+                                      const textToCopy = credentialType === 'cookie' 
+                                        ? displayContent.cookie 
+                                        : credentialType === 'license_key' 
+                                        ? displayContent.license_key 
+                                        : credentialType === 'other' 
+                                        ? displayContent.data 
+                                        : `${displayContent.email}:${displayContent.password}`;
+                                      copyToClipboard(textToCopy);
+                                    }}
+                                    className={`w-full mt-4 py-3.5 rounded-xl font-semibold text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+                                      credentialType === 'cookie' 
+                                        ? 'bg-amber-500 hover:bg-amber-600'
+                                        : credentialType === 'license_key'
+                                        ? 'bg-blue-500 hover:bg-blue-600'
+                                        : credentialType === 'other'
+                                        ? 'bg-purple-500 hover:bg-purple-600'
+                                        : 'bg-emerald-500 hover:bg-emerald-600'
+                                    }`}
+                                  >
+                                    📋 Copy {credentialType === 'cookie' ? 'Cookie' : credentialType === 'license_key' ? 'Key' : credentialType === 'other' ? 'Data' : 'All'}
+                                  </button>
                                 </div>
                               </div>
                             );
