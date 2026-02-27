@@ -164,7 +164,9 @@ export default function Settings() {
         // Social Group Links
         social_groups: settings.social_groups,
         // Custom domain
-        custom_domain: settings.custom_domain
+        custom_domain: settings.custom_domain,
+        // Web Payment Methods
+        web_payment_methods: settings.web_payment_methods
       });
       
       // Also update public support settings for floating buttons
