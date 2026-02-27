@@ -143,9 +143,19 @@ A full-featured web application for selling digital products (AI tool accounts, 
 ---
 
 ## Last Updated
-February 2026
+December 2025
 
-### Recent Changes (Feb 2026)
+### Recent Changes (Dec 2025)
+- **Add Product Form Dynamic Fields Fix:** ✅
+  - Fixed credential type dropdown to dynamically render different input fields
+  - Email/Password, Cookie, License Key, and Other credential types now show appropriate input fields
+  - Stock list preview now displays type badges with color coding (E/P=blue, Cookie=amber, Key=green, Other=purple)
+  - Fixed "Product Created" success state to also render dynamic fields based on selected credential type
+  - Delivery type toggle correctly shows/hides credential section
+  
+- **Deposit System:** Complete deposit flow for web app with admin approval and email notifications
+
+### February 2026
 - **Download Cookies - Download Limit Check Feature:**
   - When user buys an account, bot now checks if it has ≥50 available downloads
   - If selected account has <50 downloads, bot automatically finds another account of the same plan type
