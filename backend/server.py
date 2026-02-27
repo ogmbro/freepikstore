@@ -13099,6 +13099,10 @@ async def update_settings(settings_update: SettingsUpdate):
     if settings_update.custom_domain is not None:
         update_dict["custom_domain"] = settings_update.custom_domain
     
+    # Web payment methods (separate from bot)
+    if settings_update.web_payment_methods is not None:
+        update_dict["web_payment_methods"] = settings_update.web_payment_methods
+    
     if update_dict:
         await db.settings.update_one(
             {"type": "global"},
