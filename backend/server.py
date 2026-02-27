@@ -15249,57 +15249,119 @@ async def get_current_user_transactions(request: Request):
     
     return {"transactions": transactions[:100]}
 
-# Payment Methods for Deposit (Same as Bot)
+# Payment Methods for Deposit (Web only - separate from bot)
 @api_router.get("/store/payment-methods")
 async def get_payment_methods():
-    """Get available payment methods for deposit - synced with bot settings"""
+    """Get available payment methods for website deposit - uses web_payment_methods settings"""
     settings = await get_settings()
     
-    # Get payment methods from bot settings
-    payment_methods = settings.get('payment_methods', [])
-    active_methods = [pm for pm in payment_methods if pm.get('active', True)]
-    
-    # Format for web UI
     methods = []
-    for pm in active_methods:
-        name = pm.get('name', '')
-        method_data = {
-            "id": name.lower().replace(' ', '_'),
-            "name": name,
-            "type": "mobile" if any(x in name.lower() for x in ['bkash', 'nagad', 'rocket']) else "crypto" if any(x in name.lower() for x in ['btc', 'ltc', 'trx', 'usdt', 'bep', 'crypto', 'binance']) else "other",
-            "active": pm.get('active', True)
-        }
+    
+    # Check if web_payment_methods is configured (new system)
+    web_payment_methods = settings.get('web_payment_methods')
+    
+    if web_payment_methods:
+        # Use new web-specific payment methods
         
-        # Add number/address based on type
-        if pm.get('number'):
-            method_data['number'] = pm['number']
-        if pm.get('address'):
-            method_data['address'] = pm['address']
-        if pm.get('id'):
-            method_data['account_id'] = pm['id']
+        # bKash
+        bkash = web_payment_methods.get('bkash', {})
+        if bkash.get('enabled', True) and bkash.get('number'):
+            methods.append({
+                "id": "bkash",
+                "name": "bKash",
+                "type": "mobile",
+                "number": bkash.get('number', ''),
+                "instructions": bkash.get('instructions', ''),
+                "icon": "📱",
+                "color": "pink",
+                "active": True
+            })
         
-        # Add icon based on name
-        name_lower = name.lower()
-        if 'bkash' in name_lower:
-            method_data['icon'] = '📱'
-            method_data['color'] = 'pink'
-        elif 'nagad' in name_lower:
-            method_data['icon'] = '💳'
-            method_data['color'] = 'orange'
-        elif 'rocket' in name_lower:
-            method_data['icon'] = '🚀'
-            method_data['color'] = 'purple'
-        elif any(x in name_lower for x in ['ltc', 'btc', 'trx', 'usdt', 'bep', 'crypto', 'binance']):
-            method_data['icon'] = '🪙'
-            method_data['color'] = 'yellow'
-        elif 'bank' in name_lower:
-            method_data['icon'] = '🏦'
-            method_data['color'] = 'blue'
-        else:
-            method_data['icon'] = '💵'
-            method_data['color'] = 'green'
+        # Nagad
+        nagad = web_payment_methods.get('nagad', {})
+        if nagad.get('enabled', True) and nagad.get('number'):
+            methods.append({
+                "id": "nagad",
+                "name": "Nagad",
+                "type": "mobile",
+                "number": nagad.get('number', ''),
+                "instructions": nagad.get('instructions', ''),
+                "icon": "💳",
+                "color": "orange",
+                "active": True
+            })
         
-        methods.append(method_data)
+        # Additional payment methods
+        for pm in web_payment_methods.get('additional', []):
+            if pm.get('enabled', True) and pm.get('name'):
+                pm_type = pm.get('type', 'other')
+                method_data = {
+                    "id": pm.get('name', '').lower().replace(' ', '_'),
+                    "name": pm.get('name', ''),
+                    "type": pm_type,
+                    "number": pm.get('number', ''),
+                    "instructions": pm.get('instructions', ''),
+                    "active": True
+                }
+                
+                # Set icon based on type
+                if pm_type == 'crypto':
+                    method_data['icon'] = '🪙'
+                    method_data['color'] = 'yellow'
+                elif pm_type == 'bank':
+                    method_data['icon'] = '🏦'
+                    method_data['color'] = 'blue'
+                elif pm_type == 'mobile':
+                    method_data['icon'] = '📱'
+                    method_data['color'] = 'green'
+                else:
+                    method_data['icon'] = '💵'
+                    method_data['color'] = 'green'
+                
+                methods.append(method_data)
+    else:
+        # Fallback to bot payment methods (old system)
+        payment_methods = settings.get('payment_methods', [])
+        active_methods = [pm for pm in payment_methods if pm.get('active', True)]
+        
+        for pm in active_methods:
+            name = pm.get('name', '')
+            method_data = {
+                "id": name.lower().replace(' ', '_'),
+                "name": name,
+                "type": "mobile" if any(x in name.lower() for x in ['bkash', 'nagad', 'rocket']) else "crypto" if any(x in name.lower() for x in ['btc', 'ltc', 'trx', 'usdt', 'bep', 'crypto', 'binance']) else "other",
+                "active": pm.get('active', True),
+                "instructions": ""
+            }
+            
+            if pm.get('number'):
+                method_data['number'] = pm['number']
+            if pm.get('address'):
+                method_data['number'] = pm['address']
+            if pm.get('id'):
+                method_data['number'] = pm['id']
+            
+            name_lower = name.lower()
+            if 'bkash' in name_lower:
+                method_data['icon'] = '📱'
+                method_data['color'] = 'pink'
+            elif 'nagad' in name_lower:
+                method_data['icon'] = '💳'
+                method_data['color'] = 'orange'
+            elif 'rocket' in name_lower:
+                method_data['icon'] = '🚀'
+                method_data['color'] = 'purple'
+            elif any(x in name_lower for x in ['ltc', 'btc', 'trx', 'usdt', 'bep', 'crypto', 'binance']):
+                method_data['icon'] = '🪙'
+                method_data['color'] = 'yellow'
+            elif 'bank' in name_lower:
+                method_data['icon'] = '🏦'
+                method_data['color'] = 'blue'
+            else:
+                method_data['icon'] = '💵'
+                method_data['color'] = 'green'
+            
+            methods.append(method_data)
     
     # Add deposit agent info
     agent_username = settings.get('deposit_agent_username', 'OGM010')
