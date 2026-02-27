@@ -52,6 +52,7 @@ export default function Settings() {
     terms_ai_credit: "",
     terms_download: "",
     // Freepik Settings
+    freepik_api_key: "",
     freepik_download_price: 5,
     freepik_free_enabled: true,
     freepik_free_daily_limit: 1,
