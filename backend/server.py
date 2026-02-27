@@ -140,21 +140,27 @@ if ZINIPAY_API_KEY:
 # Email Configuration - Brevo API (primary) or Resend (fallback)
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', '')
+SENDER_NAME = os.environ.get('SENDER_NAME', 'Ai Bazaar')
 
-# Parse sender email for Brevo format
+# Parse sender email - handle different formats
 import re as re_module
-sender_match = re_module.match(r'(.+?)\s*<(.+?)>', SENDER_EMAIL)
-if sender_match:
-    SENDER_NAME = sender_match.group(1).strip()
-    SENDER_EMAIL_ADDR = sender_match.group(2).strip()
+if SENDER_EMAIL:
+    # Check if format is "Name <email>"
+    sender_match = re_module.match(r'(.+?)\s*<(.+?)>', SENDER_EMAIL)
+    if sender_match:
+        SENDER_NAME = sender_match.group(1).strip()
+        SENDER_EMAIL_ADDR = sender_match.group(2).strip()
+    else:
+        # Plain email address
+        SENDER_EMAIL_ADDR = SENDER_EMAIL.strip()
 else:
-    SENDER_NAME = "Ai Bazaar"
-    # If no angle brackets, use email as-is
-    SENDER_EMAIL_ADDR = SENDER_EMAIL.strip()
+    # Default fallback
+    SENDER_EMAIL_ADDR = "mdrakib50338@gmail.com"
 
 # Log email config for debugging
 logger.info(f"[EMAIL] BREVO_API_KEY configured: {bool(BREVO_API_KEY)}")
+logger.info(f"[EMAIL] RESEND_API_KEY configured: {bool(RESEND_API_KEY)}")
 logger.info(f"[EMAIL] SENDER_NAME: {SENDER_NAME}")
 logger.info(f"[EMAIL] SENDER_EMAIL_ADDR: {SENDER_EMAIL_ADDR}")
 
