@@ -12712,6 +12712,11 @@ async def approve_store_deposit(deposit_id: str):
     if deposit.get('status') == 'approved':
         raise HTTPException(status_code=400, detail="Deposit already approved")
     
+    user_id = deposit['user_id']
+    amount = deposit['amount']
+    
+    logger.info(f"[DEPOSIT APPROVE] Approving deposit {deposit_id} for user {user_id}, amount {amount}")
+    
     # Update deposit status
     await db.store_deposits.update_one(
         {"id": deposit_id},
@@ -12721,17 +12726,24 @@ async def approve_store_deposit(deposit_id: str):
         }}
     )
     
-    # Add balance to store user
-    await db.store_users.update_one(
-        {"id": deposit['user_id']},
-        {"$inc": {"balance": deposit['amount']}}
+    # Add balance to store user - use both id and email as fallback
+    result = await db.store_users.update_one(
+        {"id": user_id},
+        {"$inc": {"balance": amount}}
     )
     
-    # Update transaction status
-    await db.store_transactions.update_one(
-        {"reference_id": deposit_id},
-        {"$set": {"status": "approved", "description": f"Deposit via {deposit.get('payment_method', 'Unknown')}"}}
-    )
+    logger.info(f"[DEPOSIT APPROVE] Update result: matched={result.matched_count}, modified={result.modified_count}")
+    
+    # If no match by id, try by email
+    if result.matched_count == 0:
+        user_email = deposit.get('user_email')
+        if user_email:
+            logger.info(f"[DEPOSIT APPROVE] Trying by email: {user_email}")
+            result = await db.store_users.update_one(
+                {"email": user_email},
+                {"$inc": {"balance": amount}}
+            )
+            logger.info(f"[DEPOSIT APPROVE] Email update result: matched={result.matched_count}, modified={result.modified_count}")
     
     # Notify admin via Telegram
     try:
@@ -12740,6 +12752,7 @@ async def approve_store_deposit(deposit_id: str):
             chat_id=admin_id,
             text=f"✅ *Store Deposit Approved*\n\n"
                  f"User: {deposit.get('user_name', 'N/A')}\n"
+                 f"Email: {deposit.get('user_email', 'N/A')}\n"
                  f"Amount: ৳{deposit['amount']}\n"
                  f"TXN ID: `{deposit.get('transaction_id')}`",
             parse_mode='Markdown'
@@ -12747,7 +12760,7 @@ async def approve_store_deposit(deposit_id: str):
     except Exception as e:
         logger.error(f"Failed to send approval notification: {e}")
     
-    return {"success": True, "message": "Deposit approved"}
+    return {"success": True, "message": "Deposit approved", "matched": result.matched_count, "modified": result.modified_count}
 
 @api_router.post("/admin/store-deposits/{deposit_id}/reject")
 async def reject_store_deposit(deposit_id: str):
