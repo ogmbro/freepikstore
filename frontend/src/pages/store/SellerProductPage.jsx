@@ -289,7 +289,7 @@ const SellerProductPage = () => {
                         </div>
                         
                         {/* Content Box */}
-                        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
+                        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 max-h-64 overflow-y-auto">
                           {/* Email/Password Type */}
                           {credentialType === 'email_password' && (
                             <div className="space-y-4">
@@ -304,10 +304,11 @@ const SellerProductPage = () => {
                             </div>
                           )}
                           
-                          {/* Cookie Type */}
+                          {/* Cookie Type - show FULL content */}
                           {credentialType === 'cookie' && (
-                            <p className="font-mono text-gray-800 break-all leading-relaxed">
+                            <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
                               {displayContent.cookie}
+                            </pre>
                             </p>
                           )}
                           
