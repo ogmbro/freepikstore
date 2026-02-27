@@ -228,10 +228,26 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         if page_resp.status_code != 200:
             logger.warning(f"[FREEPIK-DL] Page visit returned {page_resp.status_code}")
         
-        # Update cookies from response
-        response_cookies = page_resp.cookies
-        for cookie in response_cookies:
-            _cookies[cookie.name] = cookie.value
+        # Update cookies from response - curl_cffi returns cookies as dict-like object
+        try:
+            response_cookies = page_resp.cookies
+            # curl_cffi cookies can be iterated as (name, value) or accessed as dict
+            if hasattr(response_cookies, 'items'):
+                for name, value in response_cookies.items():
+                    _cookies[name] = value
+            elif hasattr(response_cookies, 'keys'):
+                for name in response_cookies.keys():
+                    _cookies[name] = response_cookies[name]
+            else:
+                # Fallback: iterate and check type
+                for cookie in response_cookies:
+                    if hasattr(cookie, 'name') and hasattr(cookie, 'value'):
+                        _cookies[cookie.name] = cookie.value
+                    elif isinstance(cookie, str):
+                        # Cookie name only, get value from response_cookies
+                        _cookies[cookie] = response_cookies.get(cookie, '')
+        except Exception as cookie_err:
+            logger.debug(f"[FREEPIK-DL] Cookie update skipped: {cookie_err}")
         
         # Rebuild cookie string with updated cookies
         updated_cookie_string = "; ".join([f"{k}={v}" for k, v in _cookies.items()])
