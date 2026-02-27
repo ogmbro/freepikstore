@@ -142,7 +142,7 @@ async def extract_asset_info(url: str) -> Dict[str, Any]:
 async def download_asset(resource_id: str, original_url: str, selected_format: str = None) -> Dict[str, Any]:
     """
     Download asset using pure Python - NO Node.js required
-    Uses curl_cffi with browser impersonation to bypass bot detection
+    Uses Freepik's internal /api/regular/download endpoint with cookie authentication
     Returns: { buffer, filename } or { error }
     """
     logger.info(f"[FREEPIK-DL] download_asset called: resource_id={resource_id}, format={selected_format}")
@@ -157,9 +157,9 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
     def sync_curl_post(url, **kwargs):
         return curl_requests.post(url, **kwargs)
     
-    # First try API download (works for non-premium or if user has premium API key)
+    # First try official API download (if API key available)
     if FREEPIK_API_KEY:
-        logger.info(f"[FREEPIK-DL] Trying API download first...")
+        logger.info(f"[FREEPIK-DL] Trying official API download first...")
         try:
             headers = {"x-freepik-api-key": FREEPIK_API_KEY}
             
@@ -182,15 +182,15 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                         file_url, impersonate='chrome120', proxies=proxies, timeout=120
                     ))
                     if file_resp.status_code == 200:
-                        logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes via API")
+                        logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes via official API")
                         return {"buffer": file_resp.content, "filename": filename}
             else:
-                logger.info(f"[FREEPIK-DL] API returned {resp.status_code}, trying cookie-based download...")
+                logger.info(f"[FREEPIK-DL] Official API returned {resp.status_code}, trying cookie-based download...")
         except Exception as e:
-            logger.info(f"[FREEPIK-DL] API error: {e}, trying cookie-based download...")
+            logger.info(f"[FREEPIK-DL] Official API error: {e}, trying cookie-based download...")
     
-    # Pure Python cookie-based download (replaces Puppeteer)
-    logger.info("[FREEPIK-DL] Using Python cookie-based download...")
+    # Cookie-based download using Freepik's internal API
+    logger.info("[FREEPIK-DL] Using cookie-based download via /api/regular/download...")
     
     if not _cookies:
         logger.error("[FREEPIK-DL] No cookies set")
