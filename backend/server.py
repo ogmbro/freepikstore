@@ -13942,12 +13942,7 @@ async def store_register(user_data: StoreUserCreate):
                 shop_logo=shop_logo
             )
             
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": user_data.email.lower(),
-                "subject": f"Verify your email - {shop_name}",
-                "html": email_html
-            })
+            send_email(user_data.email.lower(), f"Verify your email - {shop_name}", email_html)
             email_sent = True
             logger.info(f"Verification email sent to {user_data.email}")
         except Exception as e:
