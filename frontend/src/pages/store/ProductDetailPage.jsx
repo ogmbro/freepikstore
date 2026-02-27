@@ -395,6 +395,21 @@ const ProductDetailPage = () => {
                                   {item.warranty_days} Day Warranty
                                 </span>
                               )}
+                              {/* Credential Type Badge */}
+                              {(item.credential_type || product.credential_type) && (
+                                <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                                  (item.credential_type || product.credential_type) === 'cookie' 
+                                    ? (isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600')
+                                    : (item.credential_type || product.credential_type) === 'license_key'
+                                    ? (isDark ? 'bg-purple-500/10 text-purple-400' : 'bg-purple-50 text-purple-600')
+                                    : (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600')
+                                }`}>
+                                  {(item.credential_type || product.credential_type) === 'cookie' ? '🍪 Cookie' 
+                                    : (item.credential_type || product.credential_type) === 'license_key' ? '🔑 Key' 
+                                    : (item.credential_type || product.credential_type) === 'email_password' ? '📧 Account'
+                                    : '📄 Other'}
+                                </span>
+                              )}
                               {item.delivery_type === 'instant' ? (
                                 <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
                                   isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
