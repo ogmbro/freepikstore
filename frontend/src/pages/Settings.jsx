@@ -235,6 +235,55 @@ export default function Settings() {
     }));
   };
 
+  // Web Payment Methods helpers
+  const updateWebPaymentMethod = (method, field, value) => {
+    setSettings(prev => ({
+      ...prev,
+      web_payment_methods: {
+        ...prev.web_payment_methods,
+        [method]: {
+          ...prev.web_payment_methods[method],
+          [field]: value
+        }
+      }
+    }));
+  };
+
+  const addAdditionalWebPayment = () => {
+    setSettings(prev => ({
+      ...prev,
+      web_payment_methods: {
+        ...prev.web_payment_methods,
+        additional: [
+          ...(prev.web_payment_methods?.additional || []),
+          { name: "", type: "crypto", number: "", instructions: "", enabled: true }
+        ]
+      }
+    }));
+  };
+
+  const updateAdditionalWebPayment = (index, field, value) => {
+    setSettings(prev => ({
+      ...prev,
+      web_payment_methods: {
+        ...prev.web_payment_methods,
+        additional: prev.web_payment_methods.additional.map((pm, i) => 
+          i === index ? { ...pm, [field]: value } : pm
+        )
+      }
+    }));
+  };
+
+  const removeAdditionalWebPayment = (index) => {
+    setSettings(prev => ({
+      ...prev,
+      web_payment_methods: {
+        ...prev.web_payment_methods,
+        additional: prev.web_payment_methods.additional.filter((_, i) => i !== index)
+      }
+    }));
+  };
+
   const updateSupportChannel = (channel, field, value) => {
     setSettings(prev => ({
       ...prev,
