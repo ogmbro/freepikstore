@@ -137,51 +137,46 @@ ZINIPAY_VERIFY_URL = "https://api.zinipay.com/v1/payment/verify"
 if ZINIPAY_API_KEY:
     logger.info("ZiniPay initialized successfully")
 
-# Email Configuration - Brevo API (primary) or Resend (fallback)
-BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
-RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'mdrakib50338@gmail.com')
-
-# Sender name is hardcoded - no env variable needed
+# Email Configuration - Pre-configured (no env variables needed)
+# Brevo API for fast email delivery
+BREVO_API_KEY = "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"
+SENDER_EMAIL_ADDR = "mdrakib50338@gmail.com"
 SENDER_NAME = "Ai Bazaar"
-SENDER_EMAIL_ADDR = SENDER_EMAIL.strip()
 
-# Log email config for debugging
-logger.info(f"[EMAIL] BREVO_API_KEY configured: {bool(BREVO_API_KEY)}")
-logger.info(f"[EMAIL] RESEND_API_KEY configured: {bool(RESEND_API_KEY)}")
+# Resend as fallback (optional)
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', 're_QXheTiqC_911EACxjd8R6fPghUWXqfzdv')
+
+logger.info(f"[EMAIL] Pre-configured with Brevo API")
 logger.info(f"[EMAIL] SENDER: {SENDER_NAME} <{SENDER_EMAIL_ADDR}>")
 
 def send_email(to_email: str, subject: str, html_content: str) -> bool:
-    """Send email via Brevo API (fast) or fallback to Resend API"""
-    logger.info(f"[EMAIL] Attempting to send email to {to_email}")
+    """Send email via Brevo API (fast) - pre-configured, no setup needed"""
+    logger.info(f"[EMAIL] Sending email to {to_email}")
     
-    # Try Brevo API first (faster than Resend free tier)
-    if BREVO_API_KEY:
-        try:
-            logger.info(f"[EMAIL] Using Brevo API...")
-            response = requests.post(
-                "https://api.brevo.com/v3/smtp/email",
-                headers={
-                    "api-key": BREVO_API_KEY,
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
-                json={
-                    "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL_ADDR},
-                    "to": [{"email": to_email}],
-                    "subject": subject,
-                    "htmlContent": html_content
-                },
-                timeout=15
-            )
-            logger.info(f"[EMAIL] Brevo response: {response.status_code} - {response.text[:200]}")
-            if response.status_code in [200, 201]:
-                logger.info(f"[EMAIL] ✅ Email sent via Brevo to {to_email}")
-                return True
-            else:
-                logger.warning(f"[EMAIL] ❌ Brevo failed ({response.status_code}): {response.text[:200]}")
-        except Exception as e:
-            logger.warning(f"[EMAIL] ❌ Brevo error: {e}")
+    # Use Brevo API (fast and reliable)
+    try:
+        response = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": BREVO_API_KEY,
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            json={
+                "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL_ADDR},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "htmlContent": html_content
+            },
+            timeout=15
+        )
+        if response.status_code in [200, 201]:
+            logger.info(f"[EMAIL] ✅ Sent to {to_email}")
+            return True
+        else:
+            logger.warning(f"[EMAIL] Brevo failed: {response.status_code} - {response.text[:100]}")
+    except Exception as e:
+        logger.warning(f"[EMAIL] Brevo error: {e}")
     
     # Fallback to Resend API
     if RESEND_API_KEY:
