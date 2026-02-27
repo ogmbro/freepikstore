@@ -12781,12 +12781,6 @@ async def reject_store_deposit(deposit_id: str):
         }}
     )
     
-    # Update transaction status
-    await db.store_transactions.update_one(
-        {"reference_id": deposit_id},
-        {"$set": {"status": "rejected", "description": f"Deposit via {deposit.get('payment_method', 'Unknown')} (Rejected)"}}
-    )
-    
     # Notify admin via Telegram
     try:
         admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
