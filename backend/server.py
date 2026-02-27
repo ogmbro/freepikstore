@@ -12868,16 +12868,12 @@ async def approve_store_deposit(deposit_id: str):
     
     # Send email notification to user
     user_email = deposit.get('user_email')
-    if user_email and RESEND_API_KEY:
+    if user_email:
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": user_email,
-                "subject": f"✅ Deposit Approved - {shop_name}",
-                "html": f"""
+            email_html = f"""
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                     <div style="background: linear-gradient(135deg, #10b981, #059669); padding: 30px; border-radius: 15px 15px 0 0; text-align: center;">
                         <h1 style="color: white; margin: 0;">✅ Deposit Approved!</h1>
@@ -12917,7 +12913,7 @@ async def approve_store_deposit(deposit_id: str):
                     </p>
                 </div>
                 """
-            })
+            send_email(user_email, f"✅ Deposit Approved - {shop_name}", email_html)
             logger.info(f"[DEPOSIT APPROVE] Email sent to {user_email}")
         except Exception as e:
             logger.error(f"Failed to send approval email: {e}")
