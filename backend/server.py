@@ -13820,6 +13820,11 @@ def get_email_template(title: str, content: str, otp_code: str = None, shop_name
         </div>
         """
     
+    # Logo section - show image if available, otherwise show text logo
+    logo_html = ""
+    if shop_logo and shop_logo.startswith('http'):
+        logo_html = f'<img src="{shop_logo}" alt="{shop_name}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; margin-bottom: 10px;">'
+    
     return f"""
     <!DOCTYPE html>
     <html>
@@ -13831,8 +13836,9 @@ def get_email_template(title: str, content: str, otp_code: str = None, shop_name
         <div style="max-width: 500px; margin: 0 auto; padding: 20px 15px;">
             <div style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);">
                 
-                <!-- Header -->
+                <!-- Header with Logo -->
                 <div style="background: #1e293b; padding: 25px 20px; text-align: center;">
+                    {logo_html}
                     <h1 style="color: #ffffff; font-size: 20px; margin: 0; font-weight: 700;">{shop_name}</h1>
                     <p style="color: rgba(255,255,255,0.6); font-size: 11px; margin: 5px 0 0 0;">Premium Digital Assets</p>
                 </div>
