@@ -137,14 +137,72 @@ ZINIPAY_VERIFY_URL = "https://api.zinipay.com/v1/payment/verify"
 if ZINIPAY_API_KEY:
     logger.info("ZiniPay initialized successfully")
 
-# Resend Email Configuration
+# Email Configuration - Brevo (primary) or Resend (fallback)
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+
+# Parse sender email for Brevo format
+import re as re_module
+sender_match = re_module.match(r'(.+?)\s*<(.+?)>', SENDER_EMAIL)
+if sender_match:
+    SENDER_NAME = sender_match.group(1).strip()
+    SENDER_EMAIL_ADDR = sender_match.group(2).strip()
+else:
+    SENDER_NAME = "Ai Bazaar"
+    SENDER_EMAIL_ADDR = SENDER_EMAIL
+
+def send_email(to_email: str, subject: str, html_content: str) -> bool:
+    """Send email via Brevo (fast) or fallback to Resend"""
+    # Try Brevo first (faster)
+    if BREVO_API_KEY:
+        try:
+            response = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": BREVO_API_KEY,
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL_ADDR},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_content
+                },
+                timeout=10
+            )
+            if response.status_code in [200, 201]:
+                logger.info(f"Email sent via Brevo to {to_email}")
+                return True
+            else:
+                logger.warning(f"Brevo failed ({response.status_code}): {response.text[:200]}")
+        except Exception as e:
+            logger.warning(f"Brevo error: {e}")
+    
+    # Fallback to Resend
+    if RESEND_API_KEY:
+        try:
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": to_email,
+                "subject": subject,
+                "html": html_content
+            })
+            logger.info(f"Email sent via Resend to {to_email}")
+            return True
+        except Exception as e:
+            logger.error(f"Resend error: {e}")
+    
+    logger.error(f"Failed to send email to {to_email} - no email service available")
+    return False
+
+if BREVO_API_KEY:
+    logger.info("Brevo email service initialized (primary)")
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
-    logger.info("Resend email service initialized")
-else:
-    logger.warning("RESEND_API_KEY not set - email features disabled")
+    logger.info("Resend email service initialized (fallback)")
+if not BREVO_API_KEY and not RESEND_API_KEY:
+    logger.warning("No email API keys set - email features disabled")
 
 # Initialize Telegram Bot - will be properly initialized in startup with DB token
 bot = None  # Initialized later with correct token
