@@ -12695,6 +12695,101 @@ async def reject_deposit(deposit_id: str):
     
     return {"success": True}
 
+# Store Deposit management (Web deposits)
+@api_router.get("/admin/store-deposits")
+async def get_store_deposits():
+    """Get all store deposit requests"""
+    deposits = await db.store_deposits.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return deposits
+
+@api_router.post("/admin/store-deposits/{deposit_id}/approve")
+async def approve_store_deposit(deposit_id: str):
+    """Approve a store deposit request"""
+    deposit = await db.store_deposits.find_one({"id": deposit_id}, {"_id": 0})
+    if not deposit:
+        raise HTTPException(status_code=404, detail="Deposit not found")
+    
+    if deposit.get('status') == 'approved':
+        raise HTTPException(status_code=400, detail="Deposit already approved")
+    
+    # Update deposit status
+    await db.store_deposits.update_one(
+        {"id": deposit_id},
+        {"$set": {
+            "status": "approved", 
+            "processed_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Add balance to store user
+    await db.store_users.update_one(
+        {"id": deposit['user_id']},
+        {"$inc": {"balance": deposit['amount']}}
+    )
+    
+    # Update transaction status
+    await db.store_transactions.update_one(
+        {"reference_id": deposit_id},
+        {"$set": {"status": "approved", "description": f"Deposit via {deposit.get('payment_method', 'Unknown')}"}}
+    )
+    
+    # Notify admin via Telegram
+    try:
+        admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+        await bot.send_message(
+            chat_id=admin_id,
+            text=f"✅ *Store Deposit Approved*\n\n"
+                 f"User: {deposit.get('user_name', 'N/A')}\n"
+                 f"Amount: ৳{deposit['amount']}\n"
+                 f"TXN ID: `{deposit.get('transaction_id')}`",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to send approval notification: {e}")
+    
+    return {"success": True, "message": "Deposit approved"}
+
+@api_router.post("/admin/store-deposits/{deposit_id}/reject")
+async def reject_store_deposit(deposit_id: str):
+    """Reject a store deposit request"""
+    deposit = await db.store_deposits.find_one({"id": deposit_id}, {"_id": 0})
+    if not deposit:
+        raise HTTPException(status_code=404, detail="Deposit not found")
+    
+    if deposit.get('status') == 'rejected':
+        raise HTTPException(status_code=400, detail="Deposit already rejected")
+    
+    # Update deposit status
+    await db.store_deposits.update_one(
+        {"id": deposit_id},
+        {"$set": {
+            "status": "rejected", 
+            "processed_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update transaction status
+    await db.store_transactions.update_one(
+        {"reference_id": deposit_id},
+        {"$set": {"status": "rejected", "description": f"Deposit via {deposit.get('payment_method', 'Unknown')} (Rejected)"}}
+    )
+    
+    # Notify admin via Telegram
+    try:
+        admin_id = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+        await bot.send_message(
+            chat_id=admin_id,
+            text=f"❌ *Store Deposit Rejected*\n\n"
+                 f"User: {deposit.get('user_name', 'N/A')}\n"
+                 f"Amount: ৳{deposit['amount']}\n"
+                 f"TXN ID: `{deposit.get('transaction_id')}`",
+            parse_mode='Markdown'
+        )
+    except Exception as e:
+        logger.error(f"Failed to send rejection notification: {e}")
+    
+    return {"success": True, "message": "Deposit rejected"}
+
 # Support tickets
 @api_router.get("/admin/tickets")
 async def get_tickets():
