@@ -1,195 +1,190 @@
 <analysis>**original_problem_statement:**
-The user initially wanted to fix a non-functional  command in a Telegram bot. The project has since evolved into a full-stack e-commerce Ai Bazaar web application with a FastAPI backend, React frontend, and a connected Telegram bot for Freepik downloads.
+The user's initial goal was to build an e-commerce platform named Ai Bazaar with a FastAPI backend, React frontend, and a Telegram bot for Freepik downloads.
 
-Recent user requests included:
-1.  **Shop & Homepage Cleanup:** Remove demo/stock products from the shop and homepage. The logic for what products appear in the shop has been changed multiple times based on user feedback.
-2.  **Social Media Integration:** Add Join Facebook/Telegram Group buttons to the homepage footer, with the links being configurable from the admin panel.
-3.  **Reseller Application Flow:** Require users to be logged in to apply to be a reseller and add a new field for their Seller Platform Link.
-4.  **Admin Panel Enhancements:** Change the logo setting from a URL input to a file upload system. Add a setting for a custom domain to be used in payment gateway callbacks.
-5.  **SEO Improvement:** Change the Freepik downloader page URL to  for better search engine ranking.
-6.  **Bot & Web Reliability:**
-    *   Add a disclaimer that all downloads are licensed.
-    *   Ensure user balance is only deducted after a file is successfully downloaded and delivered.
-    *   Make the bot try all available stock/cookie accounts in rotation until one succeeds.
-    *   Notify the admin via Telegram when an invalid/expired cookie is detected.
-    *   **Crucially, fix the bot so that it doesn't freeze and become unresponsive for all users while a download is in progress.**
+The most recent set of requests focused on enhancing the user account and deposit functionality on the web application:
+1.  **Profile Page Overhaul:** The user reported non-functional buttons on the account page (), which led to the creation of several missing pages: Wallet, Transaction History, and a Display Settings page.
+2.  **Deposit System:** A comprehensive deposit system was requested and built. This included a new frontend page, backend APIs, and syncing payment methods with the existing Telegram bot. The UI for specific payment methods (bKash, Nagad) was customized with specific styling and instructions.
+3.  **Admin Payment Management:** A new section was added to the admin panel to allow separate configuration of payment methods for the web application, distinct from the bot's methods.
+4.  **Deposit Approval Flow:** Implemented logic for admins to approve/reject deposits. This included sending email notifications to users upon approval and ensuring the user's balance is updated.
+5.  **Bug Fixes:** A series of bugs were addressed, including duplicate transaction history entries, incorrect balance updates on the frontend, API failures due to authentication mismatches, and UI crashes.
+6.  **Add Product Form:** The user identified a critical bug on the admin page for adding new products, where the form fields did not dynamically update based on the selected Credential Type.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack solution: FastAPI backend, React frontend.
--   **Backend ():** This monolithic file handles all API endpoints, the Telegram bot logic, and database interactions. It now features a complex Freepik download system that:
-    -   Runs downloads in a non-blocking background task () to prevent the bot from freezing.
-    -   Rotates through all available Freepik premium accounts (cookies) from the database until one works.
-    -   Provides detailed error messages to the user upon failure.
-    -   Notifies the admin if an account/cookie is invalid.
-    -   Handles file uploads for the site logo.
-    -   Manages settings for social links and a custom domain for payment callbacks.
--   **Frontend:** The React app has an admin panel with logo upload and social link configuration. The shop page's product listing logic is complex and pulls from multiple data sources. The reseller page now requires authentication. The Freepik downloader page is at a new SEO-friendly URL.
--   **Telegram Bot:** The bot is now non-blocking during downloads. However, the download functionality itself is still failing.
+The application is a full-stack e-commerce platform with a FastAPI backend and a React frontend. The backend is a large monolith file () that handles all API and Telegram bot logic. The frontend features a user-facing store and an admin panel.
+
+Key recent additions include:
+-   A complete deposit flow with a dedicated page (), custom UI for different payment methods, and an admin approval system on the web dashboard ().
+-   A system to manage web payment methods separately from bot payment methods in the admin panel.
+-   New user-facing pages: , , and .
+-   Email notifications (via Resend) are sent to users when their deposits are approved.
+-   The frontend authentication relies on user information stored in , not JWT tokens for API calls.
 
 **Last working item**:
--   **Last item agent was working:** Implementing a system to notify the admin via Telegram whenever the download process encounters an invalid or expired cookie account. This was added to both the web and bot download handlers.
--   **Status:** IN PROGRESS (The notification logic was added, but the underlying download failure that triggers it is not resolved).
+-   **Last item agent was working:** Fixing a bug on the Add Product page (). The form for adding new product stock was static and always showed Email/Password fields, regardless of the Credential Type selected (e.g., License Key). The agent was in the middle of making these form fields render dynamically based on the user's selection.
+-   **Status:** IN PROGRESS
 -   **Agent Testing Done:** N
--   **Which testing method agent to use?** Backend testing agent. The agent needs to simulate a download request with an invalid cookie to verify that 1) the cookie rotation works and 2) the admin notification is sent correctly.
+-   **Which testing method agent to use?** Frontend testing agent. The testing agent needs to go to , select various options from the Credential Type dropdown, and assert that the input fields below change correctly for each option.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   Issue 1: **Bot (and Web) downloads are failing due to invalid cookies (P0)**
--   Issue 2: **Bot Freezing during download (P0)**
--   Issue 3: Bot preview image not showing reliably in  response (P1)
--   Issue 4:  command correctness not verified (P2)
+-   Issue 1: Add Product page form is not dynamic (P0)
+-   Issue 2: User balance is not updated in real-time across all UI components (P1)
+-   Issue 3: Core Freepik downloader (Bot and Web) is broken (P1)
+-   Issue 4: Telegram Bot may still freeze during downloads (P2)
 
 **Issues Detail:**
--   **Issue 1: Bot (and Web) downloads are failing due to invalid cookies**
-    -   **Attempted fixes:** The agent implemented detailed error reporting, which revealed the error: . This was traced to the Puppeteer script not finding a download button because the provided cookies are invalid, leading to a login page. The agent then implemented cookie rotation to try all available accounts.
+-   **Issue 1: Add Product page form is not dynamic**
+    -   **Attempted fixes:** The agent started modifying  to conditionally render different input fields based on the  state.
     -   **Next debug checklist:**
-        1.  The core problem is the data: The cookies stored in the  collection are invalid or expired. The agent needs to inform the user that they must add valid Freepik premium account cookies via the admin panel for the downloader to work.
-        2.  Verify the Puppeteer script () correctly identifies the login page vs. the download page.
-        3.  Ensure the admin notification for bad cookies is actually being triggered and sent.
-    -   **Why fix this issue?** This is the primary function of the bot and a key feature of the application. It is completely broken.
+        1.  Complete the conditional rendering logic for all credential types in .
+        2.  Ensure the  function correctly captures data from the dynamic fields.
+        3.  Verify the temporary stock list UI displays the correct data for each type before final submission.
+        4.  Confirm the product creation API call sends the correctly structured data for all stock types.
+    -   **Why fix this issue?** The administrator cannot add products unless they are of the Email/Password type, which blocks core inventory management.
     -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
-    -   **Blocked on other issue:** None. This is the main blocker.
--   **Issue 2: Bot Freezing during download**
-    -   **Attempted fixes:** The agent correctly identified that synchronous calls (, ) were blocking the bot's event loop. The final and correct fix was to refactor the entire download process into a background task using  in .
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Frontend
+    -   **Blocked on other issue:** None
+-   **Issue 2: User balance is not updated in real-time across all UI components**
+    -   **Attempted fixes:** A  function was added to  and is called when the  loads. This is a partial fix.
     -   **Next debug checklist:**
-        1.  Although the fix is architecturally correct, the user reported the same issue after implementation. This needs to be re-verified.
-        2.  Trigger a download command in the bot.
-        3.  While the Downloading... message is showing, immediately send another command to the bot (e.g., ).
-        4.  If the bot responds instantly to the second command, the fix is working. If it's unresponsive, there is another blocking call somewhere in the  that was missed.
-    -   **Why fix this issue?** A frozen bot is unusable for all users, not just the one performing the download. It's a critical availability issue.
-    -   **Status:** USER VERIFICATION PENDING
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
-    -   **Blocked on other issue:** None.
--   **Issue 3: Bot preview image not showing reliably in  response**
-    -   **Attempted fixes:** The agent added logic to handle  for photo messages, which was a bug. However, the reliability of the initial preview image appearing was never confirmed.
-    -   **Next debug checklist:**
-        1.  Review the  function in  to check the thumbnail extraction logic from .
-        2.  Add logging to see what  is being returned.
-        3.  Test with multiple different Freepik links to see if it fails consistently or only for certain asset types.
-    -   **Why fix this issue?** It's a core UX feature for the bot that has been repeatedly mentioned.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
-    -   **Blocked on other issue:** None.
--   **Issue 4:  command correctness not verified**
-    -   **Attempted fixes:** The agent fixed a critical bug where the  call was using an incorrect filter, causing it to update the wrong document in the database. The fix () is correct in theory.
-    -   **Next debug checklist:**
-        1.  Use the bot command  to set a new price.
-        2.  Use the  command to see if the bot's response reflects the new price of 123.
-        3.  Check the database directly () to confirm the  field was updated in the correct document.
-    -   **Why fix this issue?** It's an admin function that was previously broken.
+        1.  Identify all components that display the user's balance (e.g., a shared site header).
+        2.  Ensure these components consume the user state from the .
+        3.  Modify the  to call  automatically after any action that changes the balance (e.g., a successful deposit approval or product purchase) to update all subscribed components.
+    -   **Why fix this issue?** It causes user confusion when their balance does not immediately reflect a successful deposit.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** Backend (via Telegram bot)
-    -   **Blocked on other issue:** None.
+    -   **Should Test frontend/backend/both after fix?** Frontend
+    -   **Blocked on other issue:** None
+-   **Issue 3: Core Freepik downloader (Bot and Web) is broken**
+    -   **Attempted fixes:** In the previous session, the agent implemented cookie rotation and error handling. The root cause was identified as invalid Freepik cookies in the database.
+    -   **Next debug checklist:**
+        1.  Guide the user to enter at least one valid Freepik premium cookie into the system via the admin panel.
+        2.  Test the  command on the bot and the download feature on the web to see if it succeeds with a valid cookie.
+        3.  Verify that the cookie rotation and admin notification for invalid cookies work as intended.
+    -   **Why fix this issue?** This is a primary feature of the application and is currently non-functional.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Both
+    -   **Blocked on other issue:** Requires valid user-provided cookies to test the success path.
+-   **Issue 4: Telegram Bot may still freeze during downloads**
+    -   **Attempted fixes:** The download logic was moved to a background task using  to prevent blocking the bot's event loop.
+    -   **Next debug checklist:**
+        1.  Initiate a download via the bot.
+        2.  Immediately send another command (e.g., ) to the bot.
+        3.  Confirm that the bot responds to the second command instantly, which would verify the non-blocking fix is working.
+    -   **Why fix this issue?** A frozen bot is unavailable to all users, making it a critical availability issue.
+    -   **Status:** USER VERIFICATION PENDING
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Backend
+    -   **Blocked on other issue:** None
 
 **In progress Task List**:
--   **Task 1: Stabilize the Freepik Downloader**
-    -   **Where to resume:** The entire download flow, encompassing , ,  in , and the  script.
-    -   **What will be achieved with this?** A reliable, non-blocking Freepik downloader for both the web and the bot that correctly handles invalid accounts and provides clear feedback.
+-   **Task 1: Finalize the dynamic Add Product form**
+    -   **Where to resume:** .
+    -   **What will be achieved with this?** Admins will have a fully functional interface to add products with various credential types (License Keys, Cookies, Accounts).
     -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Both
-    -   **Blocked on something:** The lack of valid Freepik premium cookies in the database. The agent cannot fix this, but must ensure the system works perfectly once valid cookies are provided.
+    -   **Should Test frontend/backend/both after fix?** Frontend
+    -   **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
 -   **Upcoming Tasks:**
-    -   **(P0) Refactor :** This file is critically large and complex. It must be broken down into a structured project (e.g., , , , ). The recent addition of background tasks and complex download logic makes this more urgent than ever.
-    -   **(P1) Implement Direct Google Login:** Replace the current Emergent-managed auth flow with a custom implementation using the Google Identity Services API for a direct popup login.
-    -   **(P1) Add Stylish Soft Animation to Web Downloader:** Add CSS transitions or a library like Framer Motion to .
-    -   **(P2) Implement Admin UI for Floating Support Buttons:** Create an admin interface to configure the floating support buttons on the storefront.
+    -   **(P0) Refactor :** This monolithic file is now dangerously large and complex. It must be broken down into a structured project (e.g., , , , ).
+    -   **(P1) Verify and Stabilize Freepik Downloader:** Revisit the core downloader functionality now that the deposit system is stable.
+    -   **(P1) Implement Direct Google Login:** Replace the current Emergent-managed auth with a custom implementation.
 -   **Future Tasks:**
-    -   **(P2) Wildcard Subdomain for Resellers:** Implement the mini-website feature promised on the reseller page.
+    -   **(P2) Wildcard Subdomain for Resellers.**
+    -   **(P2) Add Stylish Soft Animation to the web downloader page.
+    -   **(P2) Implement Admin UI for floating support buttons.**
 
 **Completed work in this session**
--   **Shop Content Control:** Removed all demo and stock items from the shop page. The logic was updated multiple times to show only specific product types as requested by the user.
--   **Social Media Integration:** Added configurable Facebook/Telegram group links in the admin panel and displayed corresponding buttons in the website footer.
--   **Reseller Application Update:** The  page now requires user login and includes a new Seller Platform Link field.
--   **Admin Logo Upload:** Replaced the logo URL input in admin settings with a functional file upload system.
--   **SEO URL Change:** The Freepik downloader page URL was changed to .
--   **Payment Gateway Fix:** Fixed ZiniPay callbacks for the custom domain by adding a configurable Custom Domain setting in the admin panel.
--   **Bot Stability:** Refactored the bot's download process to be non-blocking by using background tasks (), preventing the bot from freezing.
--   **Downloader Robustness:** Implemented cookie rotation to try all available accounts and added admin notifications for invalid cookies.
--   **Transactional Safety:** Ensured user balances are only deducted after a successful file download is confirmed.
--   **Bot Bug Fixes:** Fixed a crash when editing a photo message caption ().
+-   **Deposit System:** Implemented a full-featured deposit system for the web application, including a frontend UI, backend APIs, admin approval, and email notifications.
+-   **Payment Method Sync:** Synced web and bot payment methods and created a separate admin UI for managing web-specific payment options.
+-   **New Frontend Pages:** Created Wallet, Transaction History, and Settings pages for logged-in users.
+-   **Deposit Flow Bug Fixes:** Resolved critical bugs related to duplicate transaction history, balance not updating, and API failures.
+-   **Profile Page Fixes:** Repaired non-functional buttons on the user account page and fixed a crash on the theme settings page.
+-   **Support Integration:** Added a configurable WhatsApp support button to the deposit flow.
+
+**Earlier issues found/mentioned but not fixed**
+-   The core Freepik downloader functionality has been broken since the last fork and was not addressed in this session as the user prioritized the deposit flow.
+
+**Known issue recurrence from previous fork**
+-   **Issue recurrence in previous fork:** Bot/Web downloads failing and Bot freezing during download.
+-   **Recurrence count:** High. These have been persistent problems.
+-   **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Asynchronous Background Tasks:** Using  in FastAPI to offload long-running, blocking operations (like a Puppeteer download) from the main request/response cycle, keeping the application responsive.
--   **Non-Blocking I/O:** Using  to wrap synchronous library calls () to prevent them from blocking the async event loop.
--   **Stateful Error Handling & Rotation:** Implementing a loop to iterate through a list of credentials (cookies), retrying an operation with the next credential upon failure, and only exiting after all have been tried.
--   **Dynamic Payment Callbacks:** Making payment gateway integration more robust by allowing the callback domain to be configured in an admin panel rather than relying on environment variables.
--   **File Uploads in FastAPI:** Handling file uploads using  and storing them in a static directory.
+-   **Decoupled Configuration:** Separated web payment settings from bot payment settings in the database, allowing for independent configuration while maintaining a shared fallback.
+-   **Client-Side State Management:** The frontend uses  for storing the user session. This required patching the  with a manual refresh function to solve stale data issues.
+-   **Dynamic Form Rendering (React):** The current task involves using component state to conditionally render different form inputs based on user selection.
 
 **key DB schema**
 -   **db.settings:**
-    -   :  (New)
-    -   :  (New)
-    -   :  (New)
--   **db.reseller_applications:**
-    -   :  (New)
-
-**changes in tech stack**
--   No new libraries were added, but the usage of  and  has become significantly more advanced.
+    -   :  (New schema for web-specific payment methods).
+    -   :  (New schema for support contact links).
+-   **db.store_deposits:** New collection to track deposit requests from the website.
+-   **db.store_users:** The  field in this collection is now being correctly updated upon deposit approval.
 
 **All files of reference**
--    (Main logic for API, bot, background tasks)
--    (The Puppeteer script)
--    (All new admin configurations)
--    (Login-required form)
--    (Product display logic)
--    (Social buttons)
+-    (File currently being worked on)
+-    (Contains all backend logic and recent changes)
+-    (Core of the new deposit feature)
+-    (Admin UI for new payment settings)
+-    (Handles user state on the frontend)
 
 **Areas that need refactoring**:
--   **:** This is now a top priority (P0). The file is over 6,000 lines long and contains API routes, Telegram bot handlers, background task logic, database models, and Puppeteer orchestration. It is unmaintainable and a significant source of bugs. It must be broken down into a proper project structure (e.g., , , ).
+-   ** (P0):** The file's size and complexity are a significant risk to maintainability and stability. It must be broken into a proper project structure.
+-   ** (P2):** The manual data refresh mechanism is a temporary fix. Implementing a more robust state management pattern would prevent future state inconsistency issues.
 
 **key api endpoints**
--    (POST): New endpoint for uploading the shop logo.
--    (GET): New public endpoint to fetch social media links for the footer.
--    (GET): The logic for this endpoint has been heavily modified multiple times. It now combines products from  and featured seller products.
--    (POST): Now uses the same cookie rotation logic as the bot.
+-   : Creates a web deposit request.
+-   : Fetches transaction history for the authenticated user.
+-   : Fetches the latest user data, including balance.
+-   : Admin CRUD endpoints for web deposits.
+-   : Exposes public settings like support links to the frontend.
+-   : Updated to handle saving of .
 
 **Critical Info for New Agent**
-1.  **Bot Freezing is Fixed Architecturally:** The bot freezing issue was solved by moving the download logic to a background task with . If the user still reports freezing, it means a blocking call was missed inside the main callback handler (). The primary focus should be on the download *failing*, not on the bot freezing.
-2.  **The Root Problem is Invalid Cookies:** The core reason downloads fail is that the Freepik premium account cookies in the database are invalid or expired. The system now has robust error handling and rotation to deal with this, but it cannot succeed without valid cookies. The user needs to be guided to update these cookies in the admin panel.
-3.  ** is Extremely Fragile:** Be extremely careful when editing . It is thousands of lines long, and a small change can have unintended consequences. Refactoring this file should be the highest priority upcoming task.
+1.  **Frontend Authentication Model:** The web store does not use JWTs. Authentication is managed by storing the user object in . API calls requiring authentication must include the  in the request body or as a query parameter.
+2.  **Frontend State is Not Reactive:** The frontend state, especially the user's balance, can become stale. A manual refresh function was added to the  as a patch, but it's not a comprehensive solution. Be mindful of this when implementing features that change user data.
+3.  **Bot Issues Remain Unresolved:** The user has prioritized web features. The original critical issues from the previous session (Freepik downloader failing, bot freezing) have not been tested or verified as fixed. Do not assume they are resolved.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Bot freezes during download and shows wrong cookie count. (Agent implemented background tasks and fixed cookie query)
-2.  **User:** Background task fails with . (Agent fixed the missing variable)
-3.  **User:** Notify admin when a bot stock account is invalid/expired. (Agent implemented admin notifications)
-4.  **User:** Bot shows error Failed to send file with name title is not defined. (This was the issue agent fixed in #2)
-5.  **User:** Request to run the bot after a fix.
-6.  **User:** Bot shows an error . (Agent fixed the JS selector in Puppeteer script)
-7.  **User:** Bot should try all available stock cookies, not just one. (Agent implemented cookie rotation)
-8.  **User:** Balance is being cut even if download fails. (Agent fixed the logic to deduct balance only after success)
-9.  **User:** Change Telegram bot username in login page and fix ZiniPay for custom domain. (Agent implemented both)
-10. **User:** Bot is crashing/freezing during downloads. (This was the initial report that led to the background task implementation).
+1.  **User:** Fix the Add Product page form; it doesn't change fields based on Credential Type. (Current P0 task)
+2.  **User:** Transaction history isn't showing. (Fixed)
+3.  **User:** My balance isn't updating after a deposit is approved. (Fixed with a frontend refresh mechanism)
+4.  **User:** Transaction history shows double entries. (Fixed)
+5.  **User:** I can't submit a deposit. (Fixed API authentication issue)
+6.  **User:** Add an admin panel for web payment methods. (Completed)
+7.  **User (image):** Style the deposit page for bKash/Nagad like this. (Completed)
+8.  **User:** Use the same payment methods for the web as the bot. (Completed)
+9.  **User:** There's an error on the theme settings page, and please create a deposit page. (Fixed error, created page)
+10. **User:** The Language, Location, Display buttons on my profile don't work. (Fixed)
 
 **Project Health Check:**
 -   **Broken:**
-    -   The core Freepik download functionality (both web and bot) is non-operational due to invalid account cookies.
+    -   The admin Add Product form is non-functional for products that don't use email/password credentials.
+    -   The core Freepik download feature is presumed broken.
 -   **Mocked:**
     -   N/A
 
 **3rd Party Integrations**
--   **Resend:** Used for transactional emails.
--   **Telegram Bot API:** Used for all bot interactions.
--   **Puppeteer:** Used for browser automation to download from Freepik. The script is now more robust but is the main point of failure due to its dependency on valid cookies.
--   **ZiniPay:** Payment gateway. Callback logic was updated to support custom domains.
+-   **Resend:** For sending transactional emails.
+-   **Telegram Bot API:** For all bot functionality.
+-   **Puppeteer:** For web scraping/automation (part of the broken downloader).
+-   **ZiniPay:** Payment gateway.
+-   **Google Identity Services:** For user login on the website.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES, a comprehensive test suite was run after the reseller page update. However, many critical changes to the bot's download logic were made *after* this test, and have not been tested by the agent.
+-   **Testing agent used after significant changes:** NO
 -   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** None.
--   **Known regressions:** The core download functionality is not working.
+-   **Test files created:** []
+-   **Known regressions:** The Freepik downloader, a core feature, has been broken for an extended period.
 
 **What agent forgot to execute**
--   The agent did not verify the  fix with the user by asking them to test for responsiveness during a download.
--   The agent did not explicitly tell the user that the root cause of the download failure is the invalid cookies in their database and that they need to add valid ones.</analysis>
+-   The agent did not address or re-verify the critical P0 issues from the previous handover summary (Freepik downloader failure and bot freezing), as the user's immediate requests took precedence. These issues remain outstanding.</analysis>
