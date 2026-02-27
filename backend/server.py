@@ -17918,13 +17918,28 @@ _Account details forwarded below 👇_"""
                             {"$set": {"balance": new_balance}}
                         )
                 
-                # Log the download
+                # Log the download with file storage
+                download_id = generate_id()
+                temp_file_path = f"/app/backend/temp_downloads/{download_id}_{filename}"
+                
+                # Save file to temp storage
+                try:
+                    with open(temp_file_path, 'wb') as f:
+                        f.write(file_buffer)
+                    logger.info(f"[WEB DL] Saved temp file: {temp_file_path}")
+                except Exception as save_err:
+                    logger.error(f"[WEB DL] Failed to save temp file: {save_err}")
+                    temp_file_path = None
+                
                 await db.download_logs.insert_one({
-                    "id": generate_id(),
+                    "id": download_id,
                     "user_id": str(user_id),
                     "resource_id": resource_id,
                     "url": url,
                     "format": selected_format,
+                    "filename": filename,
+                    "temp_file_path": temp_file_path,
+                    "file_expires_at": (datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat(),
                     "price": actual_price,
                     "is_free": is_free_download,
                     "source": "web",
