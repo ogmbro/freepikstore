@@ -412,8 +412,8 @@ const DepositPage = () => {
                     
                     {/* Always show number with copy button */}
                     {selectedMethod.instructions && (
-                      <div className="mt-4 p-3 bg-white/10 rounded-lg">
-                        <p className="text-xs text-pink-200 mb-1">প্রাপক নম্বর:</p>
+                      <div className={`mt-4 p-3 bg-white/10 rounded-lg`}>
+                        <p className={`text-xs mb-1 ${selectedMethod.id === 'nagad' ? 'text-orange-200' : 'text-pink-200'}`}>প্রাপক নম্বর:</p>
                         <div className="flex items-center gap-2">
                           <span className="text-yellow-300 font-bold text-lg">{selectedMethod.number}</span>
                           <button
@@ -424,7 +424,7 @@ const DepositPage = () => {
                             Copy
                           </button>
                         </div>
-                        <p className="text-xs text-pink-200 mt-2">টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span></p>
+                        <p className={`text-xs mt-2 ${selectedMethod.id === 'nagad' ? 'text-orange-200' : 'text-pink-200'}`}>টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span></p>
                       </div>
                     )}
                   </div>
@@ -436,7 +436,9 @@ const DepositPage = () => {
                     className={`w-full py-4 font-bold text-lg uppercase tracking-wide transition-colors ${
                       loading || !transactionId.trim()
                         ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        : 'bg-pink-600 hover:bg-pink-700 text-white'
+                        : selectedMethod.id === 'nagad' 
+                          ? 'bg-orange-600 hover:bg-orange-700 text-white'
+                          : 'bg-pink-600 hover:bg-pink-700 text-white'
                     }`}
                   >
                     {loading ? 'Verifying...' : 'Verify Transaction'}
