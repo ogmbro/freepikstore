@@ -14539,6 +14539,15 @@ Please deliver this order from Admin Panel → Manual Orders"""
         "manual_message": manual_message if delivery_type == "manual" else None
     }
 
+# Get user details by ID
+@api_router.get("/store/user/{user_id}")
+async def get_store_user(user_id: str):
+    """Get store user details including current balance"""
+    user = await db.store_users.find_one({"id": user_id}, {"_id": 0, "password": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
 # User Purchases
 @api_router.get("/store/user/{user_id}/purchases")
 async def get_user_purchases(user_id: str):
