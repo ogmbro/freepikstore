@@ -337,7 +337,11 @@ const DepositPage = () => {
                       value={transactionId}
                       onChange={(e) => setTransactionId(e.target.value)}
                       placeholder="DBR4I25IKG"
-                      className="w-full px-4 py-3 rounded-xl text-center text-lg font-mono text-gray-900 bg-white border-2 border-pink-300 focus:outline-none focus:border-pink-600"
+                      className={`w-full px-4 py-3 rounded-xl text-center text-lg font-mono text-gray-900 bg-white border-2 focus:outline-none ${
+                        selectedMethod.id === 'nagad' 
+                          ? 'border-orange-300 focus:border-orange-600' 
+                          : 'border-pink-300 focus:border-pink-600'
+                      }`}
                     />
                     
                     <h4 className="text-lg font-bold mt-6 mb-4 uppercase tracking-wide">Instructions</h4>
