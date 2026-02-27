@@ -335,16 +335,6 @@ const SellerProductPage = () => {
                       </div>
                     );
                   })}
-                              </span>
-                              <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-300'}`}>
-                                {displayContent.description}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               )}
 
