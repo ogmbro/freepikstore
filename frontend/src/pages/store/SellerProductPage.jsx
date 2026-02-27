@@ -229,28 +229,24 @@ const SellerProductPage = () => {
                     Your login details:
                   </p>
                   {purchaseResult.credentials.map((cred, index) => {
-                    // Parse credential based on explicit prefix ONLY
+                    // Use product's credential_type OR detect from prefix
                     const credData = cred.credentials || '';
-                    let credentialType = 'email_password';
-                    let displayContent = {};
+                    let credentialType = product?.credential_type || 'email_password';
                     
+                    // Also check prefix if present
                     if (credData.startsWith('COOKIE:')) {
                       credentialType = 'cookie';
-                      displayContent = { cookie: credData.substring(7) };
                     } else if (credData.startsWith('LICENSE:')) {
                       credentialType = 'license_key';
-                      displayContent = { license_key: credData.substring(8) };
                     } else if (credData.startsWith('OTHER:')) {
                       credentialType = 'other';
-                      displayContent = { data: credData.substring(6) };
-                    } else {
-                      // Default: show as email:password format
-                      const parts = credData.split(':');
-                      displayContent = {
-                        email: parts[0] || '',
-                        password: parts.slice(1).join(':') || ''
-                      };
                     }
+                    
+                    // Get clean content (remove prefix if present)
+                    let cleanContent = credData;
+                    if (credData.startsWith('COOKIE:')) cleanContent = credData.substring(7);
+                    else if (credData.startsWith('LICENSE:')) cleanContent = credData.substring(8);
+                    else if (credData.startsWith('OTHER:')) cleanContent = credData.substring(6);
                     
                     return (
                       <div key={index} className="space-y-4">
@@ -278,6 +274,62 @@ const SellerProductPage = () => {
                                 ? 'text-blue-600'
                                 : credentialType === 'other'
                                 ? 'text-purple-600'
+                                : 'text-emerald-600'
+                            }`}>
+                              {credentialType === 'cookie' ? 'Login Type: Cookie' 
+                                : credentialType === 'license_key' ? 'Login Type: License Key'
+                                : credentialType === 'other' ? 'Login Type: Custom'
+                                : 'Login Type: Email & Password'}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        {/* Content Box - Shows ONLY the exact stored content */}
+                        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 overflow-auto" style={{ maxHeight: '300px' }}>
+                          {credentialType === 'email_password' ? (
+                            // Email/Password: show formatted
+                            <div className="space-y-4">
+                              <div>
+                                <p className="text-sm font-semibold text-gray-500 mb-2">Email</p>
+                                <p className="font-mono text-gray-800 break-all">{cleanContent.split(':')[0] || ''}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm font-semibold text-gray-500 mb-2">Password</p>
+                                <p className="font-mono text-gray-800 break-all">{cleanContent.split(':').slice(1).join(':') || ''}</p>
+                              </div>
+                            </div>
+                          ) : (
+                            // Cookie/License/Other: show exact content only
+                            <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all m-0">
+{cleanContent}
+                            </pre>
+                          )}
+                        </div>
+                        
+                        {/* Copy Button */}
+                        <button
+                          onClick={async () => {
+                            const success = await copyToClipboard(cleanContent);
+                            if (success) toast.success('Copied!');
+                            else toast.error('Copy failed');
+                          }}
+                          className={`w-full py-5 rounded-2xl font-bold text-xl text-white flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg ${
+                            credentialType === 'cookie' 
+                              ? 'bg-amber-500 hover:bg-amber-600'
+                              : credentialType === 'license_key'
+                              ? 'bg-blue-500 hover:bg-blue-600'
+                              : credentialType === 'other'
+                              ? 'bg-purple-500 hover:bg-purple-600'
+                              : 'bg-emerald-500 hover:bg-emerald-600'
+                          }`}
+                        >
+                          📋 Copy {credentialType === 'cookie' ? 'Cookie' : credentialType === 'license_key' ? 'Key' : credentialType === 'other' ? 'Data' : 'All'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
                                 : 'text-emerald-600'
                             }`}>
                               {credentialType === 'cookie' ? 'Login Type: Cookie' 
