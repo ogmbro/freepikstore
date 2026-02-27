@@ -17793,40 +17793,61 @@ async def download_freepik_asset(request: dict):
                         download_error = result.get('error')
                         logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} failed: {download_error}")
                         
-                        # Mark invalid cookies and notify admin
+                        # Handle invalid cookies - notify admin, forward account, then DELETE
                         if 'invalid' in download_error.lower() or 'expired' in download_error.lower() or 'login' in download_error.lower() or 'limit' in download_error.lower():
-                            await db.stock.update_one(
-                                {"id": cookie_data['stock_id']},
-                                {"$set": {"is_valid": False, "validation_error": download_error}}
-                            )
                             
-                            # Send notification to admin via bot
+                            # Get full stock details before deleting
+                            stock_details = await db.stock.find_one({"id": cookie_data['stock_id']}, {"_id": 0})
+                            
+                            # DELETE the invalid account from stock
+                            await db.stock.delete_one({"id": cookie_data['stock_id']})
+                            logger.info(f"[WEB DL] 🗑️ Deleted invalid stock: {cookie_data['email']}")
+                            
+                            # Send notification + forward account to admin via bot
                             try:
                                 admin_ids_str = os.environ.get('ADMIN_IDS', '')
                                 if admin_ids_str and bot_application and bot_application.bot:
                                     admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
-                                    notification_msg = f"""⚠️ *Cookie Alert!*
+                                    
+                                    # Alert message
+                                    notification_msg = f"""🚨 *Invalid Account Removed!*
 
 ━━━━━━━━━━━━━━━━━━━━
 📧 Account: `{cookie_data['email']}`
-❌ Status: *Invalid/Expired*
-📝 Error: `{download_error[:150]}`
+❌ Error: `{download_error[:200]}`
 🌐 Source: Web Download
+🗑️ Status: *AUTO-DELETED*
 ━━━━━━━━━━━━━━━━━━━━
 
-_Please add new cookies or remove this account._"""
+_Account details forwarded below 👇_"""
                                     
                                     for admin_id in admin_ids:
                                         try:
+                                            # Send alert
                                             await bot_application.bot.send_message(
                                                 chat_id=admin_id,
                                                 text=notification_msg,
                                                 parse_mode='Markdown'
                                             )
-                                        except:
-                                            pass
-                            except:
-                                pass
+                                            
+                                            # Forward the actual cookie content as a file
+                                            if stock_details and stock_details.get('file_content'):
+                                                import base64
+                                                cookie_content = base64.b64decode(stock_details['file_content']).decode('utf-8', errors='replace')
+                                                
+                                                # Send as document
+                                                cookie_file = io.BytesIO(cookie_content.encode('utf-8'))
+                                                cookie_file.name = f"INVALID_{cookie_data['email'].replace('@', '_at_')}.txt"
+                                                
+                                                await bot_application.bot.send_document(
+                                                    chat_id=admin_id,
+                                                    document=cookie_file,
+                                                    caption=f"🔐 Cookie backup for: {cookie_data['email']}\n⚠️ This account was invalid/expired"
+                                                )
+                                        except Exception as send_err:
+                                            logger.error(f"[WEB DL] Failed to notify admin {admin_id}: {send_err}")
+                            except Exception as notify_err:
+                                logger.error(f"[WEB DL] Admin notification error: {notify_err}")
                 except Exception as e:
                     download_error = str(e)
                     logger.warning(f"[WEB DL] ❌ Cookie {cookie_data['email']} exception: {e}")
