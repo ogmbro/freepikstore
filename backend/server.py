@@ -271,6 +271,7 @@ class SettingsUpdate(BaseModel):
     skip_cookie_validation: Optional[bool] = None
     auto_swap_invalid_cookies: Optional[bool] = None
     # Freepik settings
+    freepik_api_key: Optional[str] = None
     freepik_download_price: Optional[float] = None
     freepik_free_enabled: Optional[bool] = None
     freepik_free_daily_limit: Optional[int] = None
