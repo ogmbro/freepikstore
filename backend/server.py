@@ -16834,8 +16834,16 @@ async def add_seller_product_stock(product_id: str, seller_id: str = Form(...), 
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     
-    # Parse credentials (one per line)
-    cred_lines = [c.strip() for c in credentials.strip().split('\n') if c.strip()]
+    credential_type = product.get('credential_type', 'email_password')
+    
+    # For cookies, license keys, and other: treat entire content as ONE stock item
+    # For email_password: split by newlines (one account per line)
+    if credential_type in ['cookie', 'license_key', 'other']:
+        # Single stock item - preserve newlines
+        cred_lines = [credentials.strip()] if credentials.strip() else []
+    else:
+        # Multiple stock items - split by newlines (email:password format)
+        cred_lines = [c.strip() for c in credentials.strip().split('\n') if c.strip()]
     
     added_count = 0
     for cred in cred_lines:
