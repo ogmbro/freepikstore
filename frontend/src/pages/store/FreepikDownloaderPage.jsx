@@ -626,44 +626,70 @@ const FreepikDownloaderPage = () => {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-800">Recent Downloads</h3>
-                <p className="text-sm text-slate-500">Your download history</p>
+                <p className="text-sm text-slate-500">Re-download available for 1 minute</p>
               </div>
             </div>
             
             <div className="space-y-3">
-              {downloadHistory.slice(0, 5).map((item, index) => (
-                <motion.div
-                  key={item.id || index}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 * index }}
-                  className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      item.is_free ? 'bg-emerald-100' : 'bg-blue-100'
-                    }`}>
-                      {item.is_free ? (
-                        <Gift className="w-4 h-4 text-emerald-600" />
+              {downloadHistory.slice(0, 5).map((item, index) => {
+                // Calculate if file is still available (within 1 minute)
+                const expiresAt = item.file_expires_at ? new Date(item.file_expires_at) : null;
+                const now = new Date();
+                const isFileAvailable = expiresAt && expiresAt > now;
+                const secondsRemaining = isFileAvailable ? Math.max(0, Math.floor((expiresAt - now) / 1000)) : 0;
+                
+                return (
+                  <motion.div
+                    key={item.id || index}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1 * index }}
+                    className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        item.is_free ? 'bg-emerald-100' : 'bg-blue-100'
+                      }`}>
+                        {item.is_free ? (
+                          <Gift className="w-4 h-4 text-emerald-600" />
+                        ) : (
+                          <Download className="w-4 h-4 text-blue-600" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-700">{item.filename || `Resource #${item.resource_id}`}</p>
+                        <p className="text-xs text-slate-400">{item.format} format</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className={`text-sm font-semibold ${item.is_free ? 'text-emerald-600' : 'text-blue-600'}`}>
+                          {item.is_free ? 'FREE' : `${item.price} BDT`}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {new Date(item.downloaded_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      {isFileAvailable ? (
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => handleRedownload(item.id)}
+                          className="px-3 py-2 bg-emerald-500 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600 flex items-center gap-1"
+                          data-testid={`redownload-${item.id}`}
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>{secondsRemaining}s</span>
+                        </motion.button>
                       ) : (
-                        <Download className="w-4 h-4 text-blue-600" />
+                        <span className="px-3 py-2 bg-slate-200 text-slate-400 text-xs font-semibold rounded-lg">
+                          Expired
+                        </span>
                       )}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-700">Resource #{item.resource_id}</p>
-                      <p className="text-xs text-slate-400">{item.format} format</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className={`text-sm font-semibold ${item.is_free ? 'text-emerald-600' : 'text-blue-600'}`}>
-                      {item.is_free ? 'FREE' : `${item.price} BDT`}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      {new Date(item.downloaded_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           </motion.div>
         )}
