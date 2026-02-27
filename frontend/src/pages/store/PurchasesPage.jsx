@@ -557,11 +557,41 @@ const PurchasesPage = () => {
                         </p>
                         <div className="space-y-3">
                           {purchase.purchased_items.map((item, idx) => {
-                            // Parse credentials: email:password or email:password:description
-                            const parts = item.credentials.split(':');
-                            const email = parts[0] || '';
-                            const password = parts[1] || '';
-                            const description = parts.slice(2).join(':') || '';
+                            // Detect credential type and parse accordingly
+                            const credData = item.credentials || '';
+                            let credentialType = 'email_password';
+                            let displayContent = {};
+                            
+                            if (credData.startsWith('COOKIE:')) {
+                              credentialType = 'cookie';
+                              const parts = credData.substring(7).split(':');
+                              displayContent = {
+                                cookie: parts[0] || '',
+                                description: parts.slice(1).join(':') || ''
+                              };
+                            } else if (credData.startsWith('LICENSE:')) {
+                              credentialType = 'license_key';
+                              const parts = credData.substring(8).split(':');
+                              displayContent = {
+                                license_key: parts[0] || '',
+                                description: parts.slice(1).join(':') || ''
+                              };
+                            } else if (credData.startsWith('OTHER:')) {
+                              credentialType = 'other';
+                              const parts = credData.substring(6).split(':');
+                              displayContent = {
+                                data: parts[0] || '',
+                                description: parts.slice(1).join(':') || ''
+                              };
+                            } else {
+                              // Default: email:password format
+                              const parts = credData.split(':');
+                              displayContent = {
+                                email: parts[0] || '',
+                                password: parts[1] || '',
+                                description: parts.slice(2).join(':') || ''
+                              };
+                            }
                             
                             return (
                               <div 
@@ -569,37 +599,104 @@ const PurchasesPage = () => {
                                 className={`p-3 rounded-lg ${isDark ? 'bg-zinc-800' : 'bg-slate-100'}`}
                               >
                                 <div className="space-y-2">
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-start gap-2 flex-1">
-                                      <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                        Email:
-                                      </span>
-                                      <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
-                                        {email}
-                                      </span>
+                                  {/* Email/Password Type */}
+                                  {credentialType === 'email_password' && (
+                                    <>
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-start gap-2 flex-1">
+                                          <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                            Email:
+                                          </span>
+                                          <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                            {displayContent.email}
+                                          </span>
+                                        </div>
+                                        <button
+                                          onClick={() => copyToClipboard(item.credentials)}
+                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                        >
+                                          <Copy className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                      <div className="flex items-start gap-2">
+                                        <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                          Password:
+                                        </span>
+                                        <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                          {displayContent.password}
+                                        </span>
+                                      </div>
+                                    </>
+                                  )}
+                                  
+                                  {/* Cookie Type */}
+                                  {credentialType === 'cookie' && (
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className={`text-xs font-medium ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                          Cookie:
+                                        </span>
+                                        <button
+                                          onClick={() => copyToClipboard(displayContent.cookie)}
+                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                        >
+                                          <Copy className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                      <div className={`text-xs font-mono break-all p-2 rounded max-h-32 overflow-y-auto ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
+                                        {displayContent.cookie}
+                                      </div>
                                     </div>
-                                    <button
-                                      onClick={() => copyToClipboard(item.credentials)}
-                                      className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
-                                    >
-                                      <Copy className="h-4 w-4" />
-                                    </button>
-                                  </div>
-                                  <div className="flex items-start gap-2">
-                                    <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                      Password:
-                                    </span>
-                                    <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
-                                      {password}
-                                    </span>
-                                  </div>
-                                  {description && (
-                                    <div className="flex items-start gap-2">
+                                  )}
+                                  
+                                  {/* License Key Type */}
+                                  {credentialType === 'license_key' && (
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="flex items-start gap-2 flex-1">
+                                        <span className={`text-xs font-medium w-20 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                          License Key:
+                                        </span>
+                                        <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
+                                          {displayContent.license_key}
+                                        </span>
+                                      </div>
+                                      <button
+                                        onClick={() => copyToClipboard(displayContent.license_key)}
+                                        className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                      >
+                                        <Copy className="h-4 w-4" />
+                                      </button>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Other Type */}
+                                  {credentialType === 'other' && (
+                                    <div>
+                                      <div className="flex items-center justify-between mb-1">
+                                        <span className={`text-xs font-medium ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
+                                          Credential:
+                                        </span>
+                                        <button
+                                          onClick={() => copyToClipboard(displayContent.data)}
+                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                        >
+                                          <Copy className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                      <div className={`text-sm font-mono break-all p-2 rounded ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
+                                        {displayContent.data}
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Description (common for all types) */}
+                                  {displayContent.description && (
+                                    <div className={`flex items-start gap-2 pt-2 border-t ${isDark ? 'border-zinc-700' : 'border-slate-200'}`}>
                                       <span className={`text-xs font-medium w-16 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
                                         Note:
                                       </span>
                                       <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                                        {description}
+                                        {displayContent.description}
                                       </span>
                                     </div>
                                   )}
