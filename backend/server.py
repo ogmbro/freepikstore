@@ -13896,9 +13896,9 @@ def get_transaction_email_template(
         </tr>
         """
     
-    logo_section = f'<img src="{shop_logo}" alt="{shop_name}" style="width: 60px; height: 60px; border-radius: 16px; object-fit: cover;">' if shop_logo else f'''
-    <div style="width: 60px; height: 60px; background: linear-gradient({config['gradient']}); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;">
-        <span style="color: white; font-size: 24px; font-weight: 800;">AI</span>
+    logo_section = f'<img src="{shop_logo}" alt="{shop_name}" style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover;">' if shop_logo and shop_logo.startswith('http') else f'''
+    <div style="width: 50px; height: 50px; background: linear-gradient({config['gradient']}); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;">
+        <span style="color: white; font-size: 20px; font-weight: 800;">AI</span>
     </div>
     '''
     
