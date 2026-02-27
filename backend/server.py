@@ -2470,6 +2470,37 @@ _Account details forwarded below 👇_"""
                 )
             except Exception as e:
                 logger.warning(f"[DL-CB] Could not update caption: {e}")
+            
+            # Send SUCCESS notification to admin
+            try:
+                admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                if admin_ids_str and bot_application and bot_application.bot:
+                    admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
+                    
+                    # Get user info
+                    user_info = f"@{query.from_user.username}" if query.from_user.username else query.from_user.first_name
+                    
+                    success_msg = f"""✅ *Download Success!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 User: {user_info} (`{telegram_id}`)
+📁 File: `{filename}`
+📦 Format: *{selected_format}*
+💰 Price: *{price:.2f} BDT*
+🌐 Source: Telegram Bot
+━━━━━━━━━━━━━━━━━━━━"""
+                    
+                    for admin_id in admin_ids:
+                        try:
+                            await bot_application.bot.send_message(
+                                chat_id=admin_id,
+                                text=success_msg,
+                                parse_mode='Markdown'
+                            )
+                        except:
+                            pass
+            except Exception as notify_err:
+                logger.warning(f"[DL-CB] Admin success notification failed: {notify_err}")
         
         try:
             await query.message.delete()
