@@ -35,6 +35,15 @@ const FreepikDownloaderPage = () => {
   const [downloadHistory, setDownloadHistory] = useState([]);
   const [stats, setStats] = useState({ total: 0, today: 0 });
   const [userStatus, setUserStatus] = useState({ free_remaining: 1, has_free_download: true, price_if_paid: 5.0, free_enabled: true });
+  const [redownloading, setRedownloading] = useState(null);
+
+  // Timer to update countdown every second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setDownloadHistory(prev => [...prev]); // Force re-render to update countdown
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Fetch data on mount
   useEffect(() => {
