@@ -18001,6 +18001,102 @@ _Account details forwarded below 👇_"""
         return {"error": str(e)}
 
 
+@app.get("/api/freepik/redownload/{download_id}")
+async def redownload_freepik_file(download_id: str, user_id: str = None):
+    """Re-download a file from history (available for 1 minute after original download)"""
+    try:
+        if not user_id:
+            return {"error": "Authentication required"}
+        
+        # Find the download log
+        download_log = await db.download_logs.find_one(
+            {"id": download_id, "user_id": str(user_id)},
+            {"_id": 0}
+        )
+        
+        if not download_log:
+            return {"error": "Download not found or access denied"}
+        
+        # Check if file is still available (within 1 minute)
+        expires_at = download_log.get('file_expires_at')
+        if expires_at:
+            expiry_time = datetime.fromisoformat(expires_at.replace('Z', '+00:00'))
+            if datetime.now(timezone.utc) > expiry_time:
+                return {"error": "File expired. Re-download is only available for 1 minute after download."}
+        
+        temp_file_path = download_log.get('temp_file_path')
+        filename = download_log.get('filename', f"freepik_{download_log.get('resource_id')}.{download_log.get('format', 'jpg').lower()}")
+        
+        if not temp_file_path or not os.path.exists(temp_file_path):
+            return {"error": "File no longer available. Re-download is only available for 1 minute."}
+        
+        # Read and return the file
+        with open(temp_file_path, 'rb') as f:
+            file_buffer = f.read()
+        
+        logger.info(f"[WEB DL] User {user_id} re-downloaded {filename}")
+        
+        return StreamingResponse(
+            io.BytesIO(file_buffer),
+            media_type='application/octet-stream',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"'
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"[API] Redownload error: {e}")
+        return {"error": str(e)}
+
+
+async def cleanup_expired_downloads():
+    """Background task to delete expired temp files (older than 1 minute)"""
+    while True:
+        try:
+            await asyncio.sleep(30)  # Check every 30 seconds
+            
+            now = datetime.now(timezone.utc)
+            temp_dir = "/app/backend/temp_downloads"
+            
+            # Find expired downloads in database
+            expired_logs = await db.download_logs.find({
+                "temp_file_path": {"$exists": True, "$ne": None},
+                "file_expires_at": {"$lt": now.isoformat()}
+            }).to_list(100)
+            
+            for log in expired_logs:
+                temp_path = log.get('temp_file_path')
+                if temp_path and os.path.exists(temp_path):
+                    try:
+                        os.remove(temp_path)
+                        logger.info(f"[CLEANUP] Deleted expired file: {temp_path}")
+                    except Exception as del_err:
+                        logger.warning(f"[CLEANUP] Failed to delete {temp_path}: {del_err}")
+                
+                # Clear the file path in database
+                await db.download_logs.update_one(
+                    {"id": log.get('id')},
+                    {"$set": {"temp_file_path": None}}
+                )
+            
+            # Also check for orphan files in temp directory
+            if os.path.exists(temp_dir):
+                for filename in os.listdir(temp_dir):
+                    file_path = os.path.join(temp_dir, filename)
+                    if os.path.isfile(file_path):
+                        file_age = now.timestamp() - os.path.getmtime(file_path)
+                        if file_age > 90:  # 90 seconds = 1.5 minutes (extra buffer)
+                            try:
+                                os.remove(file_path)
+                                logger.info(f"[CLEANUP] Deleted orphan file: {file_path}")
+                            except:
+                                pass
+                                
+        except Exception as e:
+            logger.error(f"[CLEANUP] Error in cleanup task: {e}")
+            await asyncio.sleep(60)  # Wait longer on error
+
+
 
 
 @app.on_event("startup")
