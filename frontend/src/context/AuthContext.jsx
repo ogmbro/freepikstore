@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -29,8 +31,24 @@ export const AuthProvider = ({ children }) => {
     setUser(prev => prev ? { ...prev, balance: newBalance } : null);
   };
 
+  const refreshUser = async () => {
+    if (!user?.id) return;
+    try {
+      const response = await axios.get(`${API_URL}/api/store/user/${user.id}`);
+      if (response.data) {
+        setUser(prev => ({
+          ...prev,
+          ...response.data,
+          balance: response.data.balance || 0
+        }));
+      }
+    } catch (error) {
+      console.error('Failed to refresh user:', error);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateBalance, isLoggedIn: !!user }}>
+    <AuthContext.Provider value={{ user, login, logout, updateBalance, refreshUser, isLoggedIn: !!user }}>
       {children}
     </AuthContext.Provider>
   );
