@@ -146,6 +146,12 @@ A full-featured web application for selling digital products (AI tool accounts, 
 December 2025
 
 ### Recent Changes (Dec 2025)
+- **Freepik Downloader Balance Bug Fix:** ✅
+  - Fixed critical bug where users were charged even when download failed
+  - Frontend now properly detects JSON error responses (by checking Content-Type header)
+  - Balance is only updated in UI AFTER successful file download
+  - Error messages like "User not found" now display properly instead of being downloaded as files
+
 - **Product Delivery Credential Display Fix:** ✅
   - Fixed credential type detection in purchase success modal and purchases page
   - Cookie type now shows "Cookie:" label with scrollable content (not "Email: COOKIE")
