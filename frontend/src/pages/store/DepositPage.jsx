@@ -51,11 +51,16 @@ const DepositPage = () => {
       const response = await axios.get(`${API_URL}/api/settings/public`);
       const settings = response.data;
       setSupportLinks({
-        whatsapp: settings.support_channels?.whatsapp?.number || '',
+        whatsapp: settings.support_channels?.whatsapp?.number || '+8801618337868',
         facebook: settings.support_channels?.facebook?.link || settings.social_groups?.facebook_group || ''
       });
     } catch (error) {
       console.error('Failed to fetch support links:', error);
+      // Set default WhatsApp number on error
+      setSupportLinks({
+        whatsapp: '+8801618337868',
+        facebook: ''
+      });
     }
   };
 
