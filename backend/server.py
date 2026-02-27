@@ -14122,24 +14122,25 @@ async def resend_verification(data: ForgotPasswordRequest):
     
     # Send email
     email_sent = False
-    if RESEND_API_KEY:
+    if BREVO_API_KEY or RESEND_API_KEY:
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             shop_logo = settings.get('shop_logo', '')
             
             email_html = get_email_template(
-                title="Email Verification",
+                title="New Verification Code 🔑",
                 content=f"""
                     <p>Hi <strong>{user.get('name', 'there')}</strong>,</p>
-                    <p>Here's your new verification code to complete your registration.</p>
+                    <p>You requested a new verification code. Use the code below to verify your email address.</p>
                 """,
                 otp_code=verification_code,
                 shop_name=shop_name,
-                shop_logo=shop_logo
+                shop_logo=shop_logo,
+                template_type="info"
             )
             
-            send_email(data.email.lower(), f"Verify your email - {shop_name}", email_html)
+            send_email(data.email.lower(), f"🔐 Verify your email - {shop_name}", email_html)
             email_sent = True
         except Exception as e:
             logger.error(f"Failed to resend verification email: {e}")
