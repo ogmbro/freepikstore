@@ -17852,7 +17852,7 @@ async def download_freepik_asset(request: dict):
                             
                             # Send notification + forward account to admin via bot
                             try:
-                                admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                                admin_ids_str = os.environ.get('ADMIN_IDS', '') or os.environ.get('ADMIN_TELEGRAM_ID', '')
                                 if admin_ids_str and bot_application and bot_application.bot:
                                     admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                                     
