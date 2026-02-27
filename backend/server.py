@@ -13799,43 +13799,26 @@ async def store_telegram_login(data: TelegramLoginRequest):
 
 # Email Template Helper
 def get_email_template(title: str, content: str, otp_code: str = None, shop_name: str = "Ai Bazaar", shop_logo: str = "", template_type: str = "default"):
-    """Generate beautiful HTML email template"""
+    """Generate simple, mobile-friendly HTML email template for OTP and verification"""
     
-    # Color schemes for different template types
-    colors = {
-        "default": {"primary": "#10b981", "gradient": "135deg, #10b981 0%, #059669 100%", "accent": "#059669"},
-        "success": {"primary": "#10b981", "gradient": "135deg, #10b981 0%, #059669 100%", "accent": "#059669"},
-        "warning": {"primary": "#f59e0b", "gradient": "135deg, #f59e0b 0%, #d97706 100%", "accent": "#d97706"},
-        "info": {"primary": "#3b82f6", "gradient": "135deg, #3b82f6 0%, #2563eb 100%", "accent": "#2563eb"},
-        "reset": {"primary": "#ef4444", "gradient": "135deg, #ef4444 0%, #dc2626 100%", "accent": "#dc2626"},
-    }
-    
-    color = colors.get(template_type, colors["default"])
+    # Simple color scheme
+    primary_color = "#10b981"
+    if template_type == "reset":
+        primary_color = "#ef4444"
+    elif template_type == "info":
+        primary_color = "#3b82f6"
     
     otp_section = ""
     if otp_code:
-        # Split OTP into individual digits for better mobile display
-        otp_digits = ''.join([f'<span style="display: inline-block; background: rgba(255,255,255,0.2); width: 38px; height: 50px; line-height: 50px; border-radius: 10px; margin: 0 3px; font-size: 28px; font-weight: 800; font-family: Arial, sans-serif;">{digit}</span>' for digit in otp_code])
-        
         otp_section = f"""
-        <div style="background: linear-gradient({color['gradient']}); padding: 30px 20px; border-radius: 20px; text-align: center; margin: 30px 0; box-shadow: 0 10px 40px rgba(16, 185, 129, 0.3);">
-            <p style="color: rgba(255,255,255,0.9); font-size: 12px; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 2px; font-weight: 600;">Your Verification Code</p>
-            <div style="background: rgba(255,255,255,0.1); border-radius: 16px; padding: 15px 10px; display: inline-block;">
-                <div style="color: #ffffff; margin: 0;">
-                    {otp_digits}
-                </div>
+        <div style="background: {primary_color}; padding: 25px 15px; border-radius: 12px; text-align: center; margin: 25px 0;">
+            <p style="color: rgba(255,255,255,0.9); font-size: 11px; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 2px; font-weight: 600;">Verification Code</p>
+            <div style="background: rgba(255,255,255,0.15); border-radius: 10px; padding: 12px 8px; display: inline-block;">
+                <span style="color: #ffffff; font-size: 32px; letter-spacing: 8px; font-weight: 800; font-family: 'Courier New', monospace;">{otp_code}</span>
             </div>
-            <p style="color: rgba(255,255,255,0.85); font-size: 12px; margin: 18px 0 0 0;">
-                <span style="background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px;">Expires in 1 hour</span>
-            </p>
+            <p style="color: rgba(255,255,255,0.8); font-size: 11px; margin: 12px 0 0 0;">Expires in 1 hour</p>
         </div>
         """
-    
-    logo_section = f'<img src="{shop_logo}" alt="{shop_name}" style="width: 70px; height: 70px; border-radius: 18px; object-fit: cover; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">' if shop_logo else f'''
-    <div style="width: 70px; height: 70px; background: linear-gradient({color['gradient']}); border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);">
-        <span style="color: white; font-size: 28px; font-weight: 800;">AI</span>
-    </div>
-    '''
     
     return f"""
     <!DOCTYPE html>
@@ -13843,69 +13826,34 @@ def get_email_template(title: str, content: str, otp_code: str = None, shop_name
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{title}</title>
     </head>
-    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-        <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-            
-            <!-- Main Card -->
-            <div style="background: #ffffff; border-radius: 28px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);">
+    <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: Arial, sans-serif;">
+        <div style="max-width: 500px; margin: 0 auto; padding: 20px 15px;">
+            <div style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);">
                 
                 <!-- Header -->
-                <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); padding: 45px 40px; text-align: center; position: relative;">
-                    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"20\" cy=\"20\" r=\"2\" fill=\"rgba(255,255,255,0.03)\"/><circle cx=\"80\" cy=\"40\" r=\"3\" fill=\"rgba(255,255,255,0.02)\"/><circle cx=\"40\" cy=\"80\" r=\"2\" fill=\"rgba(255,255,255,0.03)\"/></svg>');"></div>
-                    <div style="position: relative; z-index: 1;">
-                        {logo_section}
-                        <h1 style="color: #ffffff; font-size: 26px; margin: 18px 0 6px 0; font-weight: 700; letter-spacing: -0.5px;">{shop_name}</h1>
-                        <p style="color: rgba(255,255,255,0.5); font-size: 13px; margin: 0; letter-spacing: 1px;">PREMIUM DIGITAL ASSETS</p>
-                    </div>
+                <div style="background: #1e293b; padding: 25px 20px; text-align: center;">
+                    <h1 style="color: #ffffff; font-size: 20px; margin: 0; font-weight: 700;">{shop_name}</h1>
+                    <p style="color: rgba(255,255,255,0.6); font-size: 11px; margin: 5px 0 0 0;">Premium Digital Assets</p>
                 </div>
                 
                 <!-- Content -->
-                <div style="padding: 45px 40px;">
-                    <h2 style="color: #0f172a; font-size: 22px; margin: 0 0 20px 0; font-weight: 700; line-height: 1.3;">{title}</h2>
-                    
-                    <div style="color: #475569; font-size: 15px; line-height: 1.7;">
-                        {content}
-                    </div>
-                    
+                <div style="padding: 25px 20px;">
+                    <h2 style="color: #1e293b; font-size: 18px; margin: 0 0 15px 0; font-weight: 600;">{title}</h2>
+                    <div style="color: #64748b; font-size: 14px; line-height: 1.6;">{content}</div>
                     {otp_section}
-                    
-                    <div style="background: #f8fafc; border-radius: 14px; padding: 18px; margin-top: 25px; border-left: 4px solid {color['primary']};">
-                        <p style="color: #64748b; font-size: 13px; margin: 0; line-height: 1.6;">
-                            🔒 If you didn't request this email, you can safely ignore it. Your account security is our priority.
-                        </p>
-                    </div>
-                </div>
-                
-                <!-- Action Buttons -->
-                <div style="padding: 30px 40px; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); border-top: 1px solid #e2e8f0;">
-                    <p style="color: #64748b; font-size: 13px; text-align: center; margin: 0 0 18px 0; font-weight: 500;">Connect with our community</p>
-                    <div style="text-align: center;">
-                        <a href="https://facebook.com/groups/1025836636285292/" style="display: inline-block; background: linear-gradient(135deg, #1877F2 0%, #0d65d9 100%); color: white; padding: 12px 22px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 13px; margin: 4px; box-shadow: 0 4px 15px rgba(24, 119, 242, 0.3);">
-                            📘 Facebook Group
-                        </a>
-                        <a href="https://t.me/+8r0pmN7VAg1kZDI1" style="display: inline-block; background: linear-gradient(135deg, #0088cc 0%, #0077b5 100%); color: white; padding: 12px 22px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 13px; margin: 4px; box-shadow: 0 4px 15px rgba(0, 136, 204, 0.3);">
-                            ✈️ Telegram Group
-                        </a>
-                    </div>
+                    <p style="color: #94a3b8; font-size: 12px; margin-top: 20px;">
+                        If you didn't request this, please ignore this email.
+                    </p>
                 </div>
                 
                 <!-- Footer -->
-                <div style="padding: 28px 40px; background: #0f172a; text-align: center;">
-                    <p style="color: rgba(255,255,255,0.5); font-size: 11px; margin: 0; line-height: 1.8;">
-                        © 2024 {shop_name}. All rights reserved.<br>
-                        <a href="https://aibazaar.store" style="color: {color['primary']}; text-decoration: none; font-weight: 500;">aibazaar.store</a> • 
-                        <span style="color: rgba(255,255,255,0.4);">WhatsApp: +8801618337868</span>
+                <div style="padding: 15px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
+                    <p style="color: #94a3b8; font-size: 11px; margin: 0;">
+                        © 2024 {shop_name} • <a href="https://aibazaar.store" style="color: {primary_color}; text-decoration: none;">aibazaar.store</a>
                     </p>
                 </div>
             </div>
-            
-            <!-- Bottom Note -->
-            <p style="text-align: center; color: #94a3b8; font-size: 11px; margin-top: 25px; line-height: 1.6;">
-                This email was sent to you because you have an account with {shop_name}.<br>
-                Please do not reply to this automated message.
-            </p>
         </div>
     </body>
     </html>
