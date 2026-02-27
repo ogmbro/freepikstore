@@ -141,30 +141,72 @@ const AddEditProduct = () => {
 
   // Add stock item to list
   const addStockToList = () => {
-    if (!stockInput.email.trim()) {
-      toast.error('Please enter email');
-      return;
-    }
-    if (!stockInput.password.trim()) {
-      toast.error('Please enter password');
-      return;
-    }
+    let credential = '';
+    let displayText = '';
     
-    // Format: email:password or email:password:description
-    let credential = `${stockInput.email}:${stockInput.password}`;
-    if (stockInput.description.trim()) {
-      credential += `:${stockInput.description}`;
+    // Validate and format based on credential type
+    if (formData.credentialType === 'email_password') {
+      if (!stockInput.email?.trim()) {
+        toast.error('Please enter email');
+        return;
+      }
+      if (!stockInput.password?.trim()) {
+        toast.error('Please enter password');
+        return;
+      }
+      credential = `${stockInput.email}:${stockInput.password}`;
+      displayText = stockInput.email;
+      if (stockInput.description?.trim()) {
+        credential += `:${stockInput.description}`;
+      }
+    } else if (formData.credentialType === 'cookie') {
+      if (!stockInput.cookie?.trim()) {
+        toast.error('Please enter cookie content');
+        return;
+      }
+      credential = stockInput.cookie;
+      displayText = 'Cookie: ' + stockInput.cookie.substring(0, 30) + '...';
+      if (stockInput.description?.trim()) {
+        credential = `COOKIE:${stockInput.cookie}:${stockInput.description}`;
+      } else {
+        credential = `COOKIE:${stockInput.cookie}`;
+      }
+    } else if (formData.credentialType === 'license_key') {
+      if (!stockInput.license_key?.trim()) {
+        toast.error('Please enter license key');
+        return;
+      }
+      credential = `LICENSE:${stockInput.license_key}`;
+      displayText = stockInput.license_key;
+      if (stockInput.description?.trim()) {
+        credential += `:${stockInput.description}`;
+      }
+    } else if (formData.credentialType === 'other') {
+      if (!stockInput.other_data?.trim()) {
+        toast.error('Please enter credential data');
+        return;
+      }
+      credential = `OTHER:${stockInput.other_data}`;
+      displayText = stockInput.other_data.substring(0, 30) + (stockInput.other_data.length > 30 ? '...' : '');
+      if (stockInput.description?.trim()) {
+        credential += `:${stockInput.description}`;
+      }
     }
     
     setStockList([...stockList, {
-      email: stockInput.email,
-      password: stockInput.password,
-      description: stockInput.description,
-      formatted: credential
+      email: stockInput.email || '',
+      password: stockInput.password || '',
+      cookie: stockInput.cookie || '',
+      license_key: stockInput.license_key || '',
+      other_data: stockInput.other_data || '',
+      description: stockInput.description || '',
+      displayText: displayText,
+      formatted: credential,
+      type: formData.credentialType
     }]);
     
     // Clear inputs
-    setStockInput({ email: '', password: '', description: '' });
+    setStockInput({ email: '', password: '', description: '', cookie: '', license_key: '', other_data: '' });
     toast.success('Stock added to list');
   };
 
