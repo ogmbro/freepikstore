@@ -15378,28 +15378,15 @@ class DepositRequest(BaseModel):
     amount: float
     payment_method: str
     transaction_id: str
+    user_id: str  # User ID from frontend
 
 @api_router.post("/store/deposit")
-async def create_deposit_request(request: Request, deposit: DepositRequest):
+async def create_deposit_request(deposit: DepositRequest):
     """Create a deposit request"""
-    # Get token from header
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Not authenticated")
+    user_id = deposit.user_id
     
-    token = auth_header.replace("Bearer ", "")
-    
-    # Decode token to get user_id
-    try:
-        import jwt
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        user_id = payload.get("user_id")
-        if not user_id:
-            raise HTTPException(status_code=401, detail="Invalid token")
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="User ID required")
     
     # Validate amount
     if deposit.amount < 50:
