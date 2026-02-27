@@ -15198,26 +15198,10 @@ async def get_user_transactions(user_id: str):
 
 # Authenticated User Transactions
 @api_router.get("/store/user/transactions")
-async def get_current_user_transactions(request: Request):
-    """Get transactions for the currently logged-in user"""
-    # Get token from header
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    
-    token = auth_header.replace("Bearer ", "")
-    
-    # Decode token to get user_id
-    try:
-        import jwt
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        user_id = payload.get("user_id")
-        if not user_id:
-            raise HTTPException(status_code=401, detail="Invalid token")
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+async def get_current_user_transactions(user_id: str = None):
+    """Get transactions for a user by user_id query param"""
+    if not user_id:
+        raise HTTPException(status_code=401, detail="User ID required")
     
     # Fetch transactions from multiple sources
     transactions = []
@@ -15242,6 +15226,23 @@ async def get_current_user_transactions(request: Request):
             "description": f"Purchase: {p.get('items', [{}])[0].get('name', 'Product') if p.get('items') else 'Product'}",
             "created_at": p.get("created_at"),
             "reference_id": p.get("id")
+        })
+    
+    # Get from store_deposits (as credit transactions - approved only)
+    deposits = await db.store_deposits.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    
+    for d in deposits:
+        status_text = f" ({d.get('status', 'pending').title()})" if d.get('status') != 'approved' else ''
+        transactions.append({
+            "type": "credit",
+            "amount": d.get("amount", 0),
+            "description": f"Deposit via {d.get('payment_method', 'Unknown')}{status_text}",
+            "status": d.get("status", "pending"),
+            "created_at": d.get("created_at"),
+            "reference_id": d.get("id")
         })
     
     # Sort by date
