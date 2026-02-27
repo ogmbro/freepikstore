@@ -24,6 +24,7 @@ const DepositPage = () => {
   const [copied, setCopied] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [agentUsername, setAgentUsername] = useState('');
+  const [supportLinks, setSupportLinks] = useState({ whatsapp: '', facebook: '' });
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -31,6 +32,7 @@ const DepositPage = () => {
       return;
     }
     fetchPaymentMethods();
+    fetchSupportLinks();
   }, [isLoggedIn, navigate]);
 
   const fetchPaymentMethods = async () => {
@@ -41,6 +43,19 @@ const DepositPage = () => {
     } catch (error) {
       console.error('Failed to fetch payment methods:', error);
       toast.error('Failed to load payment methods');
+    }
+  };
+
+  const fetchSupportLinks = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/settings/public`);
+      const settings = response.data;
+      setSupportLinks({
+        whatsapp: settings.support_channels?.whatsapp?.number || '',
+        facebook: settings.support_channels?.facebook?.link || settings.social_groups?.facebook_group || ''
+      });
+    } catch (error) {
+      console.error('Failed to fetch support links:', error);
     }
   };
 
