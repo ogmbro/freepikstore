@@ -29,7 +29,9 @@ import {
   Eye,
   Clock,
   CheckCircle,
-  XCircle
+  XCircle,
+  Store,
+  Bot
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -37,16 +39,24 @@ import axios from "axios";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function Deposits() {
-  const [deposits, setDeposits] = useState([]);
+  const [botDeposits, setBotDeposits] = useState([]);
+  const [storeDeposits, setStoreDeposits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(null);
   const [viewScreenshot, setViewScreenshot] = useState(null);
   const [screenshotData, setScreenshotData] = useState(null);
+  const [activeSource, setActiveSource] = useState("store"); // "bot" or "store"
 
   const fetchDeposits = async () => {
+    setLoading(true);
     try {
-      const response = await axios.get(`${API}/admin/deposits`);
-      setDeposits(response.data);
+      // Fetch bot deposits
+      const botResponse = await axios.get(`${API}/admin/deposits`);
+      setBotDeposits(botResponse.data || []);
+      
+      // Fetch store deposits
+      const storeResponse = await axios.get(`${API}/admin/store-deposits`);
+      setStoreDeposits(storeResponse.data || []);
     } catch (error) {
       toast.error("Failed to fetch deposits");
     } finally {
@@ -58,27 +68,33 @@ export default function Deposits() {
     fetchDeposits();
   }, []);
 
-  const handleApprove = async (depositId) => {
+  const handleApprove = async (depositId, source) => {
     setProcessing(depositId);
     try {
-      await axios.post(`${API}/admin/deposits/${depositId}/approve`);
+      const endpoint = source === "store" 
+        ? `${API}/admin/store-deposits/${depositId}/approve`
+        : `${API}/admin/deposits/${depositId}/approve`;
+      await axios.post(endpoint);
       toast.success("Deposit approved");
       fetchDeposits();
     } catch (error) {
-      toast.error("Failed to approve deposit");
+      toast.error(error.response?.data?.detail || "Failed to approve deposit");
     } finally {
       setProcessing(null);
     }
   };
 
-  const handleReject = async (depositId) => {
+  const handleReject = async (depositId, source) => {
     setProcessing(depositId);
     try {
-      await axios.post(`${API}/admin/deposits/${depositId}/reject`);
+      const endpoint = source === "store" 
+        ? `${API}/admin/store-deposits/${depositId}/reject`
+        : `${API}/admin/deposits/${depositId}/reject`;
+      await axios.post(endpoint);
       toast.success("Deposit rejected");
       fetchDeposits();
     } catch (error) {
-      toast.error("Failed to reject deposit");
+      toast.error(error.response?.data?.detail || "Failed to reject deposit");
     } finally {
       setProcessing(null);
     }
@@ -94,11 +110,17 @@ export default function Deposits() {
     }
   };
 
-  const pendingDeposits = deposits.filter(d => d.status === "pending");
-  const approvedDeposits = deposits.filter(d => d.status === "approved");
-  const rejectedDeposits = deposits.filter(d => d.status === "rejected");
+  // Get current deposits based on active source
+  const currentDeposits = activeSource === "store" ? storeDeposits : botDeposits;
+  const pendingDeposits = currentDeposits.filter(d => d.status === "pending");
+  const approvedDeposits = currentDeposits.filter(d => d.status === "approved");
+  const rejectedDeposits = currentDeposits.filter(d => d.status === "rejected");
+  
+  // Count pending from both sources for badge
+  const totalPendingBot = botDeposits.filter(d => d.status === "pending").length;
+  const totalPendingStore = storeDeposits.filter(d => d.status === "pending").length;
 
-  const DepositTable = ({ data, showActions = false }) => (
+  const DepositTable = ({ data, showActions = false, source = "bot" }) => (
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
@@ -123,13 +145,20 @@ export default function Deposits() {
             data.map((deposit) => (
               <TableRow key={deposit.id} className="border-zinc-800/50 hover:bg-zinc-800/30">
                 <TableCell className="font-mono text-sm text-zinc-300">
-                  @{deposit.username || deposit.user_telegram_id}
+                  {source === "store" 
+                    ? (deposit.user_name || deposit.user_email || deposit.user_id)
+                    : `@${deposit.username || deposit.user_telegram_id}`
+                  }
                 </TableCell>
                 <TableCell className="font-mono text-sm text-emerald-400">
-                  {deposit.amount?.toFixed(2)} {deposit.currency}
+                  ৳{deposit.amount?.toFixed(2)} {deposit.currency && deposit.currency !== 'BDT' ? deposit.currency : ''}
                 </TableCell>
                 <TableCell>
-                  <span className="badge-info px-2 py-1 rounded text-xs">
+                  <span className={`px-2 py-1 rounded text-xs ${
+                    deposit.payment_method?.toLowerCase().includes('bkash') ? 'bg-pink-500/20 text-pink-400' :
+                    deposit.payment_method?.toLowerCase().includes('nagad') ? 'bg-orange-500/20 text-orange-400' :
+                    'bg-blue-500/20 text-blue-400'
+                  }`}>
                     {deposit.payment_method}
                   </span>
                 </TableCell>
@@ -138,8 +167,8 @@ export default function Deposits() {
                 </TableCell>
                 <TableCell>
                   <span className={`px-2 py-1 rounded text-xs flex items-center gap-1 w-fit ${
-                    deposit.status === "pending" ? "badge-warning" :
-                    deposit.status === "approved" ? "badge-success" : "badge-error"
+                    deposit.status === "pending" ? "bg-amber-500/20 text-amber-400" :
+                    deposit.status === "approved" ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
                   }`}>
                     {deposit.status === "pending" && <Clock className="w-3 h-3" />}
                     {deposit.status === "approved" && <CheckCircle className="w-3 h-3" />}
@@ -152,7 +181,7 @@ export default function Deposits() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
-                    {deposit.has_screenshot && (
+                    {source === "bot" && deposit.has_screenshot && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -167,7 +196,7 @@ export default function Deposits() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleApprove(deposit.id)}
+                          onClick={() => handleApprove(deposit.id, source)}
                           disabled={processing === deposit.id}
                           className="text-zinc-400 hover:text-emerald-400 hover:bg-emerald-500/10"
                           data-testid={`approve-deposit-${deposit.id}`}
@@ -177,7 +206,7 @@ export default function Deposits() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleReject(deposit.id)}
+                          onClick={() => handleReject(deposit.id, source)}
                           disabled={processing === deposit.id}
                           className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
                           data-testid={`reject-deposit-${deposit.id}`}
@@ -202,17 +231,54 @@ export default function Deposits() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-mono font-bold text-zinc-100 tracking-tight">Deposits</h1>
-          <p className="text-zinc-500 mt-1">Manage deposit requests</p>
+          <p className="text-zinc-500 mt-1">Manage deposit requests from Bot and Website</p>
         </div>
         
         <Button
           variant="outline"
           size="sm"
           onClick={fetchDeposits}
+          disabled={loading}
           className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
         >
-          <RefreshCw className="w-4 h-4 mr-2" />
+          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
           Refresh
+        </Button>
+      </div>
+
+      {/* Source Tabs (Bot vs Store) */}
+      <div className="flex gap-2">
+        <Button
+          variant={activeSource === "store" ? "default" : "outline"}
+          onClick={() => setActiveSource("store")}
+          className={activeSource === "store" 
+            ? "bg-emerald-600 hover:bg-emerald-700 text-white" 
+            : "border-zinc-700 text-zinc-400 hover:text-zinc-100"
+          }
+        >
+          <Store className="w-4 h-4 mr-2" />
+          Website Deposits
+          {totalPendingStore > 0 && (
+            <span className="ml-2 px-2 py-0.5 bg-amber-500 text-amber-950 text-xs rounded-full font-bold">
+              {totalPendingStore}
+            </span>
+          )}
+        </Button>
+        <Button
+          variant={activeSource === "bot" ? "default" : "outline"}
+          onClick={() => setActiveSource("bot")}
+          className={activeSource === "bot" 
+            ? "bg-blue-600 hover:bg-blue-700 text-white" 
+            : "border-zinc-700 text-zinc-400 hover:text-zinc-100"
+          }
+        >
+          <Bot className="w-4 h-4 mr-2" />
+          Bot Deposits
+          {totalPendingBot > 0 && (
+            <span className="ml-2 px-2 py-0.5 bg-amber-500 text-amber-950 text-xs rounded-full font-bold">
+              {totalPendingBot}
+            </span>
+          )}
         </Button>
       </div>
 
@@ -255,32 +321,38 @@ export default function Deposits() {
         </Card>
       </div>
 
-      {/* Deposits Tabs */}
+      {/* Deposits Table with Status Tabs */}
       <Card className="bg-zinc-900/50 border-zinc-800">
-        <CardContent className="p-6">
+        <CardHeader className="pb-0">
+          <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+            {activeSource === "store" ? <Store className="w-5 h-5 text-emerald-400" /> : <Bot className="w-5 h-5 text-blue-400" />}
+            {activeSource === "store" ? "Website" : "Telegram Bot"} Deposit Requests
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
           <Tabs defaultValue="pending" className="w-full">
-            <TabsList className="bg-zinc-800 border-zinc-700 mb-6">
-              <TabsTrigger value="pending" className="data-[state=active]:bg-amber-600">
+            <TabsList className="bg-zinc-800/50 border-zinc-700">
+              <TabsTrigger value="pending" className="data-[state=active]:bg-zinc-700 data-[state=active]:text-zinc-100">
                 Pending ({pendingDeposits.length})
               </TabsTrigger>
-              <TabsTrigger value="approved" className="data-[state=active]:bg-emerald-600">
+              <TabsTrigger value="approved" className="data-[state=active]:bg-zinc-700 data-[state=active]:text-zinc-100">
                 Approved ({approvedDeposits.length})
               </TabsTrigger>
-              <TabsTrigger value="rejected" className="data-[state=active]:bg-rose-600">
+              <TabsTrigger value="rejected" className="data-[state=active]:bg-zinc-700 data-[state=active]:text-zinc-100">
                 Rejected ({rejectedDeposits.length})
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="pending">
-              <DepositTable data={pendingDeposits} showActions={true} />
+            <TabsContent value="pending" className="mt-4">
+              <DepositTable data={pendingDeposits} showActions={true} source={activeSource} />
             </TabsContent>
             
-            <TabsContent value="approved">
-              <DepositTable data={approvedDeposits} />
+            <TabsContent value="approved" className="mt-4">
+              <DepositTable data={approvedDeposits} source={activeSource} />
             </TabsContent>
             
-            <TabsContent value="rejected">
-              <DepositTable data={rejectedDeposits} />
+            <TabsContent value="rejected" className="mt-4">
+              <DepositTable data={rejectedDeposits} source={activeSource} />
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -290,19 +362,14 @@ export default function Deposits() {
       <Dialog open={!!viewScreenshot} onOpenChange={() => setViewScreenshot(null)}>
         <DialogContent className="bg-zinc-900 border-zinc-800 max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-mono text-zinc-100">
-              Payment Screenshot
-            </DialogTitle>
+            <DialogTitle className="text-zinc-100">Payment Screenshot</DialogTitle>
           </DialogHeader>
-          
           {screenshotData && (
-            <div className="mt-4">
-              <img 
-                src={`data:image/png;base64,${screenshotData}`}
-                alt="Payment screenshot"
-                className="w-full rounded-lg"
-              />
-            </div>
+            <img 
+              src={`data:image/jpeg;base64,${screenshotData}`} 
+              alt="Payment Screenshot" 
+              className="w-full rounded-lg"
+            />
           )}
         </DialogContent>
       </Dialog>
