@@ -17934,6 +17934,37 @@ _Account details forwarded below 👇_"""
                 price_msg = "FREE" if is_free_download else f"{download_price} BDT"
                 logger.info(f"[WEB DL] User {user_id} downloaded {resource_id} ({price_msg})")
                 
+                # Send SUCCESS notification to admin via Telegram
+                try:
+                    admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                    if admin_ids_str and bot_application and bot_application.bot:
+                        admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
+                        
+                        # Get user info
+                        user_name = user.get('name', user.get('email', str(user_id)))
+                        
+                        success_msg = f"""✅ *Download Success!*
+
+━━━━━━━━━━━━━━━━━━━━
+👤 User: `{user_name}`
+📁 File: `{filename}`
+📦 Format: *{selected_format}*
+💰 Price: *{price_msg}*
+🌐 Source: Web
+━━━━━━━━━━━━━━━━━━━━"""
+                        
+                        for admin_id in admin_ids:
+                            try:
+                                await bot_application.bot.send_message(
+                                    chat_id=admin_id,
+                                    text=success_msg,
+                                    parse_mode='Markdown'
+                                )
+                            except:
+                                pass
+                except Exception as notify_err:
+                    logger.warning(f"[WEB DL] Admin success notification failed: {notify_err}")
+                
                 return StreamingResponse(
                     io.BytesIO(file_buffer),
                     media_type='application/octet-stream',
