@@ -14166,24 +14166,26 @@ async def forgot_password(data: ForgotPasswordRequest):
     )
     
     # Send email
-    if RESEND_API_KEY:
+    if BREVO_API_KEY or RESEND_API_KEY:
         try:
             settings = await get_settings()
             shop_name = settings.get('shop_name', 'Ai Bazaar')
             shop_logo = settings.get('shop_logo', '')
             
             email_html = get_email_template(
-                title="Password Reset Request",
+                title="Password Reset Request 🔒",
                 content=f"""
                     <p>Hi <strong>{user.get('name', 'there')}</strong>,</p>
-                    <p>We received a request to reset your password. Use the code below to create a new password.</p>
+                    <p>We received a request to reset your password. Use the code below to create a new secure password.</p>
+                    <p style="color: #64748b; font-size: 13px;">If you didn't request this, your account is still safe. Someone may have entered your email by mistake.</p>
                 """,
                 otp_code=reset_code,
                 shop_name=shop_name,
-                shop_logo=shop_logo
+                shop_logo=shop_logo,
+                template_type="reset"
             )
             
-            send_email(data.email.lower(), f"Reset your password - {shop_name}", email_html)
+            send_email(data.email.lower(), f"🔒 Reset your password - {shop_name}", email_html)
             logger.info(f"Password reset email sent to {data.email}")
         except Exception as e:
             logger.error(f"Failed to send reset email: {e}")
