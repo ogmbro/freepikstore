@@ -17683,11 +17683,18 @@ async def download_freepik_asset(request: dict):
         if not user_id:
             return {"error": "Authentication required. Please login."}
         
-        # Find user by telegram_id or id
-        user = await db.users.find_one(
-            {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+        # Find user - check BOTH collections (store_users for web, users for telegram)
+        user = await db.store_users.find_one(
+            {"$or": [{"id": str(user_id)}, {"email": str(user_id)}]},
             {"_id": 0}
         )
+        
+        # If not found in store_users, check telegram users collection
+        if not user:
+            user = await db.users.find_one(
+                {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+                {"_id": 0}
+            )
         
         if not user:
             return {"error": "User not found. Please login first."}
