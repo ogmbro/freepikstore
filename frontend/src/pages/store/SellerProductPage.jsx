@@ -300,9 +300,10 @@ const SellerProductPage = () => {
                                   🍪 Cookie
                                 </span>
                                 <button
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(displayContent.cookie);
-                                    toast.success('Cookie copied!');
+                                  onClick={async () => {
+                                    const success = await copyToClipboard(displayContent.cookie);
+                                    if (success) toast.success('Cookie copied!');
+                                    else toast.error('Copy failed');
                                   }}
                                   className={`px-3 py-1 text-xs font-medium rounded-lg ${theme === 'light' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'}`}
                                 >
@@ -323,9 +324,10 @@ const SellerProductPage = () => {
                                   🔑 License Key
                                 </span>
                                 <button
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(displayContent.license_key);
-                                    toast.success('License key copied!');
+                                  onClick={async () => {
+                                    const success = await copyToClipboard(displayContent.license_key);
+                                    if (success) toast.success('License key copied!');
+                                    else toast.error('Copy failed');
                                   }}
                                   className={`px-3 py-1 text-xs font-medium rounded-lg ${theme === 'light' ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/30'}`}
                                 >
@@ -346,9 +348,10 @@ const SellerProductPage = () => {
                                   📄 Credential
                                 </span>
                                 <button
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(displayContent.data);
-                                    toast.success('Copied!');
+                                  onClick={async () => {
+                                    const success = await copyToClipboard(displayContent.data);
+                                    if (success) toast.success('Copied!');
+                                    else toast.error('Copy failed');
                                   }}
                                   className={`px-3 py-1 text-xs font-medium rounded-lg ${theme === 'light' ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-purple-500/20 text-purple-400 hover:bg-purple-500/30'}`}
                                 >
