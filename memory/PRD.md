@@ -146,6 +146,13 @@ A full-featured web application for selling digital products (AI tool accounts, 
 December 2025
 
 ### Recent Changes (Dec 2025)
+- **Product Delivery Credential Display Fix:** ✅
+  - Fixed credential type detection in purchase success modal and purchases page
+  - Cookie type now shows "Cookie:" label with scrollable content (not "Email: COOKIE")
+  - License Key type shows "License Key:" label
+  - Other type shows "Credential:" label
+  - Email/Password type continues to show "Email:" and "Password:" labels
+
 - **Add Product Form Dynamic Fields Fix:** ✅
   - Fixed credential type dropdown to dynamically render different input fields
   - Email/Password, Cookie, License Key, and Other credential types now show appropriate input fields
