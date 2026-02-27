@@ -1110,78 +1110,268 @@ export default function Settings() {
 
       {/* Payment Tab */}
       {activeTab === "payment" && (
-        <Card className="bg-zinc-900/50 border-zinc-800">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-emerald-400" />
-              Payment Methods
-            </CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={addPaymentMethod}
-              className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
-              data-testid="add-payment-method-button"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Method
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {settings.payment_methods.length === 0 ? (
-              <div className="text-center py-8 text-zinc-500">
-                No payment methods configured. Add one to get started.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {settings.payment_methods.map((method, index) => (
-                  <div 
-                    key={index} 
-                    className="flex flex-col md:flex-row items-start md:items-center gap-4 p-4 bg-zinc-800/50 rounded-lg"
-                  >
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-                      <div className="space-y-1">
-                        <Label className="text-zinc-500 text-xs">Name</Label>
-                        <Input
-                          value={method.name}
-                          onChange={(e) => updatePaymentMethod(index, "name", e.target.value)}
-                          placeholder="BKash, Nagad, LTC..."
-                          className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-zinc-500 text-xs">Number/Address</Label>
-                        <Input
-                          value={method.number || method.address || method.id || ""}
-                          onChange={(e) => updatePaymentMethod(index, "number", e.target.value)}
-                          placeholder="01XXXXXXXXX or wallet address"
-                          className="bg-zinc-950 border-zinc-800 text-zinc-100"
-                        />
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={method.active}
-                            onCheckedChange={(checked) => updatePaymentMethod(index, "active", checked)}
-                          />
-                          <span className="text-zinc-400 text-sm">Active</span>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removePaymentMethod(index)}
-                          className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+        <div className="space-y-6">
+          {/* Web Payment Methods Section */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Store className="w-5 h-5 text-pink-400" />
+                Website Payment Methods
+              </CardTitle>
+              <p className="text-zinc-500 text-sm">Configure payment methods for the website deposit page</p>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* bKash Setup */}
+              <div className="p-4 bg-zinc-800/50 rounded-lg border border-zinc-700">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-pink-500/20 rounded-full flex items-center justify-center">
+                      <span className="text-xl">📱</span>
+                    </div>
+                    <div>
+                      <h4 className="text-zinc-100 font-medium">bKash</h4>
+                      <p className="text-zinc-500 text-xs">Mobile Banking</p>
                     </div>
                   </div>
-                ))}
+                  <Switch
+                    checked={settings.web_payment_methods?.bkash?.enabled ?? true}
+                    onCheckedChange={(checked) => updateWebPaymentMethod("bkash", "enabled", checked)}
+                  />
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-zinc-500 text-xs">bKash Number</Label>
+                    <Input
+                      value={settings.web_payment_methods?.bkash?.number || ""}
+                      onChange={(e) => updateWebPaymentMethod("bkash", "number", e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-zinc-500 text-xs">Custom Instructions (optional, Bengali)</Label>
+                    <Textarea
+                      value={settings.web_payment_methods?.bkash?.instructions || ""}
+                      onChange={(e) => updateWebPaymentMethod("bkash", "instructions", e.target.value)}
+                      placeholder="Custom instructions in Bengali (leave empty for default)"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1 min-h-[80px] text-sm"
+                    />
+                  </div>
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {/* Nagad Setup */}
+              <div className="p-4 bg-zinc-800/50 rounded-lg border border-zinc-700">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-orange-500/20 rounded-full flex items-center justify-center">
+                      <span className="text-xl">💳</span>
+                    </div>
+                    <div>
+                      <h4 className="text-zinc-100 font-medium">Nagad</h4>
+                      <p className="text-zinc-500 text-xs">Mobile Banking</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.web_payment_methods?.nagad?.enabled ?? true}
+                    onCheckedChange={(checked) => updateWebPaymentMethod("nagad", "enabled", checked)}
+                  />
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-zinc-500 text-xs">Nagad Number</Label>
+                    <Input
+                      value={settings.web_payment_methods?.nagad?.number || ""}
+                      onChange={(e) => updateWebPaymentMethod("nagad", "number", e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-zinc-500 text-xs">Custom Instructions (optional, Bengali)</Label>
+                    <Textarea
+                      value={settings.web_payment_methods?.nagad?.instructions || ""}
+                      onChange={(e) => updateWebPaymentMethod("nagad", "instructions", e.target.value)}
+                      placeholder="Custom instructions in Bengali (leave empty for default)"
+                      className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1 min-h-[80px] text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Additional Payment Methods */}
+              <div className="border-t border-zinc-700 pt-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h4 className="text-zinc-100 font-medium">Additional Payment Methods</h4>
+                    <p className="text-zinc-500 text-xs">Add crypto or other payment options</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={addAdditionalWebPayment}
+                    className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Method
+                  </Button>
+                </div>
+
+                {(settings.web_payment_methods?.additional || []).length === 0 ? (
+                  <div className="text-center py-4 text-zinc-500 text-sm">
+                    No additional payment methods. Click "Add Method" to add one.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {(settings.web_payment_methods?.additional || []).map((method, index) => (
+                      <div key={index} className="p-4 bg-zinc-800/30 rounded-lg border border-zinc-700/50">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xl">🪙</span>
+                            <span className="text-zinc-400 text-sm">Additional Method #{index + 1}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={method.enabled}
+                              onCheckedChange={(checked) => updateAdditionalWebPayment(index, "enabled", checked)}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeAdditionalWebPayment(index)}
+                              className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <Label className="text-zinc-500 text-xs">Name</Label>
+                            <Input
+                              value={method.name}
+                              onChange={(e) => updateAdditionalWebPayment(index, "name", e.target.value)}
+                              placeholder="LTC, USDT, Bank Transfer..."
+                              className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-zinc-500 text-xs">Type</Label>
+                            <select
+                              value={method.type}
+                              onChange={(e) => updateAdditionalWebPayment(index, "type", e.target.value)}
+                              className="w-full mt-1 px-3 py-2 bg-zinc-950 border border-zinc-800 text-zinc-100 rounded-md"
+                            >
+                              <option value="crypto">Cryptocurrency</option>
+                              <option value="bank">Bank Transfer</option>
+                              <option value="mobile">Mobile Banking</option>
+                              <option value="other">Other</option>
+                            </select>
+                          </div>
+                          <div className="md:col-span-2">
+                            <Label className="text-zinc-500 text-xs">Number / Address / ID</Label>
+                            <Input
+                              value={method.number}
+                              onChange={(e) => updateAdditionalWebPayment(index, "number", e.target.value)}
+                              placeholder="Wallet address, account number, or ID"
+                              className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1"
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <Label className="text-zinc-500 text-xs">Instructions</Label>
+                            <Textarea
+                              value={method.instructions}
+                              onChange={(e) => updateAdditionalWebPayment(index, "instructions", e.target.value)}
+                              placeholder="Payment instructions for users..."
+                              className="bg-zinc-950 border-zinc-800 text-zinc-100 mt-1 min-h-[60px] text-sm"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Bot Payment Methods (existing) */}
+          <Card className="bg-zinc-900/50 border-zinc-800">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                  <Bot className="w-5 h-5 text-emerald-400" />
+                  Bot Payment Methods
+                </CardTitle>
+                <p className="text-zinc-500 text-sm mt-1">These are used by the Telegram bot only</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={addPaymentMethod}
+                className="border-zinc-700 text-zinc-400 hover:text-zinc-100"
+                data-testid="add-payment-method-button"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Method
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {settings.payment_methods.length === 0 ? (
+                <div className="text-center py-8 text-zinc-500">
+                  No payment methods configured. Add one to get started.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {settings.payment_methods.map((method, index) => (
+                    <div 
+                      key={index} 
+                      className="flex flex-col md:flex-row items-start md:items-center gap-4 p-4 bg-zinc-800/50 rounded-lg"
+                    >
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                        <div className="space-y-1">
+                          <Label className="text-zinc-500 text-xs">Name</Label>
+                          <Input
+                            value={method.name}
+                            onChange={(e) => updatePaymentMethod(index, "name", e.target.value)}
+                            placeholder="BKash, Nagad, LTC..."
+                            className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-zinc-500 text-xs">Number/Address</Label>
+                          <Input
+                            value={method.number || method.address || method.id || ""}
+                            onChange={(e) => updatePaymentMethod(index, "number", e.target.value)}
+                            placeholder="01XXXXXXXXX or wallet address"
+                            className="bg-zinc-950 border-zinc-800 text-zinc-100"
+                          />
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={method.active}
+                              onCheckedChange={(checked) => updatePaymentMethod(index, "active", checked)}
+                            />
+                            <span className="text-zinc-400 text-sm">Active</span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removePaymentMethod(index)}
+                            className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
