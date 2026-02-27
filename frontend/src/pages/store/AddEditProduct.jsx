@@ -224,7 +224,8 @@ const AddEditProduct = () => {
 
     setAddingStock(true);
     try {
-      const credentials = stockList.map(s => s.formatted).join('\n');
+      // Use ||| separator to preserve newlines in cookies/credentials
+      const credentials = stockList.map(s => s.formatted).join('|||');
       await axios.post(`${API_URL}/api/seller/products/${createdProductId}/stock`, 
         new URLSearchParams({
           seller_id: seller.id,
