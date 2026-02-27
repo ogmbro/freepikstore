@@ -14297,25 +14297,61 @@ async def apply_reseller(application: ResellerApplication):
     await db.reseller_applications.insert_one(app_data)
     
     # Send notification email to admin if configured
-    if RESEND_API_KEY:
-        try:
-            settings = await get_settings()
-            shop_name = settings.get('shop_name', 'Ai Bazaar')
-            admin_email = settings.get('admin_email', 'gokuxogm1@gmail.com')
-            
-            email_html = f"""
-                <h2>New Reseller Application</h2>
-                <p><strong>Name:</strong> {application.name}</p>
-                <p><strong>Email:</strong> {application.email}</p>
-                <p><strong>Phone:</strong> {application.phone}</p>
-                <p><strong>Telegram:</strong> {application.telegram or 'N/A'}</p>
-                <p><strong>Seller Platform:</strong> <a href="{application.platform_link}">{application.platform_link or 'N/A'}</a></p>
-                <p><strong>Experience:</strong> {application.experience or 'N/A'}</p>
-                <p><strong>Reason:</strong> {application.reason or 'N/A'}</p>
-                """
-            send_email(admin_email, f"New Reseller Application - {shop_name}", email_html)
-        except Exception as e:
-            logger.error(f"Failed to send reseller notification: {e}")
+    try:
+        settings = await get_settings()
+        shop_name = settings.get('shop_name', 'Ai Bazaar')
+        admin_email = settings.get('admin_email', 'gokuxogm1@gmail.com')
+        shop_logo = settings.get('shop_logo', '')
+        
+        email_html = get_email_template(
+            title="🎯 New Reseller Application",
+            content=f"""
+                <p>A new reseller application has been submitted. Please review the details below:</p>
+                
+                <div style="background: #f8fafc; border-radius: 12px; padding: 20px; margin: 20px 0;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">👤 Name</td>
+                            <td style="padding: 12px 0; color: #1e293b; font-weight: 600;">{application.name}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">📧 Email</td>
+                            <td style="padding: 12px 0; color: #1e293b;">{application.email}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">📱 Phone</td>
+                            <td style="padding: 12px 0; color: #1e293b;">{application.phone}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">✈️ Telegram</td>
+                            <td style="padding: 12px 0; color: #1e293b;">{application.telegram or 'N/A'}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">🔗 Platform</td>
+                            <td style="padding: 12px 0;"><a href="{application.platform_link}" style="color: #10b981; text-decoration: none;">{application.platform_link or 'N/A'}</a></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">📊 Experience</td>
+                            <td style="padding: 12px 0; color: #1e293b;">{application.experience or 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 12px 0; color: #64748b; font-weight: 500;">💬 Reason</td>
+                            <td style="padding: 12px 0; color: #1e293b;">{application.reason or 'N/A'}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <p style="text-align: center; margin-top: 20px;">
+                    <a href="https://aibazaar.store/admin/resellers" style="display: inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 14px 30px; border-radius: 12px; text-decoration: none; font-weight: 600;">Review Application</a>
+                </p>
+            """,
+            shop_name=shop_name,
+            shop_logo=shop_logo,
+            template_type="info"
+        )
+        send_email(admin_email, f"🎯 New Reseller Application - {shop_name}", email_html)
+    except Exception as e:
+        logger.error(f"Failed to send reseller notification: {e}")
     
     return {"success": True, "message": "Application submitted successfully"}
 
