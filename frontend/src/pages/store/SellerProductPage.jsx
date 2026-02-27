@@ -309,7 +309,6 @@ const SellerProductPage = () => {
                             <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
                               {displayContent.cookie}
                             </pre>
-                            </p>
                           )}
                           
                           {/* License Key Type */}
@@ -321,9 +320,9 @@ const SellerProductPage = () => {
                           
                           {/* Other Type */}
                           {credentialType === 'other' && (
-                            <p className="font-mono text-gray-800 break-all leading-relaxed">
+                            <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
                               {displayContent.data}
-                            </p>
+                            </pre>
                           )}
                         </div>
                         
