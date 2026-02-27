@@ -16836,10 +16836,11 @@ async def add_seller_product_stock(product_id: str, seller_id: str = Form(...), 
     
     credential_type = product.get('credential_type', 'email_password')
     
-    # For cookies, license keys, and other: treat entire content as ONE stock item
-    # For email_password: split by newlines (one account per line)
-    if credential_type in ['cookie', 'license_key', 'other']:
-        # Single stock item - preserve newlines
+    # Use special separator ||| for multiple stock items (preserves newlines within each item)
+    if '|||' in credentials:
+        cred_lines = [c.strip() for c in credentials.split('|||') if c.strip()]
+    elif credential_type in ['cookie', 'license_key', 'other']:
+        # Single stock item - preserve newlines for cookie/license/other
         cred_lines = [credentials.strip()] if credentials.strip() else []
     else:
         # Multiple stock items - split by newlines (email:password format)
