@@ -549,6 +549,35 @@ export default function Settings() {
       {/* Freepik Settings Tab */}
       {activeTab === "freepik" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* API Key Settings */}
+          <Card className="bg-zinc-900/50 border-zinc-800 lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg font-mono text-zinc-100 flex items-center gap-2">
+                <Key className="w-5 h-5 text-amber-400" />
+                Freepik API Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-zinc-400">Freepik API Key</Label>
+                <Input
+                  type="password"
+                  value={settings.freepik_api_key || ''}
+                  onChange={(e) => setSettings(prev => ({
+                    ...prev,
+                    freepik_api_key: e.target.value
+                  }))}
+                  placeholder="Enter your Freepik API key"
+                  className="bg-zinc-950 border-zinc-800 text-zinc-100 font-mono"
+                  data-testid="freepik-api-key-input"
+                />
+                <p className="text-xs text-zinc-500">
+                  Get your API key from <a href="https://www.freepik.com/api" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">freepik.com/api</a>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Free Download Settings */}
           <Card className="bg-zinc-900/50 border-zinc-800">
             <CardHeader>
