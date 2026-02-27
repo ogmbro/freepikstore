@@ -13296,6 +13296,9 @@ async def update_settings(settings_update: SettingsUpdate):
         update_dict["auto_swap_invalid_cookies"] = settings_update.auto_swap_invalid_cookies
     
     # Freepik settings
+    if settings_update.freepik_api_key is not None:
+        update_dict["freepik_api_key"] = settings_update.freepik_api_key
+    
     if settings_update.freepik_download_price is not None:
         update_dict["freepik_download_price"] = settings_update.freepik_download_price
     
