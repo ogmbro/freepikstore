@@ -70,16 +70,20 @@ A full-featured web application for selling digital products (AI tool accounts, 
 ## Pending Issues
 
 ### P0 - Critical
-1. **Bot preview image not showing** - `/dl` command doesn't display Freepik thumbnail
-2. **`/dlprice` command broken** - Uses wrong database key
+1. ~~**Add Product page form not dynamic**~~ ✅ FIXED (Dec 2025)
+2. **Bot preview image not showing** - `/dl` command doesn't display Freepik thumbnail
+3. **`/dlprice` command broken** - Uses wrong database key
+4. **Core Freepik downloader broken** - Bot and Web downloads failing (requires valid cookies)
 
 ### P1 - High Priority
-1. **Direct Google Login** - Replace redirect with popup-based auth
-2. **Soft animations** - Add CSS transitions to Freepik downloader page
+1. **User balance not updating in real-time** - Stale balance across UI components
+2. **Direct Google Login** - Replace redirect with popup-based auth
+3. **Soft animations** - Add CSS transitions to Freepik downloader page
 
 ### P2 - Backlog
 1. **Refactor server.py** - Break into modular structure (routes/, bot/, services/)
 2. **Wildcard subdomains** - Reseller mini-website feature
+3. **Telegram Bot may freeze during downloads** - Needs verification
 
 ---
 
