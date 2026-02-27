@@ -2311,9 +2311,9 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
                             try:
                                 admin_settings = await get_settings()
                                 admin_ids = admin_settings.get('admin_ids', [])
-                                # Also get from ADMIN_IDS env
+                                # Also get from ADMIN_IDS or ADMIN_TELEGRAM_ID env
                                 if not admin_ids:
-                                    admin_ids_str = os.environ.get('ADMIN_IDS', '')
+                                    admin_ids_str = os.environ.get('ADMIN_IDS', '') or os.environ.get('ADMIN_TELEGRAM_ID', '')
                                     if admin_ids_str:
                                         admin_ids = [int(x.strip()) for x in admin_ids_str.split(',') if x.strip()]
                                 
