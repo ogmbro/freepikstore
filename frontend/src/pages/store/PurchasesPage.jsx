@@ -669,39 +669,39 @@ const PurchasesPage = () => {
                                   
                                   {/* License Key Type */}
                                   {credentialType === 'license_key' && (
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="flex items-start gap-2 flex-1">
-                                        <span className={`text-xs font-medium w-20 flex-shrink-0 ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                          License Key:
+                                    <div>
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className={`text-sm font-semibold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>
+                                          🔑 License Key
                                         </span>
-                                        <span className={`text-sm font-mono break-all ${isDark ? 'text-zinc-200' : 'text-slate-800'}`}>
-                                          {displayContent.license_key}
-                                        </span>
+                                        <button
+                                          onClick={() => copyToClipboard(displayContent.license_key)}
+                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-blue-500/20 text-blue-400 hover:bg-blue-500/30' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'}`}
+                                        >
+                                          📋 Copy
+                                        </button>
                                       </div>
-                                      <button
-                                        onClick={() => copyToClipboard(displayContent.license_key)}
-                                        className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
-                                      >
-                                        <Copy className="h-4 w-4" />
-                                      </button>
+                                      <div className={`text-sm font-mono break-all p-3 rounded-lg ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
+                                        {displayContent.license_key}
+                                      </div>
                                     </div>
                                   )}
                                   
                                   {/* Other Type */}
                                   {credentialType === 'other' && (
                                     <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className={`text-xs font-medium ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                          Credential:
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className={`text-sm font-semibold ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>
+                                          📄 Credential
                                         </span>
                                         <button
                                           onClick={() => copyToClipboard(displayContent.data)}
-                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-purple-500/20 text-purple-400 hover:bg-purple-500/30' : 'bg-purple-100 text-purple-700 hover:bg-purple-200'}`}
                                         >
-                                          <Copy className="h-4 w-4" />
+                                          📋 Copy
                                         </button>
                                       </div>
-                                      <div className={`text-sm font-mono break-all p-2 rounded ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
+                                      <div className={`text-sm font-mono break-all p-3 rounded-lg ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
                                         {displayContent.data}
                                       </div>
                                     </div>
