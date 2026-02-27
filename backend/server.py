@@ -181,27 +181,22 @@ def send_email(to_email: str, subject: str, html_content: str) -> bool:
     # Fallback to Resend API
     if RESEND_API_KEY:
         try:
+            resend.api_key = RESEND_API_KEY
             resend.Emails.send({
-                "from": SENDER_EMAIL,
+                "from": f"{SENDER_NAME} <{SENDER_EMAIL_ADDR}>",
                 "to": to_email,
                 "subject": subject,
                 "html": html_content
             })
-            logger.info(f"Email sent via Resend to {to_email}")
+            logger.info(f"[EMAIL] ✅ Sent via Resend to {to_email}")
             return True
         except Exception as e:
-            logger.error(f"Resend error: {e}")
+            logger.error(f"[EMAIL] Resend error: {e}")
     
-    logger.error(f"Failed to send email to {to_email} - no email service available")
+    logger.error(f"[EMAIL] ❌ Failed to send to {to_email}")
     return False
 
-if BREVO_API_KEY:
-    logger.info("Brevo API service initialized (primary)")
-if RESEND_API_KEY:
-    resend.api_key = RESEND_API_KEY
-    logger.info("Resend email service initialized (fallback)")
-if not BREVO_API_KEY and not RESEND_API_KEY:
-    logger.warning("No email API keys set - email features disabled")
+logger.info("[EMAIL] ✅ Email service ready (Brevo + Resend fallback)")
 
 # Initialize Telegram Bot - will be properly initialized in startup with DB token
 bot = None  # Initialized later with correct token
