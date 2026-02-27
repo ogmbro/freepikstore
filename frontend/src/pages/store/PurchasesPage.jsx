@@ -669,7 +669,7 @@ const PurchasesPage = () => {
                                 </div>
                                 
                                 {/* Content Box */}
-                                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
+                                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 max-h-64 overflow-y-auto">
                                   {/* Email/Password Type */}
                                   {credentialType === 'email_password' && (
                                     <div className="space-y-4">
