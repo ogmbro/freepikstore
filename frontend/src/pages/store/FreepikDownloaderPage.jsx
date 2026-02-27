@@ -174,37 +174,56 @@ const FreepikDownloaderPage = () => {
         })
       });
 
-      if (!response.ok) {
+      // Check content type to determine if it's an error response (JSON) or file (binary)
+      const contentType = response.headers.get('Content-Type') || '';
+      
+      if (contentType.includes('application/json')) {
+        // This is an error response - do NOT deduct balance
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Download failed');
+        const errorMsg = errorData.error || 'Download failed';
+        setError(errorMsg);
+        toast.error(errorMsg);
+        setDownloading(false);
+        return; // Exit early - no balance deduction!
+      }
+
+      // Only proceed if we got a binary file (not JSON error)
+      if (!response.ok) {
+        throw new Error('Download failed - server error');
       }
 
       const blob = await response.blob();
-      const contentDisposition = response.headers.get('Content-Disposition');
-      let filename = `freepik_${assetInfo.resourceId}.${selectedFormat.toLowerCase()}`;
       
-      if (contentDisposition) {
-        const match = contentDisposition.match(/filename="?([^";\n]+)"?/);
-        if (match) filename = match[1];
+      // Double-check: if blob is small and might be JSON error
+      if (blob.size < 500) {
+        const text = await blob.text();
+        try {
+          const jsonCheck = JSON.parse(text);
+          if (jsonCheck.error) {
+            setError(jsonCheck.error);
+            toast.error(jsonCheck.error);
+            setDownloading(false);
+            return; // Exit early - no balance deduction!
+          }
+        } catch {
+          // Not JSON, continue with download
+        }
+        // Recreate blob from text for download
+        const newBlob = new Blob([text], { type: blob.type });
+        downloadBlobAsFile(newBlob, response);
+      } else {
+        downloadBlobAsFile(blob, response);
       }
 
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(downloadUrl);
-
-      // Update balance only if it was a paid download
+      // SUCCESS! File downloaded - NOW we can update UI
+      // Note: Backend has already deducted balance, we just update UI to reflect it
       if (!userStatus.has_free_download) {
         const newBalance = userBalance - downloadPrice;
         updateBalance(newBalance);
-        setSuccess(`Downloaded: ${filename} (${downloadPrice} BDT)`);
+        setSuccess(`Downloaded successfully! (${downloadPrice} BDT deducted)`);
         toast.success(`Download complete! ${downloadPrice} BDT deducted.`);
       } else {
-        setSuccess(`Downloaded: ${filename} (FREE)`);
+        setSuccess(`Downloaded successfully! (FREE)`);
         toast.success('Free download complete!');
         // Update user status
         setUserStatus(prev => ({
@@ -217,11 +236,32 @@ const FreepikDownloaderPage = () => {
       // Update stats
       setStats(prev => ({ total: prev.total + 1, today: prev.today + 1 }));
     } catch (err) {
+      // Error occurred - NO balance deduction happened
       setError(err.message || 'Download failed');
       toast.error(err.message || 'Download failed');
     } finally {
       setDownloading(false);
     }
+  };
+
+  // Helper function to download blob as file
+  const downloadBlobAsFile = (blob, response) => {
+    const contentDisposition = response.headers.get('Content-Disposition');
+    let filename = `freepik_${assetInfo.resourceId}.${selectedFormat.toLowerCase()}`;
+    
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="?([^";\n]+)"?/);
+      if (match) filename = match[1];
+    }
+
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(downloadUrl);
   };
 
   // Calculate pricing display
