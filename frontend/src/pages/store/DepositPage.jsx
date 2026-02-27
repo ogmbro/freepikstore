@@ -315,110 +315,204 @@ const DepositPage = () => {
               exit={{ opacity: 0, x: -20 }}
               className="px-4"
             >
-              <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-6 shadow-sm mb-4`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${getMethodColor(selectedMethod)}`}>
-                    {selectedMethod.icon || '💳'}
-                  </div>
-                  <div>
-                    <h2 className={`text-lg font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-                      Pay via {selectedMethod.name}
-                    </h2>
-                    <p className={`text-2xl font-bold text-emerald-500`}>৳{amount}</p>
-                  </div>
-                </div>
-
-                {/* Agent deposit instructions */}
-                {selectedMethod.type === 'agent' ? (
-                  <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-emerald-50 border border-emerald-200' : 'bg-emerald-900/20 border border-emerald-700'}`}>
-                    <div className="flex gap-3">
-                      <User className="h-5 w-5 text-emerald-500 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className={`font-medium mb-2 ${theme === 'light' ? 'text-emerald-800' : 'text-emerald-200'}`}>
-                          Contact our deposit agent:
-                        </p>
-                        <a 
-                          href={`https://t.me/${agentUsername}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors"
-                        >
-                          <span>Message @{agentUsername}</span>
-                        </a>
-                        <p className={`text-sm mt-3 ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
-                          Tell them you want to deposit <strong>৳{amount}</strong> and follow their instructions.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* Payment details */}
-                    <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-gray-50' : 'bg-gray-800'}`}>
-                      <p className={`text-sm mb-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                        {getPaymentInfo(selectedMethod).label}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <span className={`text-lg font-mono font-bold break-all ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
-                          {getPaymentInfo(selectedMethod).value}
-                        </span>
-                        <button
-                          onClick={() => handleCopy(getPaymentInfo(selectedMethod).value)}
-                          className={`p-2 rounded-lg flex-shrink-0 ml-2 ${theme === 'light' ? 'bg-gray-200 hover:bg-gray-300' : 'bg-gray-700 hover:bg-gray-600'}`}
-                        >
-                          {copied ? <Check className="h-5 w-5 text-emerald-500" /> : <Copy className="h-5 w-5" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Instructions */}
-                    <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-amber-50 border border-amber-200' : 'bg-amber-900/20 border border-amber-700'}`}>
+              {/* bKash/Nagad style instructions */}
+              {(selectedMethod.id === 'bkash' || selectedMethod.id === 'nagad') ? (
+                <div className="rounded-3xl overflow-hidden shadow-sm mb-4">
+                  {/* Pink header section */}
+                  <div className="bg-pink-500 p-6 text-white">
+                    <p className="text-sm mb-2 text-pink-100">
+                      নোটঃ টাকা পাঠানোর ৫-১০ সেকেন্ড পর ভেরিফাই করবেন।
+                    </p>
+                    
+                    <h3 className="text-xl font-bold mb-4 text-center">ট্রান্সজেকশন আইডি দিন</h3>
+                    
+                    {/* Transaction ID input */}
+                    <input
+                      type="text"
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      placeholder="DBR4I25IKG"
+                      className="w-full px-4 py-3 rounded-xl text-center text-lg font-mono text-gray-900 bg-white border-2 border-pink-300 focus:outline-none focus:border-pink-600"
+                    />
+                    
+                    <h4 className="text-lg font-bold mt-6 mb-4 uppercase tracking-wide">Instructions</h4>
+                    
+                    <div className="space-y-4 text-sm">
                       <div className="flex gap-3">
-                        <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
-                        <div className={`text-sm ${theme === 'light' ? 'text-amber-800' : 'text-amber-200'}`}>
-                          <p className="font-medium mb-1">Important:</p>
-                          <ul className="list-disc list-inside space-y-1">
-                            <li>Send exact amount: ৳{amount}</li>
-                            {selectedMethod.type === 'mobile' && <li>Use "Send Money" option</li>}
-                            {selectedMethod.type === 'crypto' && <li>Use correct network</li>}
-                            <li>Save the Transaction ID/TxHash</li>
-                          </ul>
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <p>
+                          <span className="text-yellow-300 font-bold">*247#</span> ডায়াল করে আপনার{' '}
+                          <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনুতে যান অথবা{' '}
+                          <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> অ্যাপে যান।
+                        </p>
+                      </div>
+                      
+                      <div className="flex gap-3">
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <p>
+                          <span className="font-bold">"Send Money"</span> -এ ক্লিক করুন।
+                        </p>
+                      </div>
+                      
+                      <div className="flex gap-3 items-start">
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <div className="flex-1">
+                          <p className="mb-2">প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন:</p>
+                          <div className="flex items-center gap-2">
+                            <span className="text-yellow-300 font-bold text-lg">{selectedMethod.number}</span>
+                            <button
+                              onClick={() => handleCopy(selectedMethod.number)}
+                              className="px-3 py-1 bg-gray-700/50 hover:bg-gray-700 rounded-lg text-xs flex items-center gap-1 transition-colors"
+                            >
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex gap-3">
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <p>
+                          টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span>
+                        </p>
+                      </div>
+                      
+                      <div className="flex gap-3">
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <p>
+                          নিশ্চিত করতে এখন আপনার <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনু পিন লিখুন।
+                        </p>
+                      </div>
+                      
+                      <div className="flex gap-3">
+                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                        <p>
+                          সবকিছু ঠিক থাকলে, আপনি <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> থেকে একটি নিশ্চিতকরণ বার্তা পাবেন।
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Submit button */}
+                  <button
+                    onClick={handleSubmitDeposit}
+                    disabled={loading || !transactionId.trim()}
+                    className={`w-full py-4 font-bold text-lg uppercase tracking-wide transition-colors ${
+                      loading || !transactionId.trim()
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-pink-600 hover:bg-pink-700 text-white'
+                    }`}
+                  >
+                    {loading ? 'Verifying...' : 'Verify Transaction'}
+                  </button>
+                </div>
+              ) : (
+                /* Other payment methods (crypto, agent, etc.) */
+                <div className={`rounded-3xl ${theme === 'light' ? 'bg-white' : 'bg-gray-900'} p-6 shadow-sm mb-4`}>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${getMethodColor(selectedMethod)}`}>
+                      {selectedMethod.icon || '💳'}
+                    </div>
+                    <div>
+                      <h2 className={`text-lg font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                        Pay via {selectedMethod.name}
+                      </h2>
+                      <p className={`text-2xl font-bold text-emerald-500`}>৳{amount}</p>
+                    </div>
+                  </div>
+
+                  {/* Agent deposit instructions */}
+                  {selectedMethod.type === 'agent' ? (
+                    <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-emerald-50 border border-emerald-200' : 'bg-emerald-900/20 border border-emerald-700'}`}>
+                      <div className="flex gap-3">
+                        <User className="h-5 w-5 text-emerald-500 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className={`font-medium mb-2 ${theme === 'light' ? 'text-emerald-800' : 'text-emerald-200'}`}>
+                            Contact our deposit agent:
+                          </p>
+                          <a 
+                            href={`https://t.me/${agentUsername}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors"
+                          >
+                            <span>Message @{agentUsername}</span>
+                          </a>
+                          <p className={`text-sm mt-3 ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-300'}`}>
+                            Tell them you want to deposit <strong>৳{amount}</strong> and follow their instructions.
+                          </p>
                         </div>
                       </div>
                     </div>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      {/* Crypto payment details */}
+                      <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-gray-50' : 'bg-gray-800'}`}>
+                        <p className={`text-sm mb-2 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
+                          {getPaymentInfo(selectedMethod).label}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <span className={`text-lg font-mono font-bold break-all ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                            {getPaymentInfo(selectedMethod).value}
+                          </span>
+                          <button
+                            onClick={() => handleCopy(getPaymentInfo(selectedMethod).value)}
+                            className={`p-2 rounded-lg flex-shrink-0 ml-2 ${theme === 'light' ? 'bg-gray-200 hover:bg-gray-300' : 'bg-gray-700 hover:bg-gray-600'}`}
+                          >
+                            {copied ? <Check className="h-5 w-5 text-emerald-500" /> : <Copy className="h-5 w-5" />}
+                          </button>
+                        </div>
+                      </div>
 
-                {/* Transaction ID input */}
-                <div className="mb-4">
-                  <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
-                    {selectedMethod.type === 'agent' ? 'Enter confirmation code from agent:' : 'Enter Transaction ID / TxHash:'}
-                  </label>
-                  <input
-                    type="text"
-                    value={transactionId}
-                    onChange={(e) => setTransactionId(e.target.value)}
-                    placeholder={selectedMethod.type === 'crypto' ? 'e.g., 0x1234...' : 'e.g., TXN123456789'}
-                    className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-emerald-500 ${
-                      theme === 'light'
-                        ? 'bg-gray-50 border-gray-200 text-gray-900'
-                        : 'bg-gray-800 border-gray-700 text-white'
+                      {/* Crypto Instructions */}
+                      <div className={`p-4 rounded-xl mb-4 ${theme === 'light' ? 'bg-amber-50 border border-amber-200' : 'bg-amber-900/20 border border-amber-700'}`}>
+                        <div className="flex gap-3">
+                          <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
+                          <div className={`text-sm ${theme === 'light' ? 'text-amber-800' : 'text-amber-200'}`}>
+                            <p className="font-medium mb-1">Important:</p>
+                            <ul className="list-disc list-inside space-y-1">
+                              <li>Send exact amount: ৳{amount}</li>
+                              <li>Use correct network</li>
+                              <li>Save the Transaction ID/TxHash</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Transaction ID input */}
+                  <div className="mb-4">
+                    <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                      {selectedMethod.type === 'agent' ? 'Enter confirmation code from agent:' : 'Enter Transaction ID / TxHash:'}
+                    </label>
+                    <input
+                      type="text"
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      placeholder={selectedMethod.type === 'crypto' ? 'e.g., 0x1234...' : 'e.g., TXN123456789'}
+                      className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:border-emerald-500 ${
+                        theme === 'light'
+                          ? 'bg-gray-50 border-gray-200 text-gray-900'
+                          : 'bg-gray-800 border-gray-700 text-white'
+                      }`}
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleSubmitDeposit}
+                    disabled={loading || !transactionId.trim()}
+                    className={`w-full py-4 font-semibold rounded-xl transition-colors ${
+                      loading || !transactionId.trim()
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-emerald-500 hover:bg-emerald-600 text-white'
                     }`}
-                  />
+                  >
+                    {loading ? 'Submitting...' : 'I have paid'}
+                  </button>
                 </div>
-
-                <button
-                  onClick={handleSubmitDeposit}
-                  disabled={loading || !transactionId.trim()}
-                  className={`w-full py-4 font-semibold rounded-xl transition-colors ${
-                    loading || !transactionId.trim()
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                      : 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                  }`}
-                >
-                  {loading ? 'Submitting...' : 'I have paid'}
-                </button>
-              </div>
+              )}
             </motion.div>
           )}
 
