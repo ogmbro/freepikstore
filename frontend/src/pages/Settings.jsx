@@ -63,7 +63,13 @@ export default function Settings() {
       telegram_group: ""
     },
     // Custom domain for payment callbacks
-    custom_domain: ""
+    custom_domain: "",
+    // Web Payment Methods (separate from bot)
+    web_payment_methods: {
+      bkash: { enabled: true, number: "", instructions: "" },
+      nagad: { enabled: true, number: "", instructions: "" },
+      additional: [] // { name, type, number/address, instructions, enabled }
+    }
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
