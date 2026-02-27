@@ -207,58 +207,26 @@ const SellerProductPage = () => {
                     Your credentials:
                   </p>
                   {purchaseResult.credentials.map((cred, index) => {
-                    // Detect credential type and parse accordingly
+                    // Parse credential based on explicit prefix ONLY
                     const credData = cred.credentials || '';
                     let credentialType = 'email_password';
                     let displayContent = {};
                     
-                    // Check for explicit prefixes first
                     if (credData.startsWith('COOKIE:')) {
                       credentialType = 'cookie';
-                      const cookieContent = credData.substring(7);
-                      const lastColonIdx = cookieContent.lastIndexOf(':');
-                      // Check if there's a description after the cookie
-                      if (lastColonIdx > 50) { // Cookie content is usually long
-                        displayContent = {
-                          cookie: cookieContent.substring(0, lastColonIdx),
-                          description: cookieContent.substring(lastColonIdx + 1)
-                        };
-                      } else {
-                        displayContent = { cookie: cookieContent, description: '' };
-                      }
+                      displayContent = { cookie: credData.substring(7), description: '' };
                     } else if (credData.startsWith('LICENSE:')) {
                       credentialType = 'license_key';
-                      const parts = credData.substring(8).split(':');
-                      displayContent = {
-                        license_key: parts[0] || '',
-                        description: parts.slice(1).join(':') || ''
-                      };
+                      displayContent = { license_key: credData.substring(8), description: '' };
                     } else if (credData.startsWith('OTHER:')) {
                       credentialType = 'other';
-                      const parts = credData.substring(6).split(':');
-                      displayContent = {
-                        data: parts[0] || '',
-                        description: parts.slice(1).join(':') || ''
-                      };
-                    } 
-                    // Auto-detect cookie format (Netscape cookie format patterns)
-                    else if (
-                      credData.includes('\tTRUE\t') || 
-                      credData.includes('\tFALSE\t') ||
-                      credData.includes('.freepik.com') ||
-                      credData.includes('GR_TOKEN') ||
-                      credData.includes('GR_REFRESH') ||
-                      (credData.length > 100 && !credData.includes('@'))
-                    ) {
-                      credentialType = 'cookie';
-                      displayContent = { cookie: credData, description: '' };
+                      displayContent = { data: credData.substring(6), description: '' };
                     } else {
-                      // Default: email:password format
+                      // Default: show as email:password format
                       const parts = credData.split(':');
                       displayContent = {
                         email: parts[0] || '',
-                        password: parts[1] || '',
-                        description: parts.slice(2).join(':') || ''
+                        password: parts.slice(1).join(':') || ''
                       };
                     }
                     
@@ -363,12 +331,10 @@ const SellerProductPage = () => {
                               </div>
                             </div>
                           )}
-                          
-                          {/* Description (common for all types) */}
-                          {displayContent.description && (
-                            <div className={`flex items-start gap-2 pt-2 border-t ${theme === 'light' ? 'border-gray-200' : 'border-gray-600'}`}>
-                              <span className={`text-xs font-medium w-20 flex-shrink-0 ${theme === 'light' ? 'text-gray-500' : 'text-gray-400'}`}>
-                                Note:
+                        </div>
+                      </div>
+                    );
+                  })}
                               </span>
                               <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-300'}`}>
                                 {displayContent.description}
