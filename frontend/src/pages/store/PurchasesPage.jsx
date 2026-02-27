@@ -609,28 +609,24 @@ const PurchasesPage = () => {
                         </p>
                         <div className="space-y-4">
                           {purchase.purchased_items.map((item, idx) => {
-                            // Parse credential based on explicit prefix ONLY
+                            // Use purchase's credential_type OR detect from prefix
                             const credData = item.credentials || '';
-                            let credentialType = 'email_password';
-                            let displayContent = {};
+                            let credentialType = purchase?.credential_type || 'email_password';
                             
+                            // Also check prefix if present
                             if (credData.startsWith('COOKIE:')) {
                               credentialType = 'cookie';
-                              displayContent = { cookie: credData.substring(7) };
                             } else if (credData.startsWith('LICENSE:')) {
                               credentialType = 'license_key';
-                              displayContent = { license_key: credData.substring(8) };
                             } else if (credData.startsWith('OTHER:')) {
                               credentialType = 'other';
-                              displayContent = { data: credData.substring(6) };
-                            } else {
-                              // Default: show as email:password format
-                              const parts = credData.split(':');
-                              displayContent = {
-                                email: parts[0] || '',
-                                password: parts.slice(1).join(':') || ''
-                              };
                             }
+                            
+                            // Get clean content (remove prefix if present)
+                            let cleanContent = credData;
+                            if (credData.startsWith('COOKIE:')) cleanContent = credData.substring(7);
+                            else if (credData.startsWith('LICENSE:')) cleanContent = credData.substring(8);
+                            else if (credData.startsWith('OTHER:')) cleanContent = credData.substring(6);
                             
                             return (
                               <div key={idx} className="space-y-4">
@@ -668,56 +664,31 @@ const PurchasesPage = () => {
                                   </div>
                                 </div>
                                 
-                                {/* Content Box */}
-                                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 max-h-64 overflow-y-auto">
-                                  {/* Email/Password Type */}
-                                  {credentialType === 'email_password' && (
+                                {/* Content Box - Shows ONLY the exact stored content */}
+                                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 overflow-auto" style={{ maxHeight: '300px' }}>
+                                  {credentialType === 'email_password' ? (
+                                    // Email/Password: show formatted
                                     <div className="space-y-4">
                                       <div>
                                         <p className="text-sm font-semibold text-gray-500 mb-2">Email</p>
-                                        <p className="font-mono text-gray-800 break-all">{displayContent.email}</p>
+                                        <p className="font-mono text-gray-800 break-all">{cleanContent.split(':')[0] || ''}</p>
                                       </div>
                                       <div>
                                         <p className="text-sm font-semibold text-gray-500 mb-2">Password</p>
-                                        <p className="font-mono text-gray-800 break-all">{displayContent.password}</p>
+                                        <p className="font-mono text-gray-800 break-all">{cleanContent.split(':').slice(1).join(':') || ''}</p>
                                       </div>
                                     </div>
-                                  )}
-                                  
-                                  {/* Cookie Type - show FULL content */}
-                                  {credentialType === 'cookie' && (
-                                    <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
-                                      {displayContent.cookie}
-                                    </pre>
-                                  )}
-                                  
-                                  {/* License Key Type */}
-                                  {credentialType === 'license_key' && (
-                                    <p className="font-mono text-gray-800 break-all">
-                                      {displayContent.license_key}
-                                    </p>
-                                  )}
-                                  
-                                  {/* Other Type */}
-                                  {credentialType === 'other' && (
-                                    <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
-                                      {displayContent.data}
+                                  ) : (
+                                    // Cookie/License/Other: show exact content only
+                                    <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all m-0">
+{cleanContent}
                                     </pre>
                                   )}
                                 </div>
                                 
                                 {/* Copy Button */}
                                 <button
-                                  onClick={() => {
-                                    const textToCopy = credentialType === 'cookie' 
-                                      ? displayContent.cookie 
-                                      : credentialType === 'license_key' 
-                                      ? displayContent.license_key 
-                                      : credentialType === 'other' 
-                                      ? displayContent.data 
-                                      : `${displayContent.email}:${displayContent.password}`;
-                                    copyToClipboard(textToCopy);
-                                  }}
+                                  onClick={() => copyToClipboard(cleanContent)}
                                   className={`w-full py-5 rounded-2xl font-bold text-xl text-white flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg ${
                                     credentialType === 'cookie' 
                                       ? 'bg-amber-500 hover:bg-amber-600'
