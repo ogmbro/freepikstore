@@ -12760,6 +12760,62 @@ async def approve_store_deposit(deposit_id: str):
     except Exception as e:
         logger.error(f"Failed to send approval notification: {e}")
     
+    # Send email notification to user
+    user_email = deposit.get('user_email')
+    if user_email and RESEND_API_KEY:
+        try:
+            settings = await get_settings()
+            shop_name = settings.get('shop_name', 'Ai Bazaar')
+            
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": user_email,
+                "subject": f"✅ Deposit Approved - {shop_name}",
+                "html": f"""
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <div style="background: linear-gradient(135deg, #10b981, #059669); padding: 30px; border-radius: 15px 15px 0 0; text-align: center;">
+                        <h1 style="color: white; margin: 0;">✅ Deposit Approved!</h1>
+                    </div>
+                    <div style="background: #f9fafb; padding: 30px; border-radius: 0 0 15px 15px;">
+                        <p style="font-size: 16px; color: #374151;">Hello <strong>{deposit.get('user_name', 'Customer')}</strong>,</p>
+                        <p style="font-size: 16px; color: #374151;">Your deposit has been approved and added to your wallet!</p>
+                        
+                        <div style="background: white; border-radius: 10px; padding: 20px; margin: 20px 0; border-left: 4px solid #10b981;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <td style="padding: 8px 0; color: #6b7280;">Amount:</td>
+                                    <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #10b981; font-size: 18px;">৳{amount:.2f}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px 0; color: #6b7280;">Payment Method:</td>
+                                    <td style="padding: 8px 0; text-align: right; color: #374151;">{deposit.get('payment_method', 'N/A')}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px 0; color: #6b7280;">Transaction ID:</td>
+                                    <td style="padding: 8px 0; text-align: right; color: #374151; font-family: monospace;">{deposit.get('transaction_id', 'N/A')}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        
+                        <p style="font-size: 14px; color: #6b7280; text-align: center;">
+                            Your new balance is now available in your wallet.
+                        </p>
+                        
+                        <div style="text-align: center; margin-top: 20px;">
+                            <p style="font-size: 14px; color: #6b7280;">Need help? Contact us:</p>
+                            <p style="font-size: 14px; color: #10b981;">WhatsApp: +8801618337868</p>
+                        </div>
+                    </div>
+                    <p style="text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px;">
+                        © {shop_name} - Thank you for your trust!
+                    </p>
+                </div>
+                """
+            })
+            logger.info(f"[DEPOSIT APPROVE] Email sent to {user_email}")
+        except Exception as e:
+            logger.error(f"Failed to send approval email: {e}")
+    
     return {"success": True, "message": "Deposit approved", "matched": result.matched_count, "modified": result.modified_count}
 
 @api_router.post("/admin/store-deposits/{deposit_id}/reject")
