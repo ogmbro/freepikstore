@@ -562,13 +562,19 @@ const PurchasesPage = () => {
                             let credentialType = 'email_password';
                             let displayContent = {};
                             
+                            // Check for explicit prefixes first
                             if (credData.startsWith('COOKIE:')) {
                               credentialType = 'cookie';
-                              const parts = credData.substring(7).split(':');
-                              displayContent = {
-                                cookie: parts[0] || '',
-                                description: parts.slice(1).join(':') || ''
-                              };
+                              const cookieContent = credData.substring(7);
+                              const lastColonIdx = cookieContent.lastIndexOf(':');
+                              if (lastColonIdx > 50) {
+                                displayContent = {
+                                  cookie: cookieContent.substring(0, lastColonIdx),
+                                  description: cookieContent.substring(lastColonIdx + 1)
+                                };
+                              } else {
+                                displayContent = { cookie: cookieContent, description: '' };
+                              }
                             } else if (credData.startsWith('LICENSE:')) {
                               credentialType = 'license_key';
                               const parts = credData.substring(8).split(':');
@@ -583,6 +589,18 @@ const PurchasesPage = () => {
                                 data: parts[0] || '',
                                 description: parts.slice(1).join(':') || ''
                               };
+                            } 
+                            // Auto-detect cookie format (Netscape cookie format patterns)
+                            else if (
+                              credData.includes('\tTRUE\t') || 
+                              credData.includes('\tFALSE\t') ||
+                              credData.includes('.freepik.com') ||
+                              credData.includes('GR_TOKEN') ||
+                              credData.includes('GR_REFRESH') ||
+                              (credData.length > 100 && !credData.includes('@'))
+                            ) {
+                              credentialType = 'cookie';
+                              displayContent = { cookie: credData, description: '' };
                             } else {
                               // Default: email:password format
                               const parts = credData.split(':');
@@ -598,7 +616,7 @@ const PurchasesPage = () => {
                                 key={idx}
                                 className={`p-3 rounded-lg ${isDark ? 'bg-zinc-800' : 'bg-slate-100'}`}
                               >
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                   {/* Email/Password Type */}
                                   {credentialType === 'email_password' && (
                                     <>
@@ -632,18 +650,18 @@ const PurchasesPage = () => {
                                   {/* Cookie Type */}
                                   {credentialType === 'cookie' && (
                                     <div>
-                                      <div className="flex items-center justify-between mb-1">
-                                        <span className={`text-xs font-medium ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-                                          Cookie:
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className={`text-sm font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                          🍪 Cookie
                                         </span>
                                         <button
                                           onClick={() => copyToClipboard(displayContent.cookie)}
-                                          className={`p-1.5 rounded-lg flex-shrink-0 ${isDark ? 'hover:bg-zinc-700' : 'hover:bg-slate-200'}`}
+                                          className={`px-3 py-1 text-xs font-medium rounded-lg ${isDark ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}
                                         >
-                                          <Copy className="h-4 w-4" />
+                                          📋 Copy
                                         </button>
                                       </div>
-                                      <div className={`text-xs font-mono break-all p-2 rounded max-h-32 overflow-y-auto ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
+                                      <div className={`text-xs font-mono break-all p-3 rounded-lg max-h-40 overflow-y-auto ${isDark ? 'bg-zinc-900 text-zinc-300' : 'bg-white text-slate-700 border border-slate-200'}`}>
                                         {displayContent.cookie}
                                       </div>
                                     </div>
