@@ -201,9 +201,13 @@ const PurchasesPage = () => {
     }
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    toast.success('Copied to clipboard!');
+  const copyToClipboard = async (text) => {
+    const success = await copyToClipboardFallback(text);
+    if (success) {
+      toast.success('Copied to clipboard!');
+    } else {
+      toast.error('Copy failed');
+    }
   };
 
   // Submit problem report for seller purchases
