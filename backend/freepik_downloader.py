@@ -1,6 +1,7 @@
 """
-Freepik Downloader - Python wrapper for Puppeteer-based download
-Uses Node.js Puppeteer with stealth plugin to bypass Freepik's bot detection
+Freepik Downloader - Pure Python implementation
+Uses curl_cffi with browser impersonation to download premium assets
+NO Node.js or Puppeteer required - works in any Python environment
 """
 
 import os
@@ -8,9 +9,9 @@ import re
 import json
 import asyncio
 import logging
-import subprocess
 from typing import Optional, Dict, Any
 from curl_cffi import requests as curl_requests
+from urllib.parse import urljoin, urlparse
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ FREEPIK_API_BASE = "https://api.freepik.com/v1"
 
 # Global state
 _cookies = {}
+_cookies_string = ""
 _proxy = None
 
 
@@ -30,8 +32,9 @@ def extract_resource_id(url: str) -> Optional[str]:
 
 def set_cookies_from_string(cookie_string: str):
     """Set cookies from a string (KEY=value; KEY2=value2 format)"""
-    global _cookies
+    global _cookies, _cookies_string
     _cookies = {}
+    _cookies_string = cookie_string
     for c in cookie_string.split("; "):
         if "=" in c:
             eq_idx = c.index("=")
