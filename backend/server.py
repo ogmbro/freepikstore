@@ -150,13 +150,22 @@ if sender_match:
     SENDER_EMAIL_ADDR = sender_match.group(2).strip()
 else:
     SENDER_NAME = "Ai Bazaar"
-    SENDER_EMAIL_ADDR = SENDER_EMAIL
+    # If no angle brackets, use email as-is
+    SENDER_EMAIL_ADDR = SENDER_EMAIL.strip()
+
+# Log email config for debugging
+logger.info(f"[EMAIL] BREVO_API_KEY configured: {bool(BREVO_API_KEY)}")
+logger.info(f"[EMAIL] SENDER_NAME: {SENDER_NAME}")
+logger.info(f"[EMAIL] SENDER_EMAIL_ADDR: {SENDER_EMAIL_ADDR}")
 
 def send_email(to_email: str, subject: str, html_content: str) -> bool:
     """Send email via Brevo API (fast) or fallback to Resend API"""
+    logger.info(f"[EMAIL] Attempting to send email to {to_email}")
+    
     # Try Brevo API first (faster than Resend free tier)
     if BREVO_API_KEY:
         try:
+            logger.info(f"[EMAIL] Using Brevo API...")
             response = requests.post(
                 "https://api.brevo.com/v3/smtp/email",
                 headers={
@@ -172,13 +181,14 @@ def send_email(to_email: str, subject: str, html_content: str) -> bool:
                 },
                 timeout=15
             )
+            logger.info(f"[EMAIL] Brevo response: {response.status_code} - {response.text[:200]}")
             if response.status_code in [200, 201]:
-                logger.info(f"Email sent via Brevo API to {to_email}")
+                logger.info(f"[EMAIL] ✅ Email sent via Brevo to {to_email}")
                 return True
             else:
-                logger.warning(f"Brevo API failed ({response.status_code}): {response.text[:200]}")
+                logger.warning(f"[EMAIL] ❌ Brevo failed ({response.status_code}): {response.text[:200]}")
         except Exception as e:
-            logger.warning(f"Brevo API error: {e}")
+            logger.warning(f"[EMAIL] ❌ Brevo error: {e}")
     
     # Fallback to Resend API
     if RESEND_API_KEY:
