@@ -24,8 +24,10 @@ const WalletPage = () => {
       navigate('/store/login');
       return;
     }
+    // Refresh user data to get latest balance
+    if (refreshUser) refreshUser();
     fetchTransactions();
-  }, [isLoggedIn, navigate, user]);
+  }, [isLoggedIn, navigate]);
 
   const fetchTransactions = async () => {
     if (!user?.id) return;
