@@ -582,7 +582,7 @@ const PurchasesPage = () => {
                     {/* Seller Purchase Credentials */}
                     {purchase.source === 'seller' && purchase.purchased_items && purchase.purchased_items.length > 0 && (
                       <div className={`mt-4 pt-3 border-t ${isDark ? 'border-zinc-800' : 'border-slate-100'}`}>
-                        <p className={`text-sm font-medium mb-3 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
+                        <p className={`text-lg font-medium mb-4 ${isDark ? 'text-zinc-300' : 'text-slate-700'}`}>
                           Your login details:
                         </p>
                         <div className="space-y-4">
@@ -611,35 +611,32 @@ const PurchasesPage = () => {
                             }
                             
                             return (
-                              <div 
-                                key={idx}
-                                className={`rounded-2xl overflow-hidden ${isDark ? 'bg-zinc-800 border border-zinc-700' : 'bg-white border border-slate-200 shadow-sm'}`}
-                              >
-                                {/* Header */}
-                                <div className={`px-4 py-3 ${
+                              <div key={idx} className="space-y-4">
+                                {/* Login Type Header Card */}
+                                <div className={`p-5 rounded-2xl ${
                                   credentialType === 'cookie' 
-                                    ? (isDark ? 'bg-amber-900/30' : 'bg-amber-50')
+                                    ? 'bg-amber-50 border border-amber-100'
                                     : credentialType === 'license_key'
-                                    ? (isDark ? 'bg-blue-900/30' : 'bg-blue-50')
+                                    ? 'bg-blue-50 border border-blue-100'
                                     : credentialType === 'other'
-                                    ? (isDark ? 'bg-purple-900/30' : 'bg-purple-50')
-                                    : (isDark ? 'bg-emerald-900/30' : 'bg-emerald-50')
+                                    ? 'bg-purple-50 border border-purple-100'
+                                    : 'bg-emerald-50 border border-emerald-100'
                                 }`}>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xl">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-3xl">
                                       {credentialType === 'cookie' ? '🍪' 
                                         : credentialType === 'license_key' ? '🔑' 
                                         : credentialType === 'other' ? '📄'
                                         : '📧'}
                                     </span>
-                                    <span className={`text-sm font-bold ${
+                                    <span className={`text-xl font-semibold ${
                                       credentialType === 'cookie' 
-                                        ? (isDark ? 'text-amber-400' : 'text-amber-700')
+                                        ? 'text-amber-600'
                                         : credentialType === 'license_key'
-                                        ? (isDark ? 'text-blue-400' : 'text-blue-700')
+                                        ? 'text-blue-600'
                                         : credentialType === 'other'
-                                        ? (isDark ? 'text-purple-400' : 'text-purple-700')
-                                        : (isDark ? 'text-emerald-400' : 'text-emerald-700')
+                                        ? 'text-purple-600'
+                                        : 'text-emerald-600'
                                     }`}>
                                       {credentialType === 'cookie' ? 'Login Type: Cookie' 
                                         : credentialType === 'license_key' ? 'Login Type: License Key'
@@ -650,77 +647,67 @@ const PurchasesPage = () => {
                                 </div>
                                 
                                 {/* Content Box */}
-                                <div className="p-4">
+                                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5">
                                   {/* Email/Password Type */}
                                   {credentialType === 'email_password' && (
-                                    <div className="space-y-3">
+                                    <div className="space-y-4">
                                       <div>
-                                        <p className={`text-xs font-semibold mb-1.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>Email</p>
-                                        <div className={`p-3 rounded-xl font-mono text-sm break-all ${isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'}`}>
-                                          {displayContent.email}
-                                        </div>
+                                        <p className="text-sm font-semibold text-gray-500 mb-2">Email</p>
+                                        <p className="font-mono text-gray-800 break-all">{displayContent.email}</p>
                                       </div>
                                       <div>
-                                        <p className={`text-xs font-semibold mb-1.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>Password</p>
-                                        <div className={`p-3 rounded-xl font-mono text-sm break-all ${isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'}`}>
-                                          {displayContent.password}
-                                        </div>
+                                        <p className="text-sm font-semibold text-gray-500 mb-2">Password</p>
+                                        <p className="font-mono text-gray-800 break-all">{displayContent.password}</p>
                                       </div>
                                     </div>
                                   )}
                                   
                                   {/* Cookie Type */}
                                   {credentialType === 'cookie' && (
-                                    <div className={`p-3 rounded-xl font-mono text-xs break-all max-h-60 overflow-y-auto ${
-                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
-                                    }`}>
+                                    <p className="font-mono text-gray-800 break-all leading-relaxed">
                                       {displayContent.cookie}
-                                    </div>
+                                    </p>
                                   )}
                                   
                                   {/* License Key Type */}
                                   {credentialType === 'license_key' && (
-                                    <div className={`p-3 rounded-xl font-mono text-sm break-all ${
-                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
-                                    }`}>
+                                    <p className="font-mono text-gray-800 break-all">
                                       {displayContent.license_key}
-                                    </div>
+                                    </p>
                                   )}
                                   
                                   {/* Other Type */}
                                   {credentialType === 'other' && (
-                                    <div className={`p-3 rounded-xl font-mono text-sm break-all max-h-60 overflow-y-auto ${
-                                      isDark ? 'bg-zinc-900 border border-zinc-700 text-zinc-100' : 'bg-slate-50 border border-slate-200 text-slate-800'
-                                    }`}>
+                                    <p className="font-mono text-gray-800 break-all leading-relaxed">
                                       {displayContent.data}
-                                    </div>
+                                    </p>
                                   )}
-                                  
-                                  {/* Copy Button */}
-                                  <button
-                                    onClick={() => {
-                                      const textToCopy = credentialType === 'cookie' 
-                                        ? displayContent.cookie 
-                                        : credentialType === 'license_key' 
-                                        ? displayContent.license_key 
-                                        : credentialType === 'other' 
-                                        ? displayContent.data 
-                                        : `${displayContent.email}:${displayContent.password}`;
-                                      copyToClipboard(textToCopy);
-                                    }}
-                                    className={`w-full mt-4 py-3.5 rounded-xl font-semibold text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
-                                      credentialType === 'cookie' 
-                                        ? 'bg-amber-500 hover:bg-amber-600'
-                                        : credentialType === 'license_key'
-                                        ? 'bg-blue-500 hover:bg-blue-600'
-                                        : credentialType === 'other'
-                                        ? 'bg-purple-500 hover:bg-purple-600'
-                                        : 'bg-emerald-500 hover:bg-emerald-600'
-                                    }`}
-                                  >
-                                    📋 Copy {credentialType === 'cookie' ? 'Cookie' : credentialType === 'license_key' ? 'Key' : credentialType === 'other' ? 'Data' : 'All'}
-                                  </button>
                                 </div>
+                                
+                                {/* Copy Button */}
+                                <button
+                                  onClick={() => {
+                                    const textToCopy = credentialType === 'cookie' 
+                                      ? displayContent.cookie 
+                                      : credentialType === 'license_key' 
+                                      ? displayContent.license_key 
+                                      : credentialType === 'other' 
+                                      ? displayContent.data 
+                                      : `${displayContent.email}:${displayContent.password}`;
+                                    copyToClipboard(textToCopy);
+                                  }}
+                                  className={`w-full py-5 rounded-2xl font-bold text-xl text-white flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg ${
+                                    credentialType === 'cookie' 
+                                      ? 'bg-amber-500 hover:bg-amber-600'
+                                      : credentialType === 'license_key'
+                                      ? 'bg-blue-500 hover:bg-blue-600'
+                                      : credentialType === 'other'
+                                      ? 'bg-purple-500 hover:bg-purple-600'
+                                      : 'bg-emerald-500 hover:bg-emerald-600'
+                                  }`}
+                                >
+                                  📋 Copy {credentialType === 'cookie' ? 'Cookie' : credentialType === 'license_key' ? 'Key' : credentialType === 'other' ? 'Data' : 'All'}
+                                </button>
                               </div>
                             );
                           })}
