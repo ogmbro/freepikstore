@@ -609,11 +609,18 @@ const FreepikDownloaderPage = () => {
                   >
                     <div className="flex items-center gap-2 text-red-700">
                       <AlertCircle className="w-5 h-5" />
-                      <span className="font-medium">Free Download Used</span>
+                      <span className="font-medium">Insufficient Balance</span>
                     </div>
                     <p className="text-red-600 text-sm mt-1">
-                      Need {downloadPrice} BDT but only have {userBalance.toFixed(2)} BDT.
+                      Need ৳{downloadPrice} but only have ৳{userBalance.toFixed(2)}
                     </p>
+                    <button
+                      onClick={() => navigate('/store/deposit')}
+                      className="mt-3 w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Wallet className="w-4 h-4" />
+                      Add Funds
+                    </button>
                   </motion.div>
                 )}
 
