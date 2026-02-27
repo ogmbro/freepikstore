@@ -17836,10 +17836,20 @@ _Please add new cookies or remove this account._"""
                 if not is_free_download:
                     user_balance = user.get('balance', 0)
                     new_balance = user_balance - download_price
-                    await db.users.update_one(
-                        {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+                    
+                    # Update balance in the correct collection
+                    # First try store_users (web users), then telegram users
+                    store_result = await db.store_users.update_one(
+                        {"$or": [{"id": str(user_id)}, {"email": str(user_id)}]},
                         {"$set": {"balance": new_balance}}
                     )
+                    
+                    # If no store user was updated, try telegram users
+                    if store_result.modified_count == 0:
+                        await db.users.update_one(
+                            {"$or": [{"telegram_id": str(user_id)}, {"id": str(user_id)}]},
+                            {"$set": {"balance": new_balance}}
+                        )
                 
                 # Log the download
                 await db.download_logs.insert_one({
