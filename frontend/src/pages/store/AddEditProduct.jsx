@@ -294,9 +294,10 @@ const AddEditProduct = () => {
         });
         toast.success('Product updated!');
         
-        // Add stock if any in list
+        // Add stock if any in list (editing existing product)
         if (stockList.length > 0 && formData.deliveryType === 'instant') {
-          const credentials = stockList.map(s => s.formatted).join('\n');
+          // Use ||| separator to preserve newlines in cookies/credentials
+          const credentials = stockList.map(s => s.formatted).join('|||');
           await axios.post(`${API_URL}/api/seller/products/${productId}/stock`, 
             new URLSearchParams({
               seller_id: seller.id,
@@ -313,9 +314,10 @@ const AddEditProduct = () => {
         });
         productIdToUse = res.data.product.id;
         
-        // Add stock if any in list
+        // Add stock if any in list (new product)
         if (stockList.length > 0 && formData.deliveryType === 'instant') {
-          const credentials = stockList.map(s => s.formatted).join('\n');
+          // Use ||| separator to preserve newlines in cookies/credentials
+          const credentials = stockList.map(s => s.formatted).join('|||');
           await axios.post(`${API_URL}/api/seller/products/${productIdToUse}/stock`, 
             new URLSearchParams({
               seller_id: seller.id,
