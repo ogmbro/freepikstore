@@ -32,7 +32,7 @@ const WalletPage = () => {
   const fetchTransactions = async () => {
     if (!user?.id) return;
     try {
-      const response = await axios.get(`${API_URL}/api/store/user/transactions?user_id=${user.id}`);
+      const response = await axios.get(`${API_URL}/api/store/transactions?user_id=${user.id}`);
       setTransactions(response.data.transactions || []);
     } catch (error) {
       console.error('Failed to fetch transactions:', error);
