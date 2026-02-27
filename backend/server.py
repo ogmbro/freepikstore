@@ -2338,9 +2338,8 @@ _Account details forwarded below 👇_"""
                                                 parse_mode='Markdown'
                                             )
                                             
-                                            # Forward the actual cookie content as a file
+                            # Forward the actual cookie content as a file
                                             if stock_details and stock_details.get('file_content'):
-                                                import base64
                                                 cookie_content = base64.b64decode(stock_details['file_content']).decode('utf-8', errors='replace')
                                                 
                                                 # Send as document
