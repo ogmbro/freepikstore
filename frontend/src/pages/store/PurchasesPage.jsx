@@ -684,11 +684,11 @@ const PurchasesPage = () => {
                                     </div>
                                   )}
                                   
-                                  {/* Cookie Type */}
+                                  {/* Cookie Type - show FULL content */}
                                   {credentialType === 'cookie' && (
-                                    <p className="font-mono text-gray-800 break-all leading-relaxed">
+                                    <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
                                       {displayContent.cookie}
-                                    </p>
+                                    </pre>
                                   )}
                                   
                                   {/* License Key Type */}
@@ -700,9 +700,9 @@ const PurchasesPage = () => {
                                   
                                   {/* Other Type */}
                                   {credentialType === 'other' && (
-                                    <p className="font-mono text-gray-800 break-all leading-relaxed">
+                                    <pre className="font-mono text-sm text-gray-800 whitespace-pre-wrap break-all leading-relaxed">
                                       {displayContent.data}
-                                    </p>
+                                    </pre>
                                   )}
                                 </div>
                                 
