@@ -337,61 +337,87 @@ const DepositPage = () => {
                     
                     <h4 className="text-lg font-bold mt-6 mb-4 uppercase tracking-wide">Instructions</h4>
                     
-                    <div className="space-y-4 text-sm">
-                      <div className="flex gap-3">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <p>
-                          <span className="text-yellow-300 font-bold">*247#</span> ডায়াল করে আপনার{' '}
-                          <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনুতে যান অথবা{' '}
-                          <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> অ্যাপে যান।
-                        </p>
+                    {/* Custom instructions if provided */}
+                    {selectedMethod.instructions ? (
+                      <div className="space-y-3 text-sm whitespace-pre-wrap">
+                        {selectedMethod.instructions}
                       </div>
-                      
-                      <div className="flex gap-3">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <p>
-                          <span className="font-bold">"Send Money"</span> -এ ক্লিক করুন।
-                        </p>
-                      </div>
-                      
-                      <div className="flex gap-3 items-start">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <div className="flex-1">
-                          <p className="mb-2">প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন:</p>
-                          <div className="flex items-center gap-2">
-                            <span className="text-yellow-300 font-bold text-lg">{selectedMethod.number}</span>
-                            <button
-                              onClick={() => handleCopy(selectedMethod.number)}
-                              className="px-3 py-1 bg-gray-700/50 hover:bg-gray-700 rounded-lg text-xs flex items-center gap-1 transition-colors"
-                            >
-                              <Copy className="h-3 w-3" />
-                              Copy
-                            </button>
+                    ) : (
+                      /* Default Bengali instructions */
+                      <div className="space-y-4 text-sm">
+                        <div className="flex gap-3">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <p>
+                            <span className="text-yellow-300 font-bold">*247#</span> ডায়াল করে আপনার{' '}
+                            <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনুতে যান অথবা{' '}
+                            <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> অ্যাপে যান।
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-3">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <p>
+                            <span className="font-bold">"Send Money"</span> -এ ক্লিক করুন।
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-3 items-start">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <div className="flex-1">
+                            <p className="mb-2">প্রাপক নম্বর হিসেবে এই নম্বরটি লিখুন:</p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-yellow-300 font-bold text-lg">{selectedMethod.number}</span>
+                              <button
+                                onClick={() => handleCopy(selectedMethod.number)}
+                                className="px-3 py-1 bg-gray-700/50 hover:bg-gray-700 rounded-lg text-xs flex items-center gap-1 transition-colors"
+                              >
+                                <Copy className="h-3 w-3" />
+                                Copy
+                              </button>
+                            </div>
                           </div>
                         </div>
+                        
+                        <div className="flex gap-3">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <p>
+                            টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span>
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-3">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <p>
+                            নিশ্চিত করতে এখন আপনার <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনু পিন লিখুন।
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-3">
+                          <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
+                          <p>
+                            সবকিছু ঠিক থাকলে, আপনি <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> থেকে একটি নিশ্চিতকরণ বার্তা পাবেন।
+                          </p>
+                        </div>
                       </div>
-                      
-                      <div className="flex gap-3">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <p>
-                          টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span>
-                        </p>
+                    )}
+                    
+                    {/* Always show number with copy button */}
+                    {selectedMethod.instructions && (
+                      <div className="mt-4 p-3 bg-white/10 rounded-lg">
+                        <p className="text-xs text-pink-200 mb-1">প্রাপক নম্বর:</p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-yellow-300 font-bold text-lg">{selectedMethod.number}</span>
+                          <button
+                            onClick={() => handleCopy(selectedMethod.number)}
+                            className="px-3 py-1 bg-gray-700/50 hover:bg-gray-700 rounded-lg text-xs flex items-center gap-1 transition-colors"
+                          >
+                            <Copy className="h-3 w-3" />
+                            Copy
+                          </button>
+                        </div>
+                        <p className="text-xs text-pink-200 mt-2">টাকার পরিমাণ: <span className="text-yellow-300 font-bold">{amount}</span></p>
                       </div>
-                      
-                      <div className="flex gap-3">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <p>
-                          নিশ্চিত করতে এখন আপনার <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> মোবাইল মেনু পিন লিখুন।
-                        </p>
-                      </div>
-                      
-                      <div className="flex gap-3">
-                        <span className="w-2 h-2 rounded-full bg-white mt-2 flex-shrink-0"></span>
-                        <p>
-                          সবকিছু ঠিক থাকলে, আপনি <span className="font-bold">{selectedMethod.name.toUpperCase()}</span> থেকে একটি নিশ্চিতকরণ বার্তা পাবেন।
-                        </p>
-                      </div>
-                    </div>
+                    )}
                   </div>
                   
                   {/* Submit button */}
