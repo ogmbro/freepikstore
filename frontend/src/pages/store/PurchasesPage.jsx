@@ -13,28 +13,50 @@ import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-// Fallback copy function that works in all browsers
+// Fallback copy function that works in all browsers including mobile
 const copyToClipboardFallback = async (text) => {
-  try {
-    // Try modern API first
-    if (navigator.clipboard && window.isSecureContext) {
+  // Method 1: Modern Clipboard API
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
       await navigator.clipboard.writeText(text);
       return true;
+    } catch (err) {
+      console.log('Clipboard API failed, trying fallback');
     }
-    // Fallback for older browsers or non-secure contexts
+  }
+  
+  // Method 2: execCommand fallback
+  try {
     const textArea = document.createElement('textarea');
     textArea.value = text;
-    textArea.style.position = 'fixed';
-    textArea.style.left = '-999999px';
-    textArea.style.top = '-999999px';
+    textArea.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:none;outline:none;boxShadow:none;background:transparent;';
     document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
+    
+    // iOS specific
+    if (navigator.userAgent.match(/ipad|iphone/i)) {
+      const range = document.createRange();
+      range.selectNodeContents(textArea);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      textArea.setSelectionRange(0, 999999);
+    } else {
+      textArea.select();
+    }
+    
     const success = document.execCommand('copy');
     document.body.removeChild(textArea);
-    return success;
+    if (success) return true;
   } catch (err) {
-    console.error('Copy failed:', err);
+    console.log('execCommand failed');
+  }
+  
+  // Method 3: Show manual copy prompt
+  try {
+    window.prompt('Copy this text manually (Ctrl+C):', text);
+    return true;
+  } catch (err) {
+    console.error('All copy methods failed:', err);
     return false;
   }
 };
