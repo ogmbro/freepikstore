@@ -197,7 +197,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         return {"error": "No cookies configured. Add Freepik cookies in admin panel."}
     
     try:
-        # Build headers that mimic a real browser
+        # Build headers that mimic a real browser - CRITICAL for bypassing bot detection
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
@@ -214,7 +214,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
             'Sec-Ch-Ua-Platform': '"Windows"',
         }
         
-        # Step 1: Visit the resource page to get session/tokens
+        # Step 1: Visit the resource page to establish session
         logger.info(f"[FREEPIK-DL] Step 1: Visiting resource page...")
         page_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
             original_url,
@@ -233,58 +233,59 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         for cookie in response_cookies:
             _cookies[cookie.name] = cookie.value
         
-        # Rebuild cookie string
+        # Rebuild cookie string with updated cookies
         updated_cookie_string = "; ".join([f"{k}={v}" for k, v in _cookies.items()])
         headers['Cookie'] = updated_cookie_string
         
-        # Step 2: Try different download endpoints
-        download_endpoints = [
-            # Direct download API endpoint
-            f"https://www.freepik.com/api/download/resource/{resource_id}?format={fmt}",
-            f"https://www.freepik.com/download/{resource_id}/{fmt}",
-            # Legacy download endpoint
-            f"https://www.freepik.com/_xhr/download/{resource_id}?format={fmt}",
-            # Another common endpoint
-            f"https://contributor.freepik.com/api/download/{resource_id}?format={fmt}",
+        page_content = page_resp.text
+        download_url = None
+        filename = f"freepik_{resource_id}.{fmt}"
+        
+        # Step 2: Parse page to find download button data-download-href or direct link
+        logger.info(f"[FREEPIK-DL] Step 2: Looking for download links in page...")
+        
+        # Pattern 1: Look for download button data attributes
+        download_btn_patterns = [
+            r'data-download-href="([^"]+)"',
+            r'"downloadUrl"\s*:\s*"([^"]+)"',
+            r'"download_url"\s*:\s*"([^"]+)"',
+            r'"url"\s*:\s*"(https://[^"]*download[^"]*)"',
+            r'href="(/download[^"]*)"',
+            r'"href":"(/download[^"]*)"',
         ]
         
-        # Try XHR headers for API calls
+        for pattern in download_btn_patterns:
+            match = re.search(pattern, page_content)
+            if match:
+                potential_url = match.group(1).replace('\\/', '/').replace('\\u0026', '&')
+                logger.info(f"[FREEPIK-DL] Found potential URL via pattern: {potential_url[:80]}...")
+                if potential_url.startswith('/'):
+                    download_url = f"https://www.freepik.com{potential_url}"
+                else:
+                    download_url = potential_url
+                break
+        
+        # Step 3: Try the Freepik download flow endpoints
+        # Freepik uses specific download endpoints that return JSON with download URL
+        download_flow_endpoints = [
+            f"https://www.freepik.com/api/download/check/{resource_id}",
+            f"https://www.freepik.com/_next/data/static/download/{resource_id}.json",
+            f"https://www.freepik.com/api/v2/download/{resource_id}",
+            f"https://www.freepik.com/download/{resource_id}",
+        ]
+        
         xhr_headers = headers.copy()
         xhr_headers.update({
             'X-Requested-With': 'XMLHttpRequest',
             'Accept': 'application/json, text/plain, */*',
-            'Content-Type': 'application/json',
+            'Sec-Fetch-Dest': 'empty',
+            'Sec-Fetch-Mode': 'cors',
         })
         
-        download_url = None
-        filename = f"freepik_{resource_id}.{fmt}"
-        
-        # Step 2a: Try to find download button/link in the page
-        page_content = page_resp.text
-        
-        # Look for download URL patterns in the page
-        download_patterns = [
-            r'"downloadUrl"\s*:\s*"([^"]+)"',
-            r'"download_url"\s*:\s*"([^"]+)"',
-            r'data-download-url="([^"]+)"',
-            r'href="(https://[^"]*download[^"]*)"',
-            r'"url"\s*:\s*"(https://[^"]*(?:contributor|cdn)[^"]*\.(?:zip|eps|ai|psd|jpg|png)[^"]*)"',
-        ]
-        
-        for pattern in download_patterns:
-            match = re.search(pattern, page_content, re.IGNORECASE)
-            if match:
-                potential_url = match.group(1).replace('\\/', '/').replace('\\u0026', '&')
-                if 'download' in potential_url.lower() or any(ext in potential_url.lower() for ext in ['.zip', '.eps', '.ai', '.psd', '.jpg', '.png']):
-                    download_url = potential_url
-                    logger.info(f"[FREEPIK-DL] Found download URL in page content")
-                    break
-        
-        # Step 2b: Try API endpoints if no URL found in page
         if not download_url:
-            logger.info(f"[FREEPIK-DL] Step 2b: Trying API endpoints...")
+            logger.info(f"[FREEPIK-DL] Step 3: Trying download flow endpoints...")
             
-            for endpoint in download_endpoints:
+            for endpoint in download_flow_endpoints:
                 try:
                     resp = await loop.run_in_executor(None, lambda url=endpoint: sync_curl_get(
                         url,
@@ -295,16 +296,16 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                         allow_redirects=False
                     ))
                     
-                    logger.info(f"[FREEPIK-DL] Endpoint {endpoint[:60]}... returned {resp.status_code}")
+                    logger.info(f"[FREEPIK-DL] Endpoint {endpoint[:50]}... returned {resp.status_code}")
                     
-                    # Check for redirect to download URL
+                    # Check for redirect to CDN download
                     if resp.status_code in [301, 302, 303, 307, 308]:
                         download_url = resp.headers.get('Location')
                         if download_url:
-                            logger.info(f"[FREEPIK-DL] Got redirect to download URL")
+                            logger.info(f"[FREEPIK-DL] Got redirect URL")
                             break
                     
-                    # Check for JSON response with download URL
+                    # Check JSON response
                     if resp.status_code == 200:
                         try:
                             data = resp.json()
@@ -313,85 +314,113 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                                 data.get('download_url') or 
                                 data.get('downloadUrl') or
                                 data.get('data', {}).get('url') or
-                                data.get('data', {}).get('download_url')
+                                data.get('data', {}).get('download_url') or
+                                data.get('pageProps', {}).get('downloadUrl')
                             )
                             if download_url:
                                 filename = data.get('filename') or data.get('data', {}).get('filename') or filename
-                                logger.info(f"[FREEPIK-DL] Got download URL from JSON response")
+                                logger.info(f"[FREEPIK-DL] Got URL from JSON: {download_url[:60]}...")
                                 break
                         except:
-                            # Not JSON, maybe direct file download
+                            # Check if it's a direct file download
                             content_type = resp.headers.get('Content-Type', '')
-                            if 'application/zip' in content_type or 'image/' in content_type or 'application/postscript' in content_type:
-                                logger.info(f"[FREEPIK-DL] Direct file download from endpoint")
-                                return {"buffer": resp.content, "filename": filename}
-                            
+                            if any(t in content_type for t in ['application/zip', 'image/', 'application/postscript', 'application/octet-stream']):
+                                if len(resp.content) > 1000:
+                                    logger.info(f"[FREEPIK-DL] Direct file from endpoint ({len(resp.content)} bytes)")
+                                    return {"buffer": resp.content, "filename": filename}
                 except Exception as e:
-                    logger.warning(f"[FREEPIK-DL] Endpoint error: {e}")
+                    logger.debug(f"[FREEPIK-DL] Endpoint error: {e}")
                     continue
         
-        # Step 2c: Try POST request to download endpoint
+        # Step 4: Try direct download with format parameter
         if not download_url:
-            logger.info(f"[FREEPIK-DL] Step 2c: Trying POST download...")
-            try:
-                post_data = {"resource_id": resource_id, "format": fmt}
-                resp = await loop.run_in_executor(None, lambda: sync_curl_post(
-                    f"https://www.freepik.com/api/download/resource/{resource_id}",
-                    headers=xhr_headers,
-                    json=post_data,
-                    proxies=proxies,
-                    impersonate='chrome120',
-                    timeout=30
-                ))
-                
-                if resp.status_code == 200:
-                    try:
-                        data = resp.json()
-                        download_url = data.get('url') or data.get('download_url') or data.get('downloadUrl')
-                        if download_url:
-                            filename = data.get('filename', filename)
-                            logger.info(f"[FREEPIK-DL] Got download URL from POST request")
-                    except:
-                        pass
-            except Exception as e:
-                logger.warning(f"[FREEPIK-DL] POST download error: {e}")
+            logger.info(f"[FREEPIK-DL] Step 4: Trying direct format download...")
+            
+            format_endpoints = [
+                f"https://www.freepik.com/download/{resource_id}/{fmt}",
+                f"https://www.freepik.com/download/{resource_id}?format={fmt}",
+                f"https://www.freepik.com/api/download/resource/{resource_id}?format={fmt}",
+            ]
+            
+            for endpoint in format_endpoints:
+                try:
+                    resp = await loop.run_in_executor(None, lambda url=endpoint: sync_curl_get(
+                        url,
+                        headers=xhr_headers,
+                        proxies=proxies,
+                        impersonate='chrome120',
+                        timeout=60,
+                        allow_redirects=True
+                    ))
+                    
+                    logger.info(f"[FREEPIK-DL] Format endpoint returned {resp.status_code}, size={len(resp.content)}")
+                    
+                    # Check if we got the actual file
+                    content_type = resp.headers.get('Content-Type', '')
+                    if resp.status_code == 200 and len(resp.content) > 1000:
+                        if any(t in content_type for t in ['application/zip', 'image/', 'application/postscript', 'application/octet-stream']):
+                            # Got the file directly
+                            content_disposition = resp.headers.get('Content-Disposition', '')
+                            if 'filename=' in content_disposition:
+                                match = re.search(r'filename[*]?=["\']?([^"\';]+)', content_disposition)
+                                if match:
+                                    filename = match.group(1).strip()
+                            logger.info(f"[FREEPIK-DL] Downloaded {len(resp.content)} bytes directly")
+                            return {"buffer": resp.content, "filename": filename}
+                        
+                        # Try parsing as JSON
+                        try:
+                            data = resp.json()
+                            download_url = data.get('url') or data.get('download_url') or data.get('downloadUrl')
+                            if download_url:
+                                filename = data.get('filename', filename)
+                                break
+                        except:
+                            pass
+                except Exception as e:
+                    logger.debug(f"[FREEPIK-DL] Format endpoint error: {e}")
+                    continue
         
-        # Step 3: Download the file from the URL
+        # Step 5: Download from the URL we found
         if download_url:
-            logger.info(f"[FREEPIK-DL] Step 3: Downloading file from URL...")
+            logger.info(f"[FREEPIK-DL] Step 5: Downloading from URL...")
             
             # Handle relative URLs
             if download_url.startswith('/'):
                 download_url = f"https://www.freepik.com{download_url}"
             
+            # Use standard headers for CDN download
+            cdn_headers = {
+                'User-Agent': headers['User-Agent'],
+                'Accept': '*/*',
+                'Accept-Encoding': 'gzip, deflate, br',
+                'Referer': 'https://www.freepik.com/',
+            }
+            
             file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(
                 download_url,
-                headers=headers,
+                headers=cdn_headers,
                 proxies=proxies,
                 impersonate='chrome120',
                 timeout=120,
                 allow_redirects=True
             ))
             
-            if file_resp.status_code == 200:
-                content_length = len(file_resp.content)
-                if content_length > 1000:  # Minimum file size check
-                    logger.info(f"[FREEPIK-DL] Downloaded {content_length} bytes")
-                    
-                    # Try to get filename from Content-Disposition header
-                    content_disposition = file_resp.headers.get('Content-Disposition', '')
-                    if 'filename=' in content_disposition:
-                        match = re.search(r'filename[*]?=["\']?([^"\';]+)', content_disposition)
-                        if match:
-                            filename = match.group(1).strip()
-                    
-                    return {"buffer": file_resp.content, "filename": filename}
-                else:
-                    logger.warning(f"[FREEPIK-DL] File too small ({content_length} bytes), likely an error page")
+            if file_resp.status_code == 200 and len(file_resp.content) > 1000:
+                logger.info(f"[FREEPIK-DL] Downloaded {len(file_resp.content)} bytes")
+                
+                # Get filename from headers
+                content_disposition = file_resp.headers.get('Content-Disposition', '')
+                if 'filename=' in content_disposition:
+                    match = re.search(r'filename[*]?=["\']?([^"\';]+)', content_disposition)
+                    if match:
+                        filename = match.group(1).strip()
+                
+                return {"buffer": file_resp.content, "filename": filename}
             else:
-                logger.warning(f"[FREEPIK-DL] File download returned {file_resp.status_code}")
+                logger.warning(f"[FREEPIK-DL] Download failed: status={file_resp.status_code}, size={len(file_resp.content)}")
         
-        # If all methods failed, return error
+        # All methods failed
         logger.error("[FREEPIK-DL] All download methods failed")
         return {"error": "Could not download file. The cookie may be invalid or expired."}
         
