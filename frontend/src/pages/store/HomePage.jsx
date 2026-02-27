@@ -703,9 +703,28 @@ const HomePage = () => {
                             <span className="text-lg font-bold text-emerald-500">
                               ৳{product.price}
                             </span>
-                            <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                              {product.delivery_type === 'instant' ? 'Instant' : 'Manual'}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              {/* Credential Type Badge */}
+                              {product.credential_type && (
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                  product.credential_type === 'cookie' 
+                                    ? 'bg-amber-500/20 text-amber-500' 
+                                    : product.credential_type === 'license_key'
+                                    ? 'bg-blue-500/20 text-blue-500'
+                                    : product.credential_type === 'other'
+                                    ? 'bg-purple-500/20 text-purple-500'
+                                    : 'bg-emerald-500/20 text-emerald-500'
+                                }`}>
+                                  {product.credential_type === 'cookie' ? '🍪' 
+                                    : product.credential_type === 'license_key' ? '🔑' 
+                                    : product.credential_type === 'email_password' ? '📧'
+                                    : '📄'}
+                                </span>
+                              )}
+                              <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                                {product.delivery_type === 'instant' ? 'Instant' : 'Manual'}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
