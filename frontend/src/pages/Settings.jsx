@@ -157,6 +157,7 @@ export default function Settings() {
         bot_token: settings.bot_token,
         cryptopay_token: settings.cryptopay_token,
         // Freepik Settings
+        freepik_api_key: settings.freepik_api_key,
         freepik_download_price: settings.freepik_download_price,
         freepik_free_enabled: settings.freepik_free_enabled,
         freepik_free_daily_limit: settings.freepik_free_daily_limit,
