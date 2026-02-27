@@ -323,9 +323,9 @@ const DepositPage = () => {
               {/* bKash/Nagad style instructions */}
               {(selectedMethod.id === 'bkash' || selectedMethod.id === 'nagad') ? (
                 <div className="rounded-3xl overflow-hidden shadow-sm mb-4">
-                  {/* Pink header section */}
-                  <div className="bg-pink-500 p-6 text-white">
-                    <p className="text-sm mb-2 text-pink-100">
+                  {/* Header section - Pink for bKash, Orange for Nagad */}
+                  <div className={`${selectedMethod.id === 'nagad' ? 'bg-orange-500' : 'bg-pink-500'} p-6 text-white`}>
+                    <p className={`text-sm mb-2 ${selectedMethod.id === 'nagad' ? 'text-orange-100' : 'text-pink-100'}`}>
                       নোটঃ টাকা পাঠানোর ৫-১০ সেকেন্ড পর ভেরিফাই করবেন।
                     </p>
                     
