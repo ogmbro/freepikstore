@@ -540,6 +540,28 @@ const SellerProductPage = () => {
                 </span>
               </div>
             )}
+            {/* Credential Type */}
+            {product.credential_type && (
+              <div className="flex items-center gap-3">
+                <span className={`text-lg ${
+                  product.credential_type === 'cookie' ? 'text-amber-500' 
+                  : product.credential_type === 'license_key' ? 'text-blue-500'
+                  : product.credential_type === 'email_password' ? 'text-emerald-500'
+                  : 'text-purple-500'
+                }`}>
+                  {product.credential_type === 'cookie' ? '🍪' 
+                    : product.credential_type === 'license_key' ? '🔑' 
+                    : product.credential_type === 'email_password' ? '📧'
+                    : '📄'}
+                </span>
+                <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-400'}`}>
+                  {product.credential_type === 'cookie' ? 'Cookie Credential' 
+                    : product.credential_type === 'license_key' ? 'License Key'
+                    : product.credential_type === 'email_password' ? 'Email & Password'
+                    : 'Other Credential'}
+                </span>
+              </div>
+            )}
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-purple-500" />
               <span className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-gray-400'}`}>
