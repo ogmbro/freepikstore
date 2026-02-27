@@ -13156,6 +13156,20 @@ async def get_settings_api():
     
     return settings
 
+# Public settings (for frontend - no sensitive data)
+@api_router.get("/settings/public")
+async def get_public_settings():
+    """Get public settings for frontend (no sensitive data)"""
+    settings = await get_settings()
+    return {
+        "shop_name": settings.get("shop_name", "Ai Bazaar"),
+        "shop_logo": settings.get("shop_logo", ""),
+        "shop_tagline": settings.get("shop_tagline", ""),
+        "support_channels": settings.get("support_channels", {}),
+        "social_groups": settings.get("social_groups", {}),
+        "deposit_agent_username": settings.get("deposit_agent_username", "OGM010")
+    }
+
 @api_router.put("/admin/settings")
 async def update_settings(settings_update: SettingsUpdate):
     update_dict = {}
