@@ -16213,6 +16213,7 @@ class ProductFolderCreate(BaseModel):
     category_id: Optional[str] = None
     image_url: Optional[str] = None
     base_price: Optional[float] = 0
+    reseller_price: Optional[float] = None  # Special price for approved resellers
     is_active: bool = True
     featured: bool = False
     delivery_type: Optional[str] = "instant"  # 'instant' or 'manual'
