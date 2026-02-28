@@ -4364,6 +4364,14 @@ async def process_cookie_check(checking_msg, cookie_content: str):
                     plan_lower = result['plan'].lower() if result['plan'] else ''
                     is_free_plan = 'free' in plan_lower
                     
+                    # Check if it's a Business plan - mark as Team Owner
+                    is_business_plan = 'business' in plan_lower or 'enterprise' in plan_lower or 'team' in plan_lower
+                    if is_business_plan and result['status'] == 'active':
+                        result['account_type'] = 'Team Owner'
+                        if not result['team_name'] or result['team_name'] == 'N/A':
+                            result['team_name'] = 'Business Plan'
+                        logger.info(f"[Team Check] Detected Business plan: {result['plan']} -> Team Owner")
+                    
                     if result['status'] == 'active' and result['plan'] != 'N/A' and not is_free_plan:
                         result['premium'] = True
                     
