@@ -132,9 +132,9 @@ const LoginPage = () => {
         setPendingEmail(formData.email);
         setView('verify');
         if (response.data.email_sent) {
-          toast.success('Verification code sent to your email!');
+          toast.success('Verification code sent! Check your inbox and spam folder.');
         } else {
-          toast.info('Account created! Please check your email for verification code.');
+          toast.info('Account created! Please check your email (including spam) for verification code.');
         }
       }
     } catch (error) {
