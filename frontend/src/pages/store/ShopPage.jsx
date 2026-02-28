@@ -31,6 +31,7 @@ const itemVariants = {
 
 const ShopPage = () => {
   const { theme } = useTheme();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
