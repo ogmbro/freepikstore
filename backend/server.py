@@ -14971,13 +14971,8 @@ async def get_purchase_details(user_id: str, purchase_id: str):
     if not purchase:
         raise HTTPException(status_code=404, detail="Purchase not found")
     
-    # Decode credentials if present
-    cookie_text = ""
-    if purchase.get("credentials"):
-        try:
-            cookie_text = base64.b64decode(purchase["credentials"]).decode('utf-8', errors='replace')
-        except:
-            cookie_text = purchase.get("credentials", "")
+    # Return credentials as plain text (no decoding needed)
+    cookie_text = purchase.get("credentials", "")
     
     # Check warranty status
     warranty_active = False
