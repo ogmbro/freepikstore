@@ -1258,6 +1258,8 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 try:
                     # Format account type for display
                     type_short = "👥" if account_type == 'Team Owner' else "👤"
+                    # Show plan name for non-team accounts
+                    type_display = account_type if account_type in ['Team Owner', 'Team Member'] else (plan if plan and plan != 'N/A' else 'Individual')
                     
                     # Format credits for display
                     def format_num(num):
@@ -1276,7 +1278,7 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                         f"⏭️ Skipped: {skipped_count}\n"
                         f"━━━━━━━━━━━━━━━━━━━━\n"
                         f"📝 Last: `{email[:20]}...`\n"
-                        f"{type_short} Type: *{account_type}*\n"
+                        f"{type_short} Type: *{type_display}*\n"
                         f"💎 Credits: *{format_num(credits)}*",
                         parse_mode='Markdown'
                     )
