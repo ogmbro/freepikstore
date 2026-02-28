@@ -42,7 +42,7 @@ const colorGradients = {
 
 const HomePage = () => {
   const { theme, toggleTheme } = useTheme();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const { cartCount } = useCart();
   const navigate = useNavigate();
   const [featuredProducts, setFeaturedProducts] = useState([]);
