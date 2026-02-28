@@ -274,14 +274,21 @@ const StoreProducts = () => {
     setShowStockForm(false);
     setEditingStock(null);
     setStockForm({
+      delivery_type: 'instant',
+      credential_type: 'email_password',
       account_email: '',
       account_password: '',
+      cookie: '',
+      license_key: '',
+      custom_content: '',
       delivery_content: '',
       price: '',
+      reseller_price: '',
       credits: '',
       expiry_date: '',
       custom_image_url: '',
-      notes: ''
+      notes: '',
+      warranty_days: 30
     });
   };
 
