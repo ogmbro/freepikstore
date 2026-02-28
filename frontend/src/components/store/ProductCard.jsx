@@ -126,16 +126,31 @@ const ProductCard = ({ product, compact = false }) => {
         )}
 
         <div className="flex items-center justify-between mt-4">
-          <div className="flex items-baseline gap-1">
-            {product.min_price !== product.max_price && product.max_price ? (
+          <div className="flex flex-col">
+            {/* Show reseller price if available */}
+            {product.reseller_price ? (
               <>
+                <div className="flex items-baseline gap-2">
+                  <span className={`text-xl sm:text-lg font-bold ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                    ৳{product.reseller_price?.toFixed(0)}
+                  </span>
+                  <span className={`text-sm sm:text-xs line-through ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                    ৳{price?.toFixed(0)}
+                  </span>
+                </div>
+                <span className={`text-xs ${isDark ? 'text-violet-400' : 'text-violet-600'}`}>
+                  Reseller Price
+                </span>
+              </>
+            ) : product.min_price !== product.max_price && product.max_price ? (
+              <div className="flex items-baseline gap-1">
                 <span className={`text-xl sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   ৳{price?.toFixed(0)}
                 </span>
                 <span className={`text-sm sm:text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   - ৳{product.max_price?.toFixed(0)}
                 </span>
-              </>
+              </div>
             ) : (
               <span className={`text-xl sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 ৳{price?.toFixed(0)}
