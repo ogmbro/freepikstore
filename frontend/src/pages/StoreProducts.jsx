@@ -432,6 +432,21 @@ const StoreProducts = () => {
                   <p className="text-xs text-zinc-500 mt-1">Default price for stock items without custom price</p>
                 </div>
 
+                {/* Reseller Price */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+                    Reseller Price (৳) <span className="text-zinc-500 text-xs">(Optional)</span>
+                  </label>
+                  <input
+                    type="number"
+                    value={folderForm.reseller_price}
+                    onChange={(e) => setFolderForm(prev => ({ ...prev, reseller_price: e.target.value ? parseFloat(e.target.value) : '' }))}
+                    placeholder="Leave empty to use base price"
+                    className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-white"
+                  />
+                  <p className="text-xs text-violet-400 mt-1">Special price only visible to approved resellers</p>
+                </div>
+
                 {/* Delivery Type */}
                 <div>
                   <label className="block text-sm font-medium text-zinc-300 mb-1.5">Delivery Type</label>
