@@ -536,7 +536,7 @@ const AddEditProduct = () => {
               </button>
               
               <button
-                onClick={() => { setProductCreated(false); setCreatedProductId(null); setFormData({ name: '', description: '', price: '', category: '', newCategory: '', deliveryType: 'instant', credentialType: 'email_password', warrantyDays: 0, image: null, isActive: true }); setImagePreview(null); setStockList([]); }}
+                onClick={() => { setProductCreated(false); setCreatedProductId(null); setFormData({ name: '', description: '', price: '', resellerPrice: '', category: '', newCategory: '', deliveryType: 'instant', credentialType: 'email_password', warrantyDays: 0, image: null, isActive: true }); setImagePreview(null); setStockList([]); }}
                 className={`w-full py-3 font-medium rounded-xl border-2 border-dashed ${theme === 'light' ? 'border-gray-300 hover:border-emerald-500 text-gray-600' : 'border-gray-700 hover:border-emerald-500 text-gray-400'}`}
               >
                 Create Another Product
