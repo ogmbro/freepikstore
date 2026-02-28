@@ -361,6 +361,7 @@ class SellerProductCreate(BaseModel):
     name: str
     description: str
     price: float
+    reseller_price: Optional[float] = None  # Special price for approved resellers
     category: Optional[str] = None
     image_url: Optional[str] = None
     delivery_type: str = "instant"  # instant or manual
