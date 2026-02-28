@@ -7235,9 +7235,11 @@ Please deposit more funds to continue.
     # Check available stock - only accounts with credits >= 18k for resellers
     # Credits < 18k go to download cookies section
     # Fetch ALL available stock - keep checking until we find enough valid accounts
+    # Exclude payment failed/unpaid accounts
     available_stock = await db.stock.find({
         "sold": False,
-        "credits": {"$gte": 18000}  # Only 18k+ credits for resellers
+        "credits": {"$gte": 18000},  # Only 18k+ credits for resellers
+        "status": {"$nin": ["payment_failed", "unpaid", "cancelled", "suspended", "inactive"]}
     }, {"_id": 0}).to_list(None)  # No limit - check all stock
     
     if len(available_stock) == 0:
