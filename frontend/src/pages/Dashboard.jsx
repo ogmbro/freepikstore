@@ -105,7 +105,7 @@ export default function Dashboard() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-mono font-bold text-zinc-100 tracking-tight">Dashboard</h1>
-          <p className="text-zinc-500 mt-1">Welcome to AI Cookies Admin Panel</p>
+          <p className="text-zinc-500 mt-1">Welcome to Ai Bazaar Admin Panel</p>
         </div>
         
         <div className="flex items-center gap-3">
