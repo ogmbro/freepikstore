@@ -14253,6 +14253,7 @@ async def store_login(credentials: StoreUserLogin):
             "balance": user.get("balance", 0.0),
             "purchases_count": user.get("purchases_count", 0),
             "email_verified": user.get("email_verified", False),
+            "is_reseller": user.get("is_reseller", False),
             "created_at": user.get("created_at")
         }
     }
