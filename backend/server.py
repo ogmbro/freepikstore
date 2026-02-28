@@ -14374,6 +14374,12 @@ async def get_reseller_applications():
     applications = await db.reseller_applications.find({}, {"_id": 0}).sort("applied_at", -1).to_list(100)
     return {"applications": applications}
 
+@api_router.get("/admin/reseller-applications/count")
+async def get_reseller_applications_count():
+    """Get count of pending reseller applications"""
+    count = await db.reseller_applications.count_documents({"status": "pending"})
+    return {"count": count}
+
 @api_router.put("/admin/reseller-applications/{app_id}")
 async def update_reseller_application(app_id: str, status: str):
     """Update reseller application status (admin only)"""
