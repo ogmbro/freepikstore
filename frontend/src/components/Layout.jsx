@@ -51,17 +51,20 @@ export default function Layout({ children, onLogout }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [manualOrdersCount, setManualOrdersCount] = useState(0);
   const [sellerApplicationsCount, setSellerApplicationsCount] = useState(0);
+  const [resellerApplicationsCount, setResellerApplicationsCount] = useState(0);
 
   // Fetch manual orders count
   useEffect(() => {
     const fetchCount = async () => {
       try {
-        const [ordersRes, sellersRes] = await Promise.all([
+        const [ordersRes, sellersRes, resellersRes] = await Promise.all([
           axios.get(`${API_URL}/api/admin/manual-orders/count`),
-          axios.get(`${API_URL}/api/admin/seller-applications/count`)
+          axios.get(`${API_URL}/api/admin/seller-applications/count`),
+          axios.get(`${API_URL}/api/admin/reseller-applications/count`)
         ]);
         setManualOrdersCount(ordersRes.data.count || 0);
         setSellerApplicationsCount(sellersRes.data.count || 0);
+        setResellerApplicationsCount(resellersRes.data.count || 0);
       } catch (error) {
         console.error('Error fetching counts:', error);
       }
