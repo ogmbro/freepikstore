@@ -751,25 +751,52 @@ const HomePage = () => {
             >
               <div className="relative px-6 sm:px-10 py-10 sm:py-14">
                 <div className="max-w-2xl">
-                  <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${
-                    isDark ? 'text-white' : 'text-white'
-                  }`}>
-                    Become a Reseller
-                  </h2>
-                  <p className={`mb-6 ${isDark ? 'text-slate-300' : 'text-white/80'}`}>
-                    Get exclusive discounts up to 40% and earn commissions on every sale. Join our growing network of successful resellers.
-                  </p>
-                  <Link
-                    to="/store/reseller"
-                    className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
-                      isDark 
-                        ? 'bg-white text-slate-900 hover:bg-slate-100' 
-                        : 'bg-white text-violet-600 hover:bg-slate-100'
-                    }`}
-                    data-testid="reseller-cta"
-                  >
-                    Learn More <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  {/* Show different content based on reseller status */}
+                  {user?.is_reseller ? (
+                    <>
+                      <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${
+                        isDark ? 'text-white' : 'text-white'
+                      }`}>
+                        Sell Your Products
+                      </h2>
+                      <p className={`mb-6 ${isDark ? 'text-slate-300' : 'text-white/80'}`}>
+                        As an approved reseller, you can now start your own store and sell products to customers. Create your shop and start earning today!
+                      </p>
+                      <Link
+                        to="/store/become-seller"
+                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                          isDark 
+                            ? 'bg-white text-slate-900 hover:bg-slate-100' 
+                            : 'bg-white text-violet-600 hover:bg-slate-100'
+                        }`}
+                        data-testid="become-seller-cta"
+                      >
+                        <Store className="h-4 w-4" /> Become a Seller <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className={`text-2xl sm:text-3xl font-bold mb-4 ${
+                        isDark ? 'text-white' : 'text-white'
+                      }`}>
+                        Become a Reseller
+                      </h2>
+                      <p className={`mb-6 ${isDark ? 'text-slate-300' : 'text-white/80'}`}>
+                        Get exclusive discounts up to 40% and earn commissions on every sale. Join our growing network of successful resellers.
+                      </p>
+                      <Link
+                        to="/store/reseller"
+                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                          isDark 
+                            ? 'bg-white text-slate-900 hover:bg-slate-100' 
+                            : 'bg-white text-violet-600 hover:bg-slate-100'
+                        }`}
+                        data-testid="reseller-cta"
+                      >
+                        Learn More <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </>
+                  )}
                 </div>
 
                 {/* Decorative elements */}
