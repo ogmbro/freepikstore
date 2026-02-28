@@ -527,7 +527,13 @@ const PurchasesPage = () => {
 
                             {/* Action Buttons */}
                             <div className="flex flex-wrap gap-2">
-                              {/* Validate Button */}
+                              {/* Validate Button - Only for Freepik products */}
+                              {(purchase.product_name === 'Freepik' || 
+                                purchase.product_name === 'Premium' || 
+                                purchase.product_name === 'Business' ||
+                                purchase.product_name === 'Premium+' ||
+                                purchase.product_name === 'Enterprise' ||
+                                purchase.product_name?.toLowerCase().includes('freepik')) && (
                               <button
                                 onClick={() => validateAccount(purchase.id)}
                                 disabled={validating[purchase.id]}
@@ -545,9 +551,15 @@ const PurchasesPage = () => {
                                 )}
                                 {validating[purchase.id] ? 'Checking...' : 'Check Account'}
                               </button>
+                              )}
 
-                              {/* Refund Button */}
-                              {details?.can_refund && (
+                              {/* Refund Button - Only for Freepik products */}
+                              {details?.can_refund && (purchase.product_name === 'Freepik' || 
+                                purchase.product_name === 'Premium' || 
+                                purchase.product_name === 'Business' ||
+                                purchase.product_name === 'Premium+' ||
+                                purchase.product_name === 'Enterprise' ||
+                                purchase.product_name?.toLowerCase().includes('freepik')) && (
                                 <button
                                   onClick={() => requestRefund(purchase.id)}
                                   disabled={refunding[purchase.id]}
