@@ -14444,6 +14444,7 @@ async def get_store_products(category: str = None, sort: str = "newest", user_id
             "description": folder.get("description", ""),
             "category": folder.get("category_id", "ai-tools"),
             "price": folder_price,
+            "reseller_price": folder.get("reseller_price") if is_reseller else None,
             "original_price": folder.get("original_price"),
             "image": folder.get("image_url"),
             "credits": folder.get("credits"),
