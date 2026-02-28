@@ -42,14 +42,21 @@ const StoreProducts = () => {
   });
   
   const [stockForm, setStockForm] = useState({
+    delivery_type: 'instant', // 'instant' or 'manual'
+    credential_type: 'email_password', // 'email_password', 'cookie', 'license_key', 'custom'
     account_email: '',
     account_password: '',
+    cookie: '',
+    license_key: '',
+    custom_content: '',
     delivery_content: '',
     price: '',
+    reseller_price: '',
     credits: '',
     expiry_date: '',
     custom_image_url: '',
-    notes: ''
+    notes: '',
+    warranty_days: 30
   });
 
   useEffect(() => {
