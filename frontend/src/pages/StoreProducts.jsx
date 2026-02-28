@@ -156,11 +156,35 @@ const StoreProducts = () => {
     if (!selectedFolder) return;
 
     try {
+      // Build delivery content based on credential type
+      let deliveryContent = stockForm.delivery_content;
+      if (stockForm.credential_type === 'email_password') {
+        deliveryContent = `Email: ${stockForm.account_email}\nPassword: ${stockForm.account_password}`;
+      } else if (stockForm.credential_type === 'cookie') {
+        deliveryContent = stockForm.cookie;
+      } else if (stockForm.credential_type === 'license_key') {
+        deliveryContent = stockForm.license_key;
+      } else if (stockForm.credential_type === 'custom') {
+        deliveryContent = stockForm.custom_content;
+      }
+
       const data = {
-        ...stockForm,
         folder_id: selectedFolder.id,
+        delivery_type: stockForm.delivery_type,
+        credential_type: stockForm.credential_type,
+        account_email: stockForm.account_email,
+        account_password: stockForm.account_password,
+        cookie: stockForm.cookie,
+        license_key: stockForm.license_key,
+        custom_content: stockForm.custom_content,
+        delivery_content: deliveryContent,
         price: stockForm.price ? parseFloat(stockForm.price) : null,
-        credits: stockForm.credits ? parseInt(stockForm.credits) : null
+        reseller_price: stockForm.reseller_price ? parseFloat(stockForm.reseller_price) : null,
+        credits: stockForm.credits ? parseInt(stockForm.credits) : null,
+        expiry_date: stockForm.expiry_date,
+        custom_image_url: stockForm.custom_image_url,
+        notes: stockForm.notes,
+        warranty_days: stockForm.warranty_days || 30
       };
 
       if (editingStock) {
