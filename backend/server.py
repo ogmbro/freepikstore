@@ -5848,8 +5848,8 @@ Select an account based on credits:
                 type_display = f"💎 {plan}"
             elif "premium" in plan_lower:
                 type_display = f"⭐ {plan}"
-            elif "business" in plan_lower:
-                type_display = f"💼 {plan}"
+            elif "business" in plan_lower or "enterprise" in plan_lower:
+                type_display = f"👥 Team Owner"
             else:
                 type_display = f"⭐ {plan}"
         
