@@ -248,6 +248,7 @@ const StoreProducts = () => {
       category_id: '',
       image_url: '',
       base_price: 0,
+      reseller_price: '',
       is_active: true,
       featured: false,
       delivery_type: 'instant',
