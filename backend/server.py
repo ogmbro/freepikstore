@@ -15933,6 +15933,45 @@ async def stop_bot():
         return {"success": True, "message": "Bot stopped"}
     return {"success": True, "message": "Bot was not running"}
 
+@api_router.get("/bot/status")
+async def get_bot_status():
+    """Get current bot status"""
+    global telegram_app
+    is_running = False
+    if telegram_app:
+        try:
+            is_running = telegram_app.updater and telegram_app.updater.running
+        except:
+            is_running = False
+    return {
+        "running": is_running,
+        "message": "Bot is running" if is_running else "Bot is stopped"
+    }
+
+@api_router.post("/bot/restart")
+async def restart_bot():
+    """Restart the bot - stop then start"""
+    global telegram_app
+    
+    # Stop first
+    if telegram_app:
+        try:
+            if telegram_app.updater and telegram_app.updater.running:
+                await telegram_app.updater.stop()
+            await telegram_app.stop()
+            await telegram_app.shutdown()
+        except Exception as e:
+            logger.warning(f"Error stopping bot during restart: {e}")
+        finally:
+            telegram_app = None
+    
+    # Wait a moment
+    import asyncio
+    await asyncio.sleep(2)
+    
+    # Start again
+    return await start_bot()
+
 # ============== SLIDER MANAGEMENT APIs ==============
 
 class SliderCreate(BaseModel):
