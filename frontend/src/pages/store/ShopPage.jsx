@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import ProductCard from '../../components/store/ProductCard';
 import { Search, Filter, X, ChevronDown, Loader2, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
