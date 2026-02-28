@@ -219,6 +219,7 @@ const StoreProducts = () => {
       category_id: folder.category_id || '',
       image_url: folder.image_url || '',
       base_price: folder.base_price || 0,
+      reseller_price: folder.reseller_price || '',
       is_active: folder.is_active ?? true,
       featured: folder.featured ?? false,
       delivery_type: folder.delivery_type || 'instant',
