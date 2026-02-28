@@ -387,12 +387,12 @@ const ProductDetailPage = () => {
                               {product.name}
                             </p>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
-                              {item.warranty_days > 0 && (
+                              {(item.warranty_days || product.warranty_days) > 0 && (
                                 <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
                                   isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'
                                 }`}>
                                   <Shield className="h-3 w-3" />
-                                  {item.warranty_days} Day Warranty
+                                  {item.warranty_days || product.warranty_days} Day Warranty
                                 </span>
                               )}
                               {/* Credential Type Badge */}
