@@ -599,7 +599,7 @@ const PurchasesPage = () => {
 
                             {/* Report a Problem Button */}
                             <button
-                              onClick={() => setRefundModal({ open: true, purchaseId: purchase.id, productName: purchase.product_name })}
+                              onClick={() => setReportModal({ purchaseId: purchase.id, productName: purchase.product_name })}
                               className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                                 isDark 
                                   ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20' 
