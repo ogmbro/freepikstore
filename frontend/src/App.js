@@ -16,6 +16,7 @@ import StoreProducts from "./pages/StoreProducts";
 import SliderManagement from "./pages/SliderManagement";
 import CategoryManagement from "./pages/CategoryManagement";
 import ManualOrders from "./pages/ManualOrders";
+import ResellerApplications from "./pages/ResellerApplications";
 import Layout from "./components/Layout";
 import "@/App.css";
 
@@ -134,6 +135,7 @@ function App() {
                           <Route path="categories" element={<CategoryManagement />} />
                           <Route path="manual-orders" element={<ManualOrders />} />
                           <Route path="sellers" element={<SellerManagement />} />
+                          <Route path="reseller-applications" element={<ResellerApplications />} />
                           <Route path="products" element={<Products />} />
                           <Route path="users" element={<Users />} />
                           <Route path="deposits" element={<Deposits />} />
