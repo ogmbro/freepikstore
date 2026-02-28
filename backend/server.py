@@ -14377,10 +14377,32 @@ async def get_reseller_applications():
 @api_router.put("/admin/reseller-applications/{app_id}")
 async def update_reseller_application(app_id: str, status: str):
     """Update reseller application status (admin only)"""
+    # First get the application to find the user
+    application = await db.reseller_applications.find_one({"id": app_id})
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
     await db.reseller_applications.update_one(
         {"id": app_id},
         {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
+    
+    # If approved, set is_reseller on the user
+    if status == "approved":
+        user_id = application.get("user_id")
+        if user_id:
+            await db.store_users.update_one(
+                {"id": user_id},
+                {"$set": {"is_reseller": True}}
+            )
+    elif status == "rejected":
+        user_id = application.get("user_id")
+        if user_id:
+            await db.store_users.update_one(
+                {"id": user_id},
+                {"$set": {"is_reseller": False}}
+            )
+    
     return {"success": True}
 
 # Store Products
