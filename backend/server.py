@@ -961,14 +961,16 @@ Free accounts are rejected.
         else:
             downloads_display = ""
         
-        # Build team info
+        # Build team info - show plan type for non-team accounts
         team_info = ""
         if account_type == 'Team Owner':
             team_info = f"👥 Account: *Team Owner*\n🏢 Team: *{team_name}*\n👤 Members: *{team_members}*\n"
         elif account_type == 'Team Member':
             team_info = f"👥 Account: *Team Member*\n🏢 Team: *{team_name}*\n"
         else:
-            team_info = f"👤 Account: *Individual*\n"
+            # Show plan type for individual accounts (Premium, Pro, Essential, etc.)
+            plan_type_display = plan if plan and plan != 'N/A' else 'Individual'
+            team_info = f"👤 Account: *{plan_type_display}*\n"
         
         # Country flag
         country_flags = {
