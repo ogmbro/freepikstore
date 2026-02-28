@@ -16474,17 +16474,35 @@ async def add_product_stock(item: ProductStockCreate):
     if not folder:
         raise HTTPException(status_code=404, detail="Product folder not found")
     
+    # Build the delivery content based on credential type
+    delivery_content = item.delivery_content
+    if item.credential_type == "email_password" and item.account_email:
+        delivery_content = f"Email: {item.account_email}\nPassword: {item.account_password or ''}"
+    elif item.credential_type == "cookie" and item.cookie:
+        delivery_content = item.cookie
+    elif item.credential_type == "license_key" and item.license_key:
+        delivery_content = item.license_key
+    elif item.credential_type == "custom" and item.custom_content:
+        delivery_content = item.custom_content
+    
     item_data = {
         "id": secrets.token_hex(8),
         "folder_id": item.folder_id,
+        "delivery_type": item.delivery_type or "instant",
+        "credential_type": item.credential_type or "email_password",
         "account_email": item.account_email,
         "account_password": item.account_password,
-        "delivery_content": item.delivery_content,
+        "cookie": item.cookie,
+        "license_key": item.license_key,
+        "custom_content": item.custom_content,
+        "delivery_content": delivery_content,
         "price": item.price if item.price is not None else folder.get("base_price", 0),
+        "reseller_price": item.reseller_price,
         "credits": item.credits,
         "expiry_date": item.expiry_date,
         "custom_image_url": item.custom_image_url,
         "notes": item.notes,
+        "warranty_days": item.warranty_days or 30,
         "is_sold": item.is_sold,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
