@@ -17982,9 +17982,13 @@ async def download_freepik_asset(request: dict):
             if user_balance < download_price:
                 return {"error": f"Free limit reached. Need {download_price} BDT but have {user_balance:.2f} BDT"}
         
-        # Get ALL cookies from stock for rotation
+        # Get ALL cookies from stock for rotation (exclude unpaid/invalid accounts)
         stock_accounts = await db.stock.find(
-            {'sold': {'$ne': True}, 'file_content': {'$exists': True}},
+            {
+                'sold': {'$ne': True}, 
+                'file_content': {'$exists': True},
+                'status': {'$nin': ['payment_failed', 'unpaid', 'cancelled', 'suspended', 'inactive']}
+            },
             {'_id': 0}
         ).to_list(100)
         
