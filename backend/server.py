@@ -14773,6 +14773,9 @@ async def store_checkout(checkout_data: StoreCheckout):
             # Get folder info for warranty
             folder_info = await db.product_folders.find_one({"id": stock_item.get("folder_id")})
             
+            # Use stock item's warranty_days if set, otherwise use folder's warranty
+            stock_warranty = stock_item.get("warranty_days") or (folder_info.get("warranty_days", 30) if folder_info else 30)
+            
             purchased_items.append({
                 "product_id": stock_item["id"],
                 "product_name": stock_item.get("name", folder_info.get("name") if folder_info else "Product"),
@@ -14783,8 +14786,8 @@ async def store_checkout(checkout_data: StoreCheckout):
                 "plan_details": "N/A",
                 "validation": None,
                 "is_legacy": False,
-                "warranty_days": folder_info.get("warranty_days", 30) if folder_info else 30,
-                "delivery_type": folder_info.get("delivery_type", "instant") if folder_info else "instant"
+                "warranty_days": stock_warranty,
+                "delivery_type": stock_item.get("delivery_type") or (folder_info.get("delivery_type", "instant") if folder_info else "instant")
             })
         
         total_spent += item["price"]
