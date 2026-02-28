@@ -271,6 +271,11 @@ const AddEditProduct = () => {
       submitData.append('description', formData.description);
       submitData.append('price', parseFloat(formData.price));
       
+      // Add reseller price if provided
+      if (formData.resellerPrice) {
+        submitData.append('reseller_price', parseFloat(formData.resellerPrice));
+      }
+      
       // Handle category - either existing or new
       if (formData.newCategory) {
         submitData.append('new_category', formData.newCategory);
