@@ -1228,6 +1228,13 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 downloads_limit = validation.get('downloads_limit', 0)
                 downloads_used = validation.get('downloads_used', 0)
                 
+                # REJECT UNPAID/Payment Failed accounts
+                status_lower = status.lower() if status else ''
+                if status_lower in ['unpaid', 'payment_failed', 'cancelled', 'suspended', 'inactive', 'past_due']:
+                    invalid_count += 1
+                    logger.info(f"[/madd] Rejecting unpaid account: {email} - status: {status}")
+                    continue
+                
                 # Auto-set price for 18k-20k credits
                 custom_price = None
                 if 18000 <= credits <= 20000:
