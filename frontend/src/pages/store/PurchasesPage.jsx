@@ -456,7 +456,7 @@ const PurchasesPage = () => {
                               isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'
                             }`}>
                               <Shield className="h-3.5 w-3.5" />
-                              30-day warranty
+                              {purchase.warranty_days || 30}-day warranty
                             </span>
                           )}
                         </div>
