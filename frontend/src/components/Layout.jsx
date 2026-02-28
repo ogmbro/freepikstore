@@ -95,6 +95,7 @@ export default function Layout({ children, onLogout }) {
           const Icon = item.icon;
           const showBadge = item.showBadge && manualOrdersCount > 0;
           const showSellerBadge = item.showSellerBadge && sellerApplicationsCount > 0;
+          const showResellerBadge = item.showResellerBadge && resellerApplicationsCount > 0;
           
           return (
             <Link
@@ -118,6 +119,11 @@ export default function Layout({ children, onLogout }) {
               {showSellerBadge && (
                 <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500 text-black">
                   {sellerApplicationsCount}
+                </span>
+              )}
+              {showResellerBadge && (
+                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-violet-500 text-white">
+                  {resellerApplicationsCount}
                 </span>
               )}
             </Link>
