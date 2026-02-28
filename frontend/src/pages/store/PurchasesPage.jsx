@@ -580,8 +580,13 @@ const PurchasesPage = () => {
                               )}
                             </div>
 
-                            {/* Last Validation Result */}
-                            {details?.purchase?.last_check && (
+                            {/* Last Validation Result - Only for Freepik products */}
+                            {details?.purchase?.last_check && (purchase.product_name === 'Freepik' || 
+                              purchase.product_name === 'Premium' || 
+                              purchase.product_name === 'Business' ||
+                              purchase.product_name === 'Premium+' ||
+                              purchase.product_name === 'Enterprise' ||
+                              purchase.product_name?.toLowerCase().includes('freepik')) && (
                               <div className={`text-xs ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
                                 Last checked: {formatDate(details.purchase.last_check)} - 
                                 {details.purchase.last_check_valid ? (
