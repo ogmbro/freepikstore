@@ -14476,6 +14476,7 @@ async def get_store_products(category: str = None, sort: str = "newest", user_id
             "description": product.get("description", ""),
             "category": product.get("category", ""),
             "price": product.get("price", 0),
+            "reseller_price": product.get("reseller_price") if is_reseller else None,
             "original_price": None,
             "image": product.get("image_url"),
             "credits": None,
