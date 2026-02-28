@@ -242,10 +242,17 @@ const ProductDetailPage = () => {
                   </>
                 )}
               </div>
-              {product.warranty_days > 0 && (
+              {/* Only show warranty if product has it - but individual items may have different warranty */}
+              {(product.warranty_days > 0 || (product.stock_items && product.stock_items.some(item => item.warranty_days > 0))) && (
                 <div className="flex items-center gap-1.5">
                   <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-500" />
-                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>{product.warranty_days} Days Warranty</span>
+                  <span className={`text-sm ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+                    {/* Show stock item warranty if only one available, else show folder default */}
+                    {product.stock_items && product.stock_items.length === 1 && product.stock_items[0].warranty_days
+                      ? `${product.stock_items[0].warranty_days} Days Warranty`
+                      : `Up to ${product.warranty_days} Days Warranty`
+                    }
+                  </span>
                 </div>
               )}
             </div>
