@@ -160,7 +160,7 @@ const CheckoutPage = () => {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
-              to="/store/account"
+              to="/store/purchases"
               className="flex-1 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-colors"
             >
               View My Purchases
