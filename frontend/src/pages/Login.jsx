@@ -50,7 +50,7 @@ export default function Login({ onLogin }) {
             <Bot className="w-8 h-8 text-white" />
           </div>
           <CardTitle className="text-2xl font-mono tracking-tight text-zinc-100">
-            AI Cookies Admin
+            Ai Bazaar Admin
           </CardTitle>
           <p className="text-zinc-400 text-sm">
             Premium AI Tools Store Management
