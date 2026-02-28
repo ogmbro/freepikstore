@@ -13,13 +13,14 @@ English
 ## What Currently Exists
 Full-stack e-commerce platform with:
 - Monolithic FastAPI backend (`server.py`)
-- React frontend with admin panel
+- React frontend with admin panel (renamed to "Ai Bazaar Admin Panel")
 - Telegram bot integration
 - Freepik downloader (Pure Python - NO Node.js dependency)
 - Temporary file storage with 1-minute expiry for re-downloads
 - Admin notifications via Telegram
 - CryptoPay and ZiniPay payment integration
-- Resend email service
+- Brevo email service (primary) with Resend fallback
+- Reseller pricing system for approved resellers
 
 ## Key Features Implemented
 1. **Freepik Downloader (Refactored 2026-02-27)**
@@ -41,6 +42,16 @@ Full-stack e-commerce platform with:
    - Cookie-based authentication for premium accounts
    - Product credential display with copy functionality
    - Credential type badges on product cards
+
+5. **Reseller Pricing System (Added 2026-02-28)**
+   - Reseller Price field in Admin Product Management
+   - Reseller Price field in Seller Add/Edit Product
+   - API returns reseller_price only for approved resellers
+   - ProductCard displays reseller price with "Reseller Price" label
+   - If reseller price not set, resellers pay regular price
+
+6. **Branding Update (2026-02-28)**
+   - Admin panel renamed from "AI Cookies" to "Ai Bazaar Admin Panel"
 
 ## Architecture
 ```
@@ -66,15 +77,29 @@ Full-stack e-commerce platform with:
 - `GET /api/freepik/redownload/{download_id}` - Re-download from temp storage
 - `PUT /api/admin/settings` - Admin settings including Freepik API key
 - `GET /api/health` - Health check
+- `GET /api/store/products?user_id=xxx` - Returns reseller_price if user is approved reseller
+- `POST /api/admin/product-folders` - Create product with reseller_price
+- `PUT /api/admin/product-folders/{id}` - Update product with reseller_price
+- `POST /api/seller/products` - Seller create product with reseller_price
 
 ## Database Collections
-- `store_users` - Web users
+- `store_users` - Web users (includes `is_reseller` field)
 - `users` - Telegram users  
 - `stock` - Cookie/credential inventory
 - `freepik_downloads` - Download logs with temp file info
 - `settings` - App configuration
+- `product_folders` - Admin products (includes `reseller_price` field)
+- `seller_products` - Seller products (includes `reseller_price` field)
+- `reseller_applications` - Reseller applications
 
-## Current Status (2026-02-27)
+## Current Status (2026-02-28)
+
+### Completed Today
+- [x] Renamed admin panel to "Ai Bazaar Admin Panel"
+- [x] Added Reseller Price field to Admin Product Management
+- [x] Added Reseller Price field to Seller Product Management
+- [x] API returns reseller_price only for approved resellers
+- [x] ProductCard displays reseller price correctly
 
 ### P0 - Critical (Completed)
 - [x] Refactor Freepik downloader to Python-only (removes Node.js dependency)
@@ -82,6 +107,7 @@ Full-stack e-commerce platform with:
 ### P1 - High Priority (Pending)
 - [ ] Real-time balance updates across UI
 - [ ] Verify Telegram bot non-blocking fix
+- [ ] Verify unpaid accounts rejection fix
 
 ### P2 - Medium Priority (Backlog)
 - [ ] Refactor `server.py` into proper structure (routes/, bot/, services/)
@@ -95,7 +121,8 @@ Full-stack e-commerce platform with:
 - Freepik API (optional, for metadata)
 - CryptoPay
 - ZiniPay  
-- Resend (email)
+- Brevo (primary email - credentials hardcoded)
+- Resend (fallback email)
 
 ## Environment Variables Required
 - `MONGO_URL` - MongoDB connection
