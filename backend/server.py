@@ -16747,9 +16747,11 @@ async def get_store_product_folder_detail(folder_id: str):
         # Add folder info to each stock item for frontend display
         for item in stock_items_raw:
             item["product_name"] = folder.get("name", "Product")
-            item["warranty_days"] = folder.get("warranty_days", 30)
-            item["delivery_type"] = folder.get("delivery_type", "instant")
-            item["price"] = item.get("price", folder.get("base_price", 0))
+            # Use stock item's warranty_days if set, otherwise fall back to folder's warranty
+            if not item.get("warranty_days"):
+                item["warranty_days"] = folder.get("warranty_days", 30)
+            item["delivery_type"] = item.get("delivery_type") or folder.get("delivery_type", "instant")
+            item["price"] = item.get("price") or folder.get("base_price", 0)
             item["is_legacy"] = False
         
         stock_items = stock_items_raw
