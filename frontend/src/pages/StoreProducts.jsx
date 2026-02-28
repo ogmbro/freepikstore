@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, Trash2, Edit2, Save, X, FolderOpen, Upload, Package,
-  Eye, EyeOff, Star, StarOff, ChevronRight, Search, Image
+  Eye, EyeOff, Star, StarOff, ChevronRight, Search, Image,
+  Zap, User, Key, Mail, FileText
 } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
