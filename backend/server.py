@@ -16443,14 +16443,21 @@ async def upload_product_folder_image(file: UploadFile = File(...)):
 
 class ProductStockCreate(BaseModel):
     folder_id: str
+    delivery_type: Optional[str] = "instant"
+    credential_type: Optional[str] = "email_password"
     account_email: Optional[str] = None
     account_password: Optional[str] = None
+    cookie: Optional[str] = None
+    license_key: Optional[str] = None
+    custom_content: Optional[str] = None
     delivery_content: Optional[str] = None
     price: Optional[float] = None
+    reseller_price: Optional[float] = None
     credits: Optional[int] = None
     expiry_date: Optional[str] = None
     custom_image_url: Optional[str] = None
     notes: Optional[str] = None
+    warranty_days: Optional[int] = 30
     is_sold: bool = False
 
 @api_router.get("/admin/product-stock/{folder_id}")
