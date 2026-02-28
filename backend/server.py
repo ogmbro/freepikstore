@@ -14385,10 +14385,17 @@ async def update_reseller_application(app_id: str, status: str):
 
 # Store Products
 @api_router.get("/store/products")
-async def get_store_products(category: str = None, sort: str = "newest"):
+async def get_store_products(category: str = None, sort: str = "newest", user_id: str = None):
     """Get products for shop page - same as homepage featured products + seller products"""
     products = []
     settings = await get_settings()
+    
+    # Check if user is an approved reseller
+    is_reseller = False
+    if user_id:
+        user = await db.store_users.find_one({"id": user_id})
+        if user and user.get("is_reseller", False):
+            is_reseller = True
     
     # 1. Get product folders (Freepik, CapCut Pro, Dev etc.) - SAME AS HOMEPAGE
     folder_query = {"is_active": True}
