@@ -42,7 +42,7 @@ const colorGradients = {
 
 const HomePage = () => {
   const { theme, toggleTheme } = useTheme();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, refreshUser } = useAuth();
   const { cartCount } = useCart();
   const navigate = useNavigate();
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -58,6 +58,13 @@ const HomePage = () => {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [featuredSellerProducts, setFeaturedSellerProducts] = useState([]);
   const [socialGroups, setSocialGroups] = useState({ facebook_group: '', telegram_group: '' });
+
+  // Refresh user data on page load to get latest is_reseller status
+  useEffect(() => {
+    if (isLoggedIn && refreshUser) {
+      refreshUser();
+    }
+  }, [isLoggedIn]);
 
   useEffect(() => {
     fetchData();
