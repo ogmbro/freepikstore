@@ -660,6 +660,29 @@ const AddEditProduct = () => {
               />
             </div>
 
+            {/* Reseller Price */}
+            <div>
+              <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
+                Reseller Price (৳) <span className={`text-xs ${theme === 'light' ? 'text-gray-400' : 'text-gray-500'}`}>(Optional)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.resellerPrice}
+                onChange={(e) => setFormData({ ...formData, resellerPrice: e.target.value })}
+                placeholder="Leave empty to use regular price"
+                className={`w-full px-4 py-3 rounded-xl border transition-colors ${
+                  theme === 'light'
+                    ? 'bg-gray-50 border-gray-200 text-gray-900 focus:border-emerald-500'
+                    : 'bg-gray-800 border-gray-700 text-white focus:border-emerald-500'
+                } focus:outline-none`}
+                data-testid="product-reseller-price-input"
+              />
+              <p className={`text-xs mt-1 ${theme === 'light' ? 'text-violet-600' : 'text-violet-400'}`}>
+                Special price only visible to approved resellers
+              </p>
+            </div>
+
             {/* Category Selection */}
             <div>
               <label className={`block text-sm font-medium mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-gray-300'}`}>
