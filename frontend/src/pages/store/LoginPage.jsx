@@ -611,6 +611,9 @@ const LoginPage = () => {
                     We sent a 6-digit code to<br />
                     <span className="font-semibold">{pendingEmail}</span>
                   </p>
+                  <p className={`text-xs mt-2 ${isDark ? 'text-amber-400/80' : 'text-amber-600'}`}>
+                    Check your spam/junk folder if you don't see it
+                  </p>
                 </div>
 
                 <form onSubmit={handleVerifyEmail} className="space-y-4">
