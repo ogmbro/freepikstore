@@ -33,6 +33,7 @@ const AddEditProduct = () => {
     name: '',
     description: '',
     price: '',
+    resellerPrice: '',
     category: '',
     newCategory: '',
     deliveryType: 'instant',
