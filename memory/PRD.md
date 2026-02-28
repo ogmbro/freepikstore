@@ -100,6 +100,11 @@ Full-stack e-commerce platform with:
 - [x] Added Reseller Price field to Seller Product Management
 - [x] API returns reseller_price only for approved resellers
 - [x] ProductCard displays reseller price correctly
+- [x] **NEW: Reseller Applications Admin Page** - Full management interface with:
+  - Stats cards (Total, Pending, Approved, Rejected)
+  - Search and filter functionality
+  - Approve/Reject actions
+  - Badge notification in sidebar
 
 ### P0 - Critical (Completed)
 - [x] Refactor Freepik downloader to Python-only (removes Node.js dependency)
@@ -108,6 +113,7 @@ Full-stack e-commerce platform with:
 - [ ] Real-time balance updates across UI
 - [ ] Verify Telegram bot non-blocking fix
 - [ ] Verify unpaid accounts rejection fix
+- [ ] **Email OTP delivery** - Emails are sent successfully (logs confirm), but may be delayed or going to spam. User advised to check spam folder.
 
 ### P2 - Medium Priority (Backlog)
 - [ ] Refactor `server.py` into proper structure (routes/, bot/, services/)
