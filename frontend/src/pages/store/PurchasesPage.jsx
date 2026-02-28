@@ -588,7 +588,7 @@ const PurchasesPage = () => {
                                 <Shield className={`h-4 w-4 mt-0.5 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} />
                                 <div>
                                   <p className={`text-sm font-medium ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
-                                    30-Day Warranty Active
+                                    {purchase.warranty_days || 30}-Day Warranty Active
                                   </p>
                                   <p className={`text-xs ${isDark ? 'text-emerald-400/70' : 'text-emerald-600'}`}>
                                     If account is invalid/expired, you can request a refund.
@@ -596,6 +596,20 @@ const PurchasesPage = () => {
                                 </div>
                               </div>
                             )}
+
+                            {/* Report a Problem Button */}
+                            <button
+                              onClick={() => setRefundModal({ open: true, purchaseId: purchase.id, productName: purchase.product_name })}
+                              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                isDark 
+                                  ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20' 
+                                  : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
+                              }`}
+                              data-testid={`report-problem-${purchase.id}`}
+                            >
+                              <AlertTriangle className="h-4 w-4" />
+                              Report a Problem
+                            </button>
                           </div>
                         </motion.div>
                       )}
