@@ -710,7 +710,7 @@ const StoreProducts = () => {
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-zinc-900 rounded-2xl w-full max-w-lg border border-zinc-800 max-h-[90vh] overflow-y-auto"
             >
-              <div className="sticky top-0 bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between">
+              <div className="sticky top-0 bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between z-10">
                 <h2 className="text-lg font-bold text-white">
                   {editingStock ? 'Edit Stock Item' : 'Add Stock Item'}
                 </h2>
@@ -719,52 +719,208 @@ const StoreProducts = () => {
                 </button>
               </div>
 
-              <form onSubmit={handleStockSubmit} className="p-6 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
-                    <input
-                      type="text"
-                      value={stockForm.account_email}
-                      onChange={(e) => setStockForm(prev => ({ ...prev, account_email: e.target.value }))}
-                      placeholder="account@email.com"
-                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
-                    <input
-                      type="text"
-                      value={stockForm.account_password}
-                      onChange={(e) => setStockForm(prev => ({ ...prev, account_password: e.target.value }))}
-                      placeholder="••••••••"
-                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
-                    />
+              <form onSubmit={handleStockSubmit} className="p-6 space-y-5">
+                {/* Delivery Type */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-2">Delivery Type</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setStockForm(prev => ({ ...prev, delivery_type: 'instant' }))}
+                      className={`p-3 rounded-xl border-2 text-left transition-all ${
+                        stockForm.delivery_type === 'instant'
+                          ? 'border-emerald-500 bg-emerald-500/10'
+                          : 'border-zinc-700 hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <Zap className={`h-4 w-4 ${stockForm.delivery_type === 'instant' ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                        <span className={`font-medium ${stockForm.delivery_type === 'instant' ? 'text-emerald-400' : 'text-zinc-300'}`}>Instant</span>
+                      </div>
+                      <p className="text-xs text-zinc-500">Auto-deliver credentials immediately</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStockForm(prev => ({ ...prev, delivery_type: 'manual' }))}
+                      className={`p-3 rounded-xl border-2 text-left transition-all ${
+                        stockForm.delivery_type === 'manual'
+                          ? 'border-violet-500 bg-violet-500/10'
+                          : 'border-zinc-700 hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <User className={`h-4 w-4 ${stockForm.delivery_type === 'manual' ? 'text-violet-400' : 'text-zinc-500'}`} />
+                        <span className={`font-medium ${stockForm.delivery_type === 'manual' ? 'text-violet-400' : 'text-zinc-300'}`}>Manual</span>
+                      </div>
+                      <p className="text-xs text-zinc-500">Admin delivers manually (5-10 min)</p>
+                    </button>
                   </div>
                 </div>
 
+                {/* Product Credentials Section */}
+                <div className="bg-zinc-800/50 rounded-xl p-4 border border-zinc-700/50">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Key className="h-4 w-4 text-amber-400" />
+                    <span className="font-medium text-amber-400">Product Credentials</span>
+                  </div>
+
+                  {/* Credential Type */}
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-zinc-300 mb-2">Credential Type</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setStockForm(prev => ({ ...prev, credential_type: 'email_password' }))}
+                        className={`p-2.5 rounded-lg border text-left transition-all ${
+                          stockForm.credential_type === 'email_password'
+                            ? 'border-emerald-500 bg-emerald-500/10'
+                            : 'border-zinc-700 hover:border-zinc-600'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Mail className={`h-3.5 w-3.5 ${stockForm.credential_type === 'email_password' ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                          <span className={`text-sm font-medium ${stockForm.credential_type === 'email_password' ? 'text-emerald-400' : 'text-zinc-300'}`}>Email & Password</span>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-0.5 ml-5">For accounts</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStockForm(prev => ({ ...prev, credential_type: 'cookie' }))}
+                        className={`p-2.5 rounded-lg border text-left transition-all ${
+                          stockForm.credential_type === 'cookie'
+                            ? 'border-amber-500 bg-amber-500/10'
+                            : 'border-zinc-700 hover:border-zinc-600'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm ${stockForm.credential_type === 'cookie' ? '' : 'grayscale opacity-60'}`}>🍪</span>
+                          <span className={`text-sm font-medium ${stockForm.credential_type === 'cookie' ? 'text-amber-400' : 'text-zinc-300'}`}>Cookie</span>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-0.5 ml-5">For Freepik etc.</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStockForm(prev => ({ ...prev, credential_type: 'license_key' }))}
+                        className={`p-2.5 rounded-lg border text-left transition-all ${
+                          stockForm.credential_type === 'license_key'
+                            ? 'border-orange-500 bg-orange-500/10'
+                            : 'border-zinc-700 hover:border-zinc-600'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Key className={`h-3.5 w-3.5 ${stockForm.credential_type === 'license_key' ? 'text-orange-400' : 'text-zinc-500'}`} />
+                          <span className={`text-sm font-medium ${stockForm.credential_type === 'license_key' ? 'text-orange-400' : 'text-zinc-300'}`}>License Key</span>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-0.5 ml-5">For software</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStockForm(prev => ({ ...prev, credential_type: 'custom' }))}
+                        className={`p-2.5 rounded-lg border text-left transition-all ${
+                          stockForm.credential_type === 'custom'
+                            ? 'border-blue-500 bg-blue-500/10'
+                            : 'border-zinc-700 hover:border-zinc-600'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className={`h-3.5 w-3.5 ${stockForm.credential_type === 'custom' ? 'text-blue-400' : 'text-zinc-500'}`} />
+                          <span className={`text-sm font-medium ${stockForm.credential_type === 'custom' ? 'text-blue-400' : 'text-zinc-300'}`}>Custom</span>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-0.5 ml-5">Any format</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dynamic Credential Fields */}
+                  {stockForm.credential_type === 'email_password' && (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
+                        <input
+                          type="text"
+                          value={stockForm.account_email}
+                          onChange={(e) => setStockForm(prev => ({ ...prev, account_email: e.target.value }))}
+                          placeholder="user@example.com"
+                          className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
+                        <input
+                          type="text"
+                          value={stockForm.account_password}
+                          onChange={(e) => setStockForm(prev => ({ ...prev, account_password: e.target.value }))}
+                          placeholder="password123"
+                          className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {stockForm.credential_type === 'cookie' && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-1.5">Cookie Value</label>
+                      <textarea
+                        value={stockForm.cookie}
+                        onChange={(e) => setStockForm(prev => ({ ...prev, cookie: e.target.value }))}
+                        placeholder="Paste cookie string here..."
+                        rows={3}
+                        className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm resize-none font-mono"
+                      />
+                    </div>
+                  )}
+
+                  {stockForm.credential_type === 'license_key' && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-1.5">License Key</label>
+                      <input
+                        type="text"
+                        value={stockForm.license_key}
+                        onChange={(e) => setStockForm(prev => ({ ...prev, license_key: e.target.value }))}
+                        placeholder="XXXX-XXXX-XXXX-XXXX"
+                        className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm font-mono"
+                      />
+                    </div>
+                  )}
+
+                  {stockForm.credential_type === 'custom' && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-300 mb-1.5">Custom Content</label>
+                      <textarea
+                        value={stockForm.custom_content}
+                        onChange={(e) => setStockForm(prev => ({ ...prev, custom_content: e.target.value }))}
+                        placeholder="Enter custom delivery content..."
+                        rows={3}
+                        className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm resize-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Warranty Period */}
                 <div>
-                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Delivery Content</label>
-                  <textarea
-                    value={stockForm.delivery_content}
-                    onChange={(e) => setStockForm(prev => ({ ...prev, delivery_content: e.target.value }))}
-                    placeholder="Content delivered to buyer..."
-                    rows={3}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm resize-none"
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Warranty Period (Days)</label>
+                  <input
+                    type="number"
+                    value={stockForm.warranty_days}
+                    onChange={(e) => setStockForm(prev => ({ ...prev, warranty_days: parseInt(e.target.value) || 0 }))}
+                    placeholder="30"
+                    className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                   />
                 </div>
 
+                {/* Price and Credits */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                      Price (৳) <span className="text-zinc-500 text-xs">Default: {selectedFolder.base_price}</span>
+                      Price (৳) <span className="text-zinc-500 text-xs">Default: {selectedFolder?.base_price || 0}</span>
                     </label>
                     <input
                       type="number"
                       value={stockForm.price}
                       onChange={(e) => setStockForm(prev => ({ ...prev, price: e.target.value }))}
-                      placeholder={selectedFolder.base_price?.toString()}
-                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                      placeholder={selectedFolder?.base_price?.toString() || "0"}
+                      className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                     />
                   </div>
                   <div>
@@ -774,21 +930,38 @@ const StoreProducts = () => {
                       value={stockForm.credits}
                       onChange={(e) => setStockForm(prev => ({ ...prev, credits: e.target.value }))}
                       placeholder="e.g. 1000000"
-                      className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                      className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                     />
                   </div>
                 </div>
 
+                {/* Reseller Price */}
+                <div>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">
+                    Reseller Price (৳) <span className="text-zinc-500 text-xs">(Optional)</span>
+                  </label>
+                  <input
+                    type="number"
+                    value={stockForm.reseller_price}
+                    onChange={(e) => setStockForm(prev => ({ ...prev, reseller_price: e.target.value }))}
+                    placeholder="Leave empty to use folder's reseller price"
+                    className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                  />
+                  <p className="text-xs text-violet-400 mt-1">Special price only visible to approved resellers</p>
+                </div>
+
+                {/* Expiry Date */}
                 <div>
                   <label className="block text-sm font-medium text-zinc-300 mb-1.5">Expiry Date</label>
                   <input
                     type="date"
                     value={stockForm.expiry_date}
                     onChange={(e) => setStockForm(prev => ({ ...prev, expiry_date: e.target.value }))}
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                   />
                 </div>
 
+                {/* Custom Image */}
                 <div>
                   <label className="block text-sm font-medium text-zinc-300 mb-1.5">Custom Image (Optional)</label>
                   <div className="flex gap-2">
@@ -797,26 +970,28 @@ const StoreProducts = () => {
                       value={stockForm.custom_image_url}
                       onChange={(e) => setStockForm(prev => ({ ...prev, custom_image_url: e.target.value }))}
                       placeholder="Override folder image..."
-                      className="flex-1 px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                      className="flex-1 px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                     />
-                    <label className="px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-700">
+                    <label className="px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-700">
                       <Upload className="h-4 w-4 text-zinc-400" />
                       <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 'stock')} className="hidden" />
                     </label>
                   </div>
                 </div>
 
+                {/* Notes */}
                 <div>
-                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Notes</label>
+                  <label className="block text-sm font-medium text-zinc-300 mb-1.5">Notes (Internal)</label>
                   <input
                     type="text"
                     value={stockForm.notes}
                     onChange={(e) => setStockForm(prev => ({ ...prev, notes: e.target.value }))}
                     placeholder="Internal notes..."
-                    className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
+                    className="w-full px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-white text-sm"
                   />
                 </div>
 
+                {/* Action Buttons */}
                 <div className="flex gap-3 pt-4 border-t border-zinc-800">
                   <button
                     type="button"
@@ -830,7 +1005,7 @@ const StoreProducts = () => {
                     className="flex-1 px-4 py-2.5 bg-violet-600 text-white rounded-xl hover:bg-violet-700 flex items-center justify-center gap-2"
                   >
                     <Save className="h-4 w-4" />
-                    {editingStock ? 'Update' : 'Add Stock'}
+                    {editingStock ? 'Update Stock' : 'Add Stock'}
                   </button>
                 </div>
               </form>
