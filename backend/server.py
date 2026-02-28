@@ -1852,7 +1852,10 @@ async def freepik_download_command(update: Update, context):
         
         # Get a stock account with valid cookies
         stock_accounts = await db.stock.find(
-            {"sold": {"$ne": True}},
+            {
+                "sold": {"$ne": True},
+                "status": {"$nin": ["payment_failed", "unpaid", "cancelled", "suspended", "inactive"]}
+            },
             {"_id": 0}
         ).sort("credits", -1).limit(5).to_list(length=5)
         
