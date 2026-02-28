@@ -16960,6 +16960,7 @@ async def create_seller_product(
         "name": name,
         "description": description,
         "price": price,
+        "reseller_price": reseller_price,
         "category": final_category,
         "pending_category": pending_category,
         "image_url": image_url,
