@@ -14828,12 +14828,15 @@ async def store_checkout(checkout_data: StoreCheckout):
         folder = await db.product_folders.find_one({"id": checkout_data.folder_id})
     
     delivery_type = folder.get("delivery_type", "instant") if folder else "instant"
-    warranty_days = folder.get("warranty_days", 30) if folder else 30
+    folder_warranty_days = folder.get("warranty_days", 30) if folder else 30
     manual_message = folder.get("manual_delivery_message", "") if folder else ""
     
     # Create purchase records for user with full details
     for item in purchased_items:
         purchase_id = generate_id()
+        
+        # Use item's warranty_days if set, otherwise use folder's warranty
+        item_warranty_days = item.get("warranty_days") or folder_warranty_days
         
         # Determine status based on delivery type
         if delivery_type == "manual":
@@ -14858,8 +14861,8 @@ async def store_checkout(checkout_data: StoreCheckout):
             "delivery_type": delivery_type,
             "manual_delivery_message": manual_message if delivery_type == "manual" else None,
             "refund_eligible": True,
-            "warranty_days": warranty_days,
-            "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=warranty_days)).isoformat(),
+            "warranty_days": item_warranty_days,
+            "warranty_expires": (datetime.now(timezone.utc) + timedelta(days=item_warranty_days)).isoformat(),
             "purchased_at": datetime.now(timezone.utc).isoformat()
         })
         
