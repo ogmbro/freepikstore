@@ -874,6 +874,26 @@ Free accounts are rejected.
             )
             return
         
+        # REJECT UNPAID/Payment Failed accounts
+        status_lower = status.lower() if status else ''
+        if status_lower in ['unpaid', 'payment_failed', 'cancelled', 'suspended', 'inactive', 'past_due']:
+            await processing_msg.edit_text(
+                f"""
+❌ *Cannot Add - Unpaid Account!*
+
+━━━━━━━━━━━━━━━━━━━━
+📧 Email: `{email}`
+🎯 Plan: *{plan}*
+💳 Status: *{status}*
+━━━━━━━━━━━━━━━━━━━━
+
+⚠️ Accounts with unpaid or failed payment status cannot be added to stock!
+Only active/paid accounts are accepted.
+""",
+                parse_mode='Markdown'
+            )
+            return
+        
         # Check if already exists in stock
         existing = await db.stock.find_one({"email": email, "sold": {"$ne": True}})
         if existing:
