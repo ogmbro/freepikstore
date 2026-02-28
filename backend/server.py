@@ -2277,10 +2277,14 @@ async def process_freepik_download_background(query, telegram_id, resource_id, s
         settings = await get_settings()
         freepik_api_key = settings.get('freepik_api_key', '')
         
-        # Get cookies from stock account - get ALL unsold stock
+        # Get cookies from stock account - get ALL unsold & valid stock (exclude payment failed)
         cookie_string = ""
         stock_accounts = await db.stock.find(
-            {"sold": {"$ne": True}, "file_content": {"$exists": True, "$ne": ""}},
+            {
+                "sold": {"$ne": True}, 
+                "file_content": {"$exists": True, "$ne": ""},
+                "status": {"$nin": ["payment_failed", "unpaid", "cancelled", "suspended", "inactive"]}
+            },
             {"_id": 0}
         ).sort("credits", -1).to_list(length=20)
         
