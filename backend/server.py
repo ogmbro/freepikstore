@@ -6009,14 +6009,21 @@ Select a cookie (100 downloads each):
     keyboard = []
     
     for item in page_items:
-        # Get plan emoji
+        # Get plan emoji and display name
         plan_lower = item['plan'].lower()
-        if "premium+" in plan_lower:
+        plan_display = item['plan']
+        
+        if "business" in plan_lower or "enterprise" in plan_lower:
+            plan_emoji = "👥"
+            plan_display = "Team Owner"
+        elif "premium+" in plan_lower:
             plan_emoji = "💎"
         elif "pro team" in plan_lower or "proteam" in plan_lower:
             plan_emoji = "👥"
+            plan_display = "Team Owner"
         elif "team" in plan_lower:
             plan_emoji = "👥"
+            plan_display = "Team Owner"
         elif "pro" in plan_lower:
             plan_emoji = "🔥"
         elif "essential" in plan_lower:
@@ -6028,7 +6035,7 @@ Select a cookie (100 downloads each):
         
         # Format: emoji Plan | 100 DL/day | Tk Price
         keyboard.append([InlineKeyboardButton(
-            f"{plan_emoji} {item['plan']} | 100 DL/day | {currency_symbol} {download_price:.0f}",
+            f"{plan_emoji} {plan_display} | 100 DL/day | {currency_symbol} {download_price:.0f}",
             callback_data=f"download_item_{item['id']}"
         )])
     
