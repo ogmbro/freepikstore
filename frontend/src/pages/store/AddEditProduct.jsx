@@ -105,6 +105,7 @@ const AddEditProduct = () => {
         name: product.name,
         description: product.description,
         price: product.price.toString(),
+        resellerPrice: product.reseller_price ? product.reseller_price.toString() : '',
         category: product.category || '',
         deliveryType: product.delivery_type || 'instant',
         credentialType: product.credential_type || 'email_password',
