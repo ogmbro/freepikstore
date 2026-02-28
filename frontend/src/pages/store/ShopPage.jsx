@@ -92,6 +92,11 @@ const ShopPage = () => {
       }
       if (sortBy) params.set('sort', sortBy);
       
+      // Include user_id to get reseller prices if user is an approved reseller
+      if (user?.id) {
+        params.set('user_id', user.id);
+      }
+      
       const response = await axios.get(`${API_URL}/api/store/products?${params.toString()}`);
       setProducts(response.data.products || []);
     } catch (error) {
