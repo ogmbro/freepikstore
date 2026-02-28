@@ -14753,12 +14753,22 @@ async def store_checkout(checkout_data: StoreCheckout):
                 }}
             )
             
-            # Build credentials from product stock item
+            # Build credentials from product stock item based on credential_type
             credentials_content = ""
-            if stock_item.get("account_email") and stock_item.get("account_password"):
-                credentials_content = f"Email: {stock_item.get('account_email')}\nPassword: {stock_item.get('account_password')}"
-            elif stock_item.get("delivery_content"):
-                credentials_content = stock_item.get("delivery_content")
+            credential_type = stock_item.get("credential_type", "email_password")
+            
+            if credential_type == "email_password":
+                if stock_item.get("account_email"):
+                    credentials_content = f"Email: {stock_item.get('account_email')}\nPassword: {stock_item.get('account_password', '')}"
+            elif credential_type == "cookie":
+                credentials_content = stock_item.get("cookie") or stock_item.get("delivery_content", "")
+            elif credential_type == "license_key":
+                credentials_content = stock_item.get("license_key") or stock_item.get("delivery_content", "")
+            elif credential_type == "custom":
+                credentials_content = stock_item.get("custom_content") or stock_item.get("delivery_content", "")
+            else:
+                # Fallback to delivery_content
+                credentials_content = stock_item.get("delivery_content", "")
             
             # Get folder info for warranty
             folder_info = await db.product_folders.find_one({"id": stock_item.get("folder_id")})
