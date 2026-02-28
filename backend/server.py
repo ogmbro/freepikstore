@@ -16897,6 +16897,7 @@ async def create_seller_product(
     name: str = Form(...),
     description: str = Form(...),
     price: float = Form(...),
+    reseller_price: float = Form(None),
     category: str = Form(None),
     new_category: str = Form(None),
     delivery_type: str = Form("instant"),
