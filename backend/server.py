@@ -16703,8 +16703,66 @@ async def get_store_product_folder_detail(folder_id: str):
     
     stock_items = []
     
+    # Check if this is the Freepik folder
+    if folder_id == "freepik-main":
+        # Get product pricing settings (same as bot)
+        product = await db.products.find_one({"active": True}, {"_id": 0})
+        if not product:
+            product = {
+                "price_per_100k_premium": 300,
+                "price_per_100k_premium_plus": 350,
+                "price_per_100k_pro": 350,
+                "price_per_100k_team": 350,
+                "price_per_100k_essential": 300
+            }
+        
+        # Get ALL stock items from freepik_stock with credits >= 15000
+        all_items = await db.freepik_stock.find(
+            {"sold": {"$ne": True}, "credits": {"$gte": 15000}},
+            {"_id": 0, "file_content": 0}
+        ).to_list(1000)
+        
+        # Calculate dynamic price for each item (same as bot)
+        for item in all_items:
+            credits = item.get("credits", 0)
+            plan = item.get("plan", "Premium")
+            account_type = item.get("account_type", "Individual")
+            
+            # Calculate price based on credits (same formula as bot)
+            price = calculate_price(credits, plan, product)
+            
+            stock_items.append({
+                "id": item["id"],
+                "credits": credits,
+                "price": round(price),
+                "plan": plan,
+                "account_type": account_type,
+                "is_legacy": True
+            })
+        
+        # Sort by credits descending (highest credits first)
+        stock_items.sort(key=lambda x: x.get("credits", 0), reverse=True)
+        
+        # Group by plan for summary
+        plan_counts = {}
+        for item in stock_items:
+            plan = item.get("plan", "Premium")
+            if plan not in plan_counts:
+                plan_counts[plan] = {"count": 0, "total_credits": 0}
+            plan_counts[plan]["count"] += 1
+            plan_counts[plan]["total_credits"] += item.get("credits", 0)
+        
+        folder["plans"] = [
+            {
+                "name": plan,
+                "count": data["count"],
+                "avg_credits": int(data["total_credits"] / data["count"]) if data["count"] > 0 else 0
+            }
+            for plan, data in plan_counts.items()
+        ]
+        folder["plans"].sort(key=lambda x: x["count"], reverse=True)
     # Check if this is a legacy sync folder
-    if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+    elif folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
         # Get product pricing settings (same as bot)
         product = await db.products.find_one({"active": True}, {"_id": 0})
         if not product:
