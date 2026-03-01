@@ -16283,7 +16283,11 @@ async def get_admin_product_folders():
     
     # Get stock count for each folder
     for folder in folders:
-        stock_count = await db.product_stock.count_documents({"folder_id": folder["id"]})
+        # For Freepik folder, use freepik_stock collection
+        if folder["id"] == "freepik-main":
+            stock_count = await db.freepik_stock.count_documents({"sold": False})
+        else:
+            stock_count = await db.product_stock.count_documents({"folder_id": folder["id"], "is_sold": {"$ne": True}})
         folder["stock_count"] = stock_count
     
     return {"folders": folders}
