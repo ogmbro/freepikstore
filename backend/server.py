@@ -14446,7 +14446,21 @@ async def get_store_products(category: str = None, sort: str = "newest", user_id
     
     for folder in folders:
         # Check stock based on folder type
-        if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+        if folder.get("id") == "freepik-main":
+            # Freepik folder uses freepik_stock collection
+            stock_count = await db.freepik_stock.count_documents({"sold": {"$ne": True}})
+            pipeline = [
+                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
+                {"$group": {"_id": None, "plans": {"$addToSet": "$plan"}}}
+            ]
+            stats = await db.freepik_stock.aggregate(pipeline).to_list(1)
+            if stats:
+                plans = stats[0].get("plans", [])
+                prices = [freepik_prices.get(p, 300) for p in plans if p]
+                folder_price = min(prices) if prices else folder.get("price", folder.get("base_price", 300))
+            else:
+                folder_price = folder.get("price", folder.get("base_price", 300))
+        elif folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
             stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
             pipeline = [
                 {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
@@ -14460,9 +14474,9 @@ async def get_store_products(category: str = None, sort: str = "newest", user_id
             else:
                 folder_price = folder.get("price", folder.get("base_price", 300))
         else:
-            stock_count = await db.folder_stock.count_documents({
+            stock_count = await db.product_stock.count_documents({
                 "folder_id": folder["id"],
-                "sold": False
+                "is_sold": {"$ne": True}
             })
             folder_price = folder.get("price", folder.get("base_price", 0))
         
