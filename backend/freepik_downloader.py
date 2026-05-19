@@ -74,8 +74,8 @@ def set_api_key(api_key: str):
 
 async def extract_asset_info(url: str) -> Dict[str, Any]:
     """Extract asset info from Freepik API"""
-    if "freepik.com" not in url:
-        raise Exception("Please provide a valid Freepik URL")
+    if "freepik.com" not in url and "magnific.com" not in url:
+        raise Exception("Please provide a valid Freepik/Magnific URL")
     
     resource_id = extract_resource_id(url)
     if not resource_id:
@@ -204,7 +204,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
             'Accept-Language': 'en-US,en;q=0.9',
             'Accept-Encoding': 'gzip, deflate, br',
             'Referer': original_url,
-            'Origin': 'https://www.freepik.com',
+            'Origin': 'https://www.magnific.com',
             'Cookie': _cookies_string,
             'Sec-Fetch-Dest': 'empty',
             'Sec-Fetch-Mode': 'cors',
@@ -216,7 +216,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         
         filename = f"freepik_{resource_id}.{fmt}"
         
-        # Step 1: Use Freepik's internal download API endpoint
+        # Step 1: Use Magnific's internal download API endpoint (formerly Freepik)
         # Build query parameters as Freepik expects them
         params = {
             'resource': resource_id,
@@ -226,7 +226,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
         }
         
         query_string = "&".join([f"{k}={v}" for k, v in params.items()])
-        download_api_url = f"https://www.freepik.com/api/regular/download?{query_string}"
+        download_api_url = f"https://www.magnific.com/api/regular/download?{query_string}"
         
         logger.info(f"[FREEPIK-DL] Step 1: Calling internal download API...")
         logger.info(f"[FREEPIK-DL] URL: {download_api_url}")
@@ -257,7 +257,7 @@ async def download_asset(resource_id: str, original_url: str, selected_format: s
                     file_headers = {
                         'User-Agent': headers['User-Agent'],
                         'Accept': '*/*',
-                        'Referer': 'https://www.freepik.com/',
+                        'Referer': 'https://www.magnific.com/',
                     }
                     
                     file_resp = await loop.run_in_executor(None, lambda: sync_curl_get(

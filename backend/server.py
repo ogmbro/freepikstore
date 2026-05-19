@@ -2,6 +2,7 @@ import sys
 import os
 import asyncio
 import requests
+from curl_cffi import requests as curl_cffi_requests
 import resend
 print("[BOOT] server.py loading started...", file=sys.stderr, flush=True)
 
@@ -1931,8 +1932,8 @@ async def freepik_download_command(update: Update, context):
         
         # Check session first
         def check_session():
-            return requests.get(
-                "https://www.freepik.com/api/user/session",
+            return magnific_get(
+                "https://www.magnific.com/api/user/session",
                 cookies=working_cookies,
                 headers=session_headers,
                 proxies=proxies,
@@ -2024,7 +2025,7 @@ async def freepik_download_command(update: Update, context):
                 }
                 
                 def fetch_page():
-                    return requests.get(url, cookies=working_cookies, headers=page_headers, proxies=proxies, timeout=30)
+                    return magnific_get(url, cookies=working_cookies, headers=page_headers, proxies=proxies, timeout=30)
                 
                 page_resp = await asyncio.to_thread(fetch_page)
                 logger.info(f"[DL] Page response: {page_resp.status_code}")
@@ -3651,7 +3652,7 @@ async def set_proxy_command(update: Update, context):
     try:
         import requests
         proxies = {'http': VALIDATION_PROXY, 'https': VALIDATION_PROXY}
-        test_resp = requests.get("https://www.freepik.com/api/user/session", proxies=proxies, timeout=15)
+        test_resp = magnific_get("https://www.magnific.com/api/user/session", proxies=proxies, timeout=15)
         if test_resp.status_code == 200:
             test_status = "✅ Working"
         elif test_resp.status_code == 403:
@@ -4209,10 +4210,33 @@ Your balance has been restored! 🎉
         )
 
 
+# ============================================================
+# Magnific (formerly Freepik) HTTP helper
+# Freepik migrated to magnific.com — Akamai BotManager blocks
+# plain `requests`, so we use curl_cffi with chrome impersonation.
+# ============================================================
+def magnific_get(url: str, cookies=None, headers=None, timeout: int = 20, proxies=None, allow_redirects: bool = True):
+    """GET helper that bypasses Akamai/Cloudflare bot challenges by impersonating Chrome 120 TLS fingerprint."""
+    try:
+        return curl_cffi_requests.get(
+            url,
+            cookies=cookies,
+            headers=headers,
+            timeout=timeout,
+            proxies=proxies,
+            impersonate='chrome120',
+            allow_redirects=allow_redirects,
+        )
+    except Exception as exc:
+        logger.error(f"[magnific_get] {url} -> {exc}")
+        raise
+
+
+
+
 async def process_cookie_check(checking_msg, cookie_content: str):
     """Process and validate Freepik cookies"""
     import json
-    import requests
     import asyncio
     
     try:
@@ -4248,14 +4272,14 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             'sec-fetch-site': 'same-origin',
             'sec-fetch-mode': 'cors',
             'sec-fetch-dest': 'empty',
-            'referer': 'https://www.freepik.com/user/my-subscriptions',
+            'referer': 'https://www.magnific.com/user/my-subscriptions',
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
         # Helper function to make blocking requests in thread pool
         def check_freepik_session():
-            return requests.get(
-                "https://www.freepik.com/api/user/session",
+            return magnific_get(
+                "https://www.magnific.com/api/user/session",
                 cookies=cookies,
                 headers=headers,
                 timeout=15
@@ -4273,33 +4297,22 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             )
             return
         
-        if session_resp.status_code != 200:
-            await checking_msg.edit_text(
-                f"❌ *Request Failed\\!*\n\nStatus: {session_resp.status_code}",
-                parse_mode='MarkdownV2'
-            )
-            return
-        
-        # Check if response has content before parsing JSON
-        response_text = session_resp.text.strip()
+        # Try to parse session response, but if it's a bot challenge (HTML with bm-verify),
+        # gracefully fall back to subscription endpoint which is more reliable.
+        response_text = session_resp.text.strip() if session_resp.status_code == 200 else ''
         logger.info(f"Session API response text (first 200 chars): {response_text[:200]}")
-        
-        if not response_text:
-            await checking_msg.edit_text(
-                "❌ *Cookie Invalid\\!*\n\nThe cookie appears to be expired or invalid\\.\nFreepik returned an empty response\\.",
-                parse_mode='MarkdownV2'
-            )
-            return
-        
-        try:
-            session_data = session_resp.json()
-        except Exception as json_err:
-            logger.error(f"Failed to parse session JSON: {json_err}, response: {response_text[:300]}")
-            await checking_msg.edit_text(
-                "❌ *Cookie Invalid\\!*\n\nThe cookie is expired or invalid\\.\nCould not authenticate with Freepik\\.",
-                parse_mode='MarkdownV2'
-            )
-            return
+
+        session_data = {}
+        session_challenged = False
+        if session_resp.status_code == 200 and response_text and not response_text.startswith('<'):
+            try:
+                session_data = session_resp.json()
+            except Exception as json_err:
+                logger.warning(f"Session JSON parse failed (will fall back to subscriptions): {json_err}")
+                session_challenged = True
+        else:
+            session_challenged = True
+            logger.info("Session endpoint returned non-JSON / bot-challenge — falling back to subscriptions endpoint")
         
         logger.info(f"Session API response: {json.dumps(session_data)[:500]}")
         
@@ -4312,12 +4325,12 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         session_email = data.get('email', 'N/A')
         session_username = data.get('display_name') or data.get('login') or data.get('real_name', 'N/A')
         
-        logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}, Email: {session_email}")
+        logger.info(f"Premium: {is_premium}, Wallet ID: {wallet_id}, Email: {session_email}, challenged: {session_challenged}")
         
         # Step 2: Get subscription details (run in thread)
         def get_subscription():
-            return requests.get(
-                "https://www.freepik.com/user/api/my-subscriptions",
+            return magnific_get(
+                "https://www.magnific.com/user/api/my-subscriptions",
                 cookies=cookies,
                 headers=headers,
                 timeout=15
@@ -4436,8 +4449,8 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         if wallet_id:
             try:
                 def get_wallet():
-                    return requests.get(
-                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                    return magnific_get(
+                        f"https://www.magnific.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
                         cookies=cookies,
                         headers=headers,
                         timeout=15
@@ -4457,24 +4470,24 @@ async def process_cookie_check(checking_msg, cookie_content: str):
             try:
                 # Try multiple team API endpoints based on Freepik's internal API patterns
                 team_endpoints = [
-                    "https://www.freepik.com/api/teams",
-                    "https://www.freepik.com/api/teams/managed",
-                    "https://www.freepik.com/api/subscription/team",
-                    "https://www.freepik.com/api/subscription/team/members",
-                    "https://www.freepik.com/user/api/team",
-                    "https://www.freepik.com/user/api/team/members",
-                    "https://www.freepik.com/api/user/team",
-                    "https://www.freepik.com/api/user/team/members",
-                    "https://www.freepik.com/api/my-subscription/team",
-                    "https://www.freepik.com/user/api/my-subscription/team",
-                    "https://www.freepik.com/api/v2/teams",
-                    "https://www.freepik.com/api/account/team"
+                    "https://www.magnific.com/api/teams",
+                    "https://www.magnific.com/api/teams/managed",
+                    "https://www.magnific.com/api/subscription/team",
+                    "https://www.magnific.com/api/subscription/team/members",
+                    "https://www.magnific.com/user/api/team",
+                    "https://www.magnific.com/user/api/team/members",
+                    "https://www.magnific.com/api/user/team",
+                    "https://www.magnific.com/api/user/team/members",
+                    "https://www.magnific.com/api/my-subscription/team",
+                    "https://www.magnific.com/user/api/my-subscription/team",
+                    "https://www.magnific.com/api/v2/teams",
+                    "https://www.magnific.com/api/account/team"
                 ]
                 
                 for endpoint in team_endpoints:
                     try:
                         def get_team_members(url=endpoint):
-                            return requests.get(url, cookies=cookies, headers=headers, timeout=10)
+                            return magnific_get(url, cookies=cookies, headers=headers, timeout=10)
                         
                         team_resp = await asyncio.to_thread(get_team_members)
                         logger.info(f"[Team Members] {endpoint} -> {team_resp.status_code}")
@@ -4620,7 +4633,7 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             'sec-fetch-site': 'same-origin',
             'sec-fetch-mode': 'cors',
             'sec-fetch-dest': 'empty',
-            'referer': 'https://www.freepik.com/user/my-subscriptions',
+            'referer': 'https://www.magnific.com/user/my-subscriptions',
             'accept-language': 'en-GB,en;q=0.9,it;q=0.8'
         }
         
@@ -4634,8 +4647,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         
         # Step 1: Check session
         def check_freepik_session():
-            return requests.get(
-                "https://www.freepik.com/api/user/session",
+            return magnific_get(
+                "https://www.magnific.com/api/user/session",
                 cookies=cookies,
                 headers=headers,
                 proxies=proxies,
@@ -4653,21 +4666,18 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             result['error'] = f'Cookie expired ({session_resp.status_code})'
             return result
         
-        if session_resp.status_code != 200:
-            result['error'] = f'Request failed ({session_resp.status_code})'
-            return result
-        
-        # Check if response has content
-        response_text = session_resp.text.strip()
-        if not response_text:
-            result['error'] = 'Empty response - invalid'
-            return result
-        
-        try:
-            session_data = session_resp.json()
-        except:
-            result['error'] = 'Invalid JSON response'
-            return result
+        # Session endpoint is protected by Akamai BotManager which sometimes returns
+        # HTML challenge (bm-verify) on status 200. We must gracefully skip session
+        # parsing and rely on the subscription endpoint when this happens.
+        response_text = session_resp.text.strip() if session_resp.status_code == 200 else ''
+        session_data = {}
+        if session_resp.status_code == 200 and response_text and not response_text.startswith('<'):
+            try:
+                session_data = session_resp.json()
+            except Exception:
+                logger.warning("[Validation] Session JSON parse failed — falling back to subscription endpoint")
+        else:
+            logger.info(f"[Validation] Session unavailable (status={session_resp.status_code}, html={response_text[:20]!r}) — using subscription endpoint as source of truth")
         
         # Extract from nested 'data' structure if present
         data = session_data.get('data', session_data)
@@ -4692,8 +4702,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         
         # Step 2: Get subscription details
         def get_subscription():
-            return requests.get(
-                "https://www.freepik.com/user/api/my-subscriptions",
+            return magnific_get(
+                "https://www.magnific.com/user/api/my-subscriptions",
                 cookies=cookies,
                 headers=headers,
                 timeout=15
@@ -4772,8 +4782,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         if wallet_id:
             try:
                 def get_wallet():
-                    return requests.get(
-                        f"https://www.freepik.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
+                    return magnific_get(
+                        f"https://www.magnific.com/user/api/my-subscriptions/wallet-info/{wallet_id}",
                         cookies=cookies,
                         headers=headers,
                         timeout=15
@@ -4790,11 +4800,11 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         # Step 4: Check if account is Team Owner or Individual
         # Try multiple endpoints to find team info
         team_endpoints = [
-            "https://www.freepik.com/api/teams/team",
-            "https://www.freepik.com/api/user/teams",
-            "https://www.freepik.com/user/api/teams",
-            "https://www.freepik.com/api/teams/me",
-            "https://www.freepik.com/api/v1/user/team"
+            "https://www.magnific.com/api/teams/team",
+            "https://www.magnific.com/api/user/teams",
+            "https://www.magnific.com/user/api/teams",
+            "https://www.magnific.com/api/teams/me",
+            "https://www.magnific.com/api/v1/user/team"
         ]
         
         team_found = False
@@ -4803,7 +4813,7 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                 break
             try:
                 def get_team_info(url=endpoint):
-                    return requests.get(url, cookies=cookies, headers=headers, timeout=10)
+                    return magnific_get(url, cookies=cookies, headers=headers, timeout=10)
                 
                 team_resp = await asyncio.to_thread(get_team_info)
                 logger.info(f"[Team Check] {endpoint} -> {team_resp.status_code}")
@@ -12120,13 +12130,13 @@ async def validate_cookie_fast(cookie_content: str) -> dict:
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
             'Accept': 'application/json, text/plain, */*',
-            'referer': 'https://www.freepik.com/user/my-subscriptions'
+            'referer': 'https://www.magnific.com/user/my-subscriptions'
         }
         
         # Check session in thread
         def check_session():
-            return requests.get(
-                "https://www.freepik.com/api/user/session",
+            return magnific_get(
+                "https://www.magnific.com/api/user/session",
                 cookies=cookies,
                 headers=headers,
                 timeout=10

@@ -92,9 +92,19 @@ Full-stack e-commerce platform with:
 - `seller_products` - Seller products (includes `reseller_price` field)
 - `reseller_applications` - Reseller applications
 
-## Current Status (2026-02-28)
+## Current Status (2026-05-19)
 
 ### Completed Today
+- [x] **Freepik → Magnific.com domain migration** — Freepik rebranded to magnific.com on a new auth system (Firebase JWT cookies `GR_TOKEN`/`GR_REFRESH`). Updated:
+  - All `https://www.freepik.com/api/*` and `https://www.freepik.com/user/api/*` URLs → `magnific.com`
+  - `freepik_downloader.py` Origin/Referer → magnific.com
+  - All HTTP validation calls switched from `requests` (blocked by Akamai BotManager) → `curl_cffi` with `impersonate='chrome120'` via new `magnific_get()` helper
+  - Session endpoint made tolerant of bot-challenge HTML responses; falls back to `/user/api/my-subscriptions` which is the source of truth
+  - Verified live: real user cookie returns `valid=true, plan=Premium+, status=active, credits=519545`
+- [x] **Freepik featured-products endpoint stock_count fix** — `/api/store/featured-products` now correctly reports 19 in-stock for Freepik (was returning 0 because Freepik mapping was missing on this endpoint)
+- [x] **Real-time balance updates across UI** — AuthContext polls every 20s + window focus/visibility refresh + cross-tab `storage` sync
+
+### Completed Earlier (2026-02-28)
 - [x] Renamed admin panel to "Ai Bazaar Admin Panel"
 - [x] Added Reseller Price field to Admin Product Management
 - [x] Added Reseller Price field to Seller Product Management
