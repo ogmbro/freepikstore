@@ -16869,8 +16869,31 @@ async def get_featured_products_new():
     products = []
     
     for folder in folders:
+        # Freepik folder always uses freepik_stock collection (Telegram-ingested)
+        if folder.get("id") == "freepik-main":
+            stock_count = await db.freepik_stock.count_documents({"sold": {"$ne": True}})
+            folder["stock_count"] = stock_count
+
+            pipeline = [
+                {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
+                {"$group": {
+                    "_id": None,
+                    "avg_credits": {"$avg": "$credits"},
+                    "plans": {"$addToSet": "$plan"}
+                }}
+            ]
+            stats = await db.freepik_stock.aggregate(pipeline).to_list(1)
+            if stats:
+                plans = stats[0].get("plans", [])
+                prices = [freepik_prices.get(p, 300) for p in plans if p]
+                folder["min_price"] = min(prices) if prices else 300
+                folder["max_price"] = max(prices) if prices else 500
+                folder["credits"] = int(stats[0].get("avg_credits", 0)) if stats[0].get("avg_credits") else None
+            else:
+                folder["min_price"] = folder.get("base_price", 300)
+                folder["max_price"] = folder.get("base_price", 500)
         # Check if this is a legacy sync folder
-        if folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
+        elif folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
             # Get stock count from old collection
             stock_count = await db.stock.count_documents({"sold": {"$ne": True}})
             folder["stock_count"] = stock_count
