@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://brevo-email-test-1.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://credential-delivery.preview.emergentagent.com')
 
 class TestHealthAndBasicEndpoints:
     """Basic health check and root endpoints"""

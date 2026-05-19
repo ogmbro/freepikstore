@@ -110,7 +110,7 @@ Full-stack e-commerce platform with:
 - [x] Refactor Freepik downloader to Python-only (removes Node.js dependency)
 
 ### P1 - High Priority (Pending)
-- [ ] Real-time balance updates across UI
+- [x] **Real-time balance updates across UI (2026-02-28)** — AuthContext now polls `/api/store/user/{id}` every 20s, refreshes on window focus / tab visibility change, and syncs across tabs via `storage` events. Every component consuming `useAuth().user` (StoreNavbar, HomePage, WalletPage, AccountPage, CheckoutPage) automatically reflects new balance without manual refresh.
 - [ ] Verify Telegram bot non-blocking fix
 - [ ] Verify unpaid accounts rejection fix
 - [ ] **Email OTP delivery** - Emails are sent successfully (logs confirm), but may be delayed or going to spam. User advised to check spam folder.

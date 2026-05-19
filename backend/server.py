@@ -13032,7 +13032,7 @@ async def create_zinipay_payment(amount: float, user_telegram_id: str, username:
             base_url = f"https://{base_url}"
     else:
         # Fallback to environment variable
-        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://brevo-email-test-1.preview.emergentagent.com')
+        base_url = os.environ.get('REACT_APP_BACKEND_URL', 'https://credential-delivery.preview.emergentagent.com')
     
     logger.info(f"[ZiniPay] Using base URL: {base_url}")
     
