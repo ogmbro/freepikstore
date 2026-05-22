@@ -1,177 +1,128 @@
 {
-  "design_system": {
-    "identity": {
-      "name": "AI Bazaar",
-      "archetype": "Deep Obsidian Tech",
-      "vibe": "Premium, Insider, Cyber-Noir, Reliable",
-      "principles": [
-        "Fusion over Imitation: Mix Fintech precision with Gaming immersion.",
-        "Emotion First: Every interaction feels 'expensive' and 'secure'.",
-        "Content is King: Products are the heroes; UI is the stage.",
-        "Negative Space: Luxurious gaps (p-8 to p-12) to breathe.",
-        "Contrast: High contrast text, subtle borders, deep backgrounds."
-      ]
+  "theme": "light",
+  "archetype": "4",
+  "design_philosophy": "Commercial E-commerce Storefront. Avoiding the 'AI-generated' gradient-heavy centered look. Emphasizing trust, high data density, distinct borders, standard grid structures (WooCommerce/Laravel style), and clear call-to-actions.",
+  "colors": {
+    "light": {
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "primary": "#0f4c81",
+      "primary_hover": "#0c3b64",
+      "secondary": "#ea580c",
+      "secondary_hover": "#c2410c",
+      "success": "#10b981",
+      "text_main": "#0f172a",
+      "text_muted": "#64748b",
+      "border": "#e2e8f0"
     },
-    "typography": {
-      "headings": {
-        "family": "JetBrains Mono, monospace",
-        "weights": ["500", "700"],
-        "tracking": "tracking-tight",
-        "usage": "All section titles, hero text, and product names. Gives a 'code/tech' premium feel."
-      },
-      "body": {
-        "family": "Inter, sans-serif",
-        "weights": ["400", "500"],
-        "leading": "leading-relaxed",
-        "usage": "Descriptions, prices, UI elements. Clean and legible."
-      }
-    },
-    "colors": {
-      "palette": {
-        "background": "#050505",
-        "foreground": "#EDEDED",
-        "card": "#0A0A0A",
-        "card_foreground": "#FFFFFF",
-        "primary": "#7C3AED",
-        "primary_foreground": "#FFFFFF",
-        "secondary": "#10B981",
-        "secondary_foreground": "#FFFFFF",
-        "muted": "#18181B",
-        "muted_foreground": "#A1A1AA",
-        "border": "#1F1F1F",
-        "accent": "#27272A",
-        "accent_foreground": "#FFFFFF"
-      },
-      "gradients": {
-        "hero_glow": "radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.15) 0%, rgba(5, 5, 5, 0) 70%)",
-        "card_hover": "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
-      }
-    },
-    "visual_enhancers": {
-      "glassmorphism": {
-        "class": "glass",
-        "css": "background: rgba(10, 10, 10, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08);"
-      },
-      "borders": {
-        "default": "border border-white/10",
-        "active": "border border-violet-500/50"
-      },
-      "shadows": {
-        "glow": "0 0 20px -5px rgba(124, 58, 237, 0.3)",
-        "card": "0 4px 6px -1px rgba(0, 0, 0, 0.5)"
-      },
-      "radius": {
-        "default": "rounded-xl",
-        "button": "rounded-full"
-      }
-    },
-    "layout_strategies": {
-      "spacing": {
-        "container_padding": "p-6 md:p-12",
-        "section_gap": "gap-12 md:gap-24",
-        "internal_padding": "p-6"
-      },
-      "grids": {
-        "bento_marketing": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-6",
-        "dashboard_dense": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4"
-      }
+    "dark": {
+      "background": "#0f172a",
+      "surface": "#1e293b",
+      "primary": "#3b82f6",
+      "primary_hover": "#60a5fa",
+      "secondary": "#f97316",
+      "secondary_hover": "#fb923c",
+      "success": "#34d399",
+      "text_main": "#f8fafc",
+      "text_muted": "#94a3b8",
+      "border": "#334155"
     }
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Manrope",
+      "weights": ["600", "700", "800"],
+      "styling": "tracking-tight text-left"
+    },
+    "body": {
+      "font_family": "IBM Plex Sans",
+      "weights": ["400", "500", "600"]
+    },
+    "sizes": {
+      "h1": "text-3xl sm:text-4xl lg:text-5xl",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl",
+      "h3": "text-xl sm:text-2xl",
+      "h4": "text-lg sm:text-xl",
+      "body": "text-base",
+      "small": "text-sm text-xs"
+    }
+  },
+  "layout_and_spacing": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "border_radius": "rounded-sm",
+    "grid_product": "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4",
+    "section_spacing": "py-10 md:py-14",
+    "card_padding": "p-4",
+    "card_shadow": "shadow-sm hover:shadow-md transition-shadow duration-200"
   },
   "components": {
-    "buttons": {
-      "primary": "bg-primary hover:bg-primary/90 text-white rounded-full px-8 py-6 font-mono text-sm tracking-wide transition-all hover:shadow-[0_0_20px_-5px_rgba(124,58,237,0.5)]",
-      "secondary": "bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 rounded-full px-6 py-6 font-mono text-sm transition-all",
-      "ghost": "hover:bg-white/5 text-zinc-400 hover:text-white rounded-full px-4 py-2"
+    "navbar": {
+      "structure": "Three-tier architecture (WooCommerce/Laravel style). Top bar (dark bg, tiny text) for Currency, Theme Toggle, Contact info. Middle bar (white bg) for Logo, Large centered Search Input (with category dropdown), Cart icon, Account link. Bottom bar (primary bg or white with bottom border) for category navigation links.",
+      "styles": "border-b border-border bg-surface",
+      "motion": "Static and functional. No excessive animations."
     },
-    "cards": {
-      "product": "group relative bg-[#0A0A0A] border border-white/5 hover:border-violet-500/30 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1",
-      "dashboard": "bg-[#0A0A0A]/50 border border-white/5 rounded-xl p-6 backdrop-blur-sm"
+    "hero_slider": {
+      "structure": "Left-aligned content inside a slider. Max height 400px. Sharp or minimal border radius (rounded-sm). Accompanied by smaller static promo banners on the side if on desktop.",
+      "styles": "rounded-sm overflow-hidden relative border border-border",
+      "motion": "Standard horizontal slide transition."
     },
-    "inputs": {
-      "default": "bg-zinc-900/50 border-zinc-800 focus:border-violet-500 focus:ring-violet-500/20 rounded-lg h-12 px-4 font-mono text-sm"
+    "product_card": {
+      "structure": "Image top (aspect ratio 4:3 or 1:1) with thin border below image. Body contains left-aligned Title, Category Tag, Price (current and crossed-out old price). Solid 'Add to Cart' button at the bottom. 'In Stock' badge overlapping the image.",
+      "styles": "bg-surface border border-border rounded-sm group hover:border-primary transition-colors flex flex-col",
+      "motion": "Image slight scale on hover. Button background color transition."
+    },
+    "footer": {
+      "structure": "4-column traditional layout. Dark background. Column 1: About & Trust Badges. Column 2: Quick Links. Column 3: Customer Service. Column 4: Payment Methods & Social.",
+      "styles": "bg-gray-900 text-gray-300 py-12 mt-16",
+      "motion": "None."
+    },
+    "product_detail": {
+      "structure": "Two columns: Left side Product Image Gallery. Right side details: Title, Price, Stock status, Variations (as bordered radio buttons), quantity selector, and a prominent 'Add to Cart' button. Include an 'Instant Delivery' trust box with border.",
+      "styles": "bg-surface p-6 rounded-sm border border-border"
     },
     "badges": {
-      "premium": "bg-violet-500/10 text-violet-400 border border-violet-500/20 px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider",
-      "success": "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider"
+      "styles": "px-2 py-1 text-xs font-semibold uppercase rounded-sm bg-success text-white"
     }
   },
-  "assets": {
-    "images": {
-      "hero_bg": {
-        "url": "https://images.unsplash.com/photo-1762278804729-13d330fad71a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMHRlY2hub2xvZ3klMjBkYXJrJTIwYmFja2dyb3VuZCUyMG5lb258ZW58MHx8fHwxNzY5NTQ2NTczfDA&ixlib=rb-4.1.0&q=85",
-        "alt": "Abstract Neon Tech Background",
-        "usage": "Hero section background with overlay"
+  "media": {
+    "hero_images": [
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/95295921-55a5-4437-9ab2-35c69a8fc1e8/images/27c5d1110fdc9a48332b7fb1ac707eb34724d035bbeeb28ffb3661b9ecd0ad45.png",
+        "category": "hero_streaming_services",
+        "description": "Background image for Streaming & Entertainment category promotion"
       },
-      "categories": {
-        "ai_tools": {
-          "url": "https://images.unsplash.com/photo-1764336312138-14a5368a6cd3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxhcnRpZmljaWFsJTIwaW50ZWxsaWdlbmNlJTIwZGlnaXRhbCUyMGJyYWluJTIwZ2xvd2luZ3xlbnwwfHx8fDE3Njk1NDY1NzV8MA&ixlib=rb-4.1.0&q=85",
-          "alt": "Glowing Digital Brain"
-        },
-        "gaming": {
-          "url": "https://images.unsplash.com/photo-1603481546164-959efb269a4e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwyfHxnYW1pbmclMjBzZXR1cCUyMG5lb24lMjBsaWdodHMlMjBkYXJrfGVufDB8fHx8MTc2OTU0NjU3N3ww&ixlib=rb-4.1.0&q=85",
-          "alt": "Neon Gaming Setup"
-        },
-        "streaming": {
-          "url": "https://images.unsplash.com/photo-1761044590816-5180b35e99eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMG1vdmllJTIwc3RyZWFtaW5nJTIwZW50ZXJ0YWlubWVudCUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzY5NTQ2NTk2fDA&ixlib=rb-4.1.0&q=85",
-          "alt": "Streaming Entertainment Abstract"
-        },
-        "vpn": {
-          "url": "https://images.unsplash.com/photo-1639503547276-90230c4a4198?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwxfHx2cG4lMjBkaWdpdGFsJTIwc2hpZWxkJTIwc2VjdXJpdHklMjBhYnN0cmFjdHxlbnwwfHx8fDE3Njk1NDY1OTl8MA&ixlib=rb-4.1.0&q=85",
-          "alt": "Digital Security Shield"
-        }
-      },
-      "avatars": {
-        "user_default": {
-          "url": "https://images.unsplash.com/photo-1645588799116-4f416bf28902?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzV8MHwxfHNlYXJjaHwxfHxjb29sJTIwZGlnaXRhbCUyMHVzZXIlMjBhdmF0YXIlMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzY5NTQ2NTk3fDA&ixlib=rb-4.1.0&q=85",
-          "alt": "Cyberpunk User Avatar"
-        }
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/95295921-55a5-4437-9ab2-35c69a8fc1e8/images/79dfd0649563353aa7e6d0818617c434d800518782e888afbff15419d4264df6.png",
+        "category": "hero_software_tools",
+        "description": "Background image for AI Tools & Software category promotion"
       }
-    },
-    "icons": {
-      "library": "lucide-react",
-      "style": "Stroke width 1.5px for elegance"
-    }
-  },
-  "page_strategies": {
-    "homepage": {
-      "layout": "Asymmetric Glitch Grid",
-      "sections": [
-        "Hero: Left align text 'Unlock Premium Digital Access', Right align 3D/Abstract visual.",
-        "Categories: Bento Grid (AI, Gaming, Streaming, VPN).",
-        "Featured: Horizontal scroll with 'Tracing Beam' effect on cards."
-      ]
-    },
-    "shop": {
-      "layout": "Sidebar Filter + Product Grid",
-      "components": [
-        "Filter: Accordion style, glassmorphism background.",
-        "Grid: 3 columns (desktop), 1 column (mobile).",
-        "Card: Image top, Title (Mono), Price (Violet), 'Buy Now' (Ghost)."
-      ]
-    },
-    "dashboard": {
-      "layout": "Sidebar Navigation + Content Area",
-      "style": "Glassmorphism Panels",
-      "sections": [
-        "Overview: Stats cards (Balance, Total Spent, Active Subs).",
-        "Wallet: Credit card visual, Transaction history list.",
-        "Purchases: Table with status badges."
-      ]
-    }
-  },
-  "universal_guidelines": {
-    "general": [
-      "Use 'sonner' for toasts.",
-      "Use 'lucide-react' for icons.",
-      "Dark mode is default. Ensure all text has sufficient contrast against #050505.",
-      "No generic gradients. Use subtle radial glows.",
-      "All interactive elements must have hover states (text color change or background shift).",
-      "Add 'data-testid' to all interactive elements."
     ],
-    "anti_patterns": [
-      "Do not use pure black (#000000) for cards; use #0A0A0A.",
-      "Do not use 'Inter' for headings; use 'JetBrains Mono'.",
-      "Do not center everything; use asymmetry for interest."
+    "category_images": [
+      {
+        "url": "https://images.unsplash.com/photo-1643208589889-0735ad7218f0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwzfHxuZXRmbGl4JTIwc3RyZWFtaW5nfGVufDB8fHx8MTc3OTQ3NTY2Mnww&ixlib=rb-4.1.0&q=85",
+        "category": "category_streaming",
+        "description": "Representation for Streaming Subscriptions"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHx2aWRlbyUyMGdhbWUlMjBjb250cm9sbGVyfGVufDB8fHx8MTc3OTQ3NTY2Mnww&ixlib=rb-4.1.0&q=85",
+        "category": "category_gaming",
+        "description": "Representation for Gaming Accounts & Credits"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1697577418970-95d99b5a55cf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxhcnRpZmljaWFsJTIwaW50ZWxsaWdlbmNlJTIwdGVjaG5vbG9neXxlbnwwfHx8fDE3Nzk0NzU2NjJ8MA&ixlib=rb-4.1.0&q=85",
+        "category": "category_ai_tools",
+        "description": "Representation for AI Tool Accounts"
+      }
     ]
-  }
+  },
+  "instructions_to_main_agent": [
+    "Completely remove any existing purple/pink or abstract gradients.",
+    "Replace centered, floating 'bento' styled cards with traditional e-commerce structured rectangles (1px borders, white backgrounds).",
+    "Implement the 3-tier Navbar (Top bar: settings, Middle bar: Logo/Search, Bottom bar: Nav Links).",
+    "Left-align text in product cards and product detail pages for optimal scannability.",
+    "Use Manrope for headings and IBM Plex Sans for body text. Add via Google Fonts in index.html.",
+    "Ensure all Shadcn components use 'rounded-sm' (max 4px radius) for that sharp commercial feel.",
+    "Redesign the hero into a traditional e-commerce rectangular slider banner.",
+    "Use solid secondary color (Orange/Green) for CTA buttons to mimic commercial conversion optimization."
+  ]
 }
