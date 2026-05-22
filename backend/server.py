@@ -8678,13 +8678,16 @@ async def confirm_deposit(query, telegram_id, context):
 ━━━━━━━━━━━━━━━━━━━━
 """
     
-    # Send to admin Telegram - @OGM010 (ID: 1517013110)
-    ADMIN_TELEGRAM_ID = 1517013110
+    # Send to admin Telegram - read from env (ADMIN_TELEGRAM_ID)
+    try:
+        admin_id_env = int(os.environ.get('ADMIN_TELEGRAM_ID', ADMIN_TELEGRAM_ID))
+    except (TypeError, ValueError):
+        admin_id_env = 1517013110
     
     try:
         # Send text message
         await bot.send_message(
-            chat_id=ADMIN_TELEGRAM_ID,
+            chat_id=admin_id_env,
             text=admin_msg,
             reply_markup=InlineKeyboardMarkup(admin_keyboard),
             parse_mode='Markdown'
@@ -8697,7 +8700,7 @@ async def confirm_deposit(query, telegram_id, context):
             photo_buffer = io.BytesIO(screenshot_bytes)
             photo_buffer.name = 'payment_proof.jpg'
             await bot.send_photo(
-                chat_id=ADMIN_TELEGRAM_ID,
+                chat_id=admin_id_env,
                 photo=photo_buffer,
                 caption=f"📸 Payment proof for deposit #{deposit_id[:8]}"
             )
@@ -8707,7 +8710,7 @@ async def confirm_deposit(query, telegram_id, context):
     # Also try environment variable admin
     try:
         admin_chat_id = os.environ.get('ADMIN_CHAT_ID')
-        if admin_chat_id and int(admin_chat_id) != ADMIN_TELEGRAM_ID:
+        if admin_chat_id and int(admin_chat_id) != admin_id_env:
             await bot.send_message(
                 chat_id=admin_chat_id,
                 text=admin_msg,
