@@ -578,9 +578,9 @@ async def convert_currency(amount: float, from_currency: str, to_currency: str) 
 
 # ============== TELEGRAM BOT HANDLERS ==============
 
-# Admin Telegram ID - Only @OGM010 can access admin panel
-ADMIN_TELEGRAM_ID = "1517013110"
-ADMIN_USERNAME = "OGM010"
+# Admin Telegram ID - read from .env (ADMIN_TELEGRAM_ID), with hardcoded fallback
+ADMIN_TELEGRAM_ID = os.environ.get('ADMIN_TELEGRAM_ID', '1517013110')
+ADMIN_USERNAME = os.environ.get('ADMIN_USERNAME', 'OGM010')
 
 def get_main_keyboard():
     """Get main menu keyboard buttons"""
