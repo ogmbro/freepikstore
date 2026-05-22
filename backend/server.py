@@ -8882,11 +8882,56 @@ async def change_currency_menu(query):
     await query.message.reply_text("Select your preferred currency:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def set_new_currency(query, telegram_id, data):
-    """Set new currency for user"""
-    currency = data.split("_")[2]
-    await db.users.update_one({"telegram_id": telegram_id}, {"$set": {"currency": currency}})
-    await query.answer(f"Currency changed to {currency}!", show_alert=True)
-    await query.message.reply_text(f"✅ Currency changed to {currency}!", reply_markup=get_main_keyboard())
+    """Set new currency for user and convert their balance using the exchange rate."""
+    new_currency = data.split("_")[2].upper()
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    if not user:
+        await query.answer("User not found", show_alert=True)
+        return
+
+    old_currency = (user.get('currency') or 'BDT').upper()
+    old_balance = float(user.get('balance', 0) or 0)
+
+    settings = await get_settings()
+    try:
+        rate = float(settings.get('exchange_rate', 120) or 120)
+    except (TypeError, ValueError):
+        rate = 120.0
+    if rate <= 0:
+        rate = 120.0
+
+    if old_currency == new_currency:
+        new_balance = old_balance
+    elif old_currency == 'BDT' and new_currency == 'USD':
+        # BDT -> USD: divide by rate (e.g., 120 BDT / 120 = 1 USD)
+        new_balance = round(old_balance / rate, 2)
+    elif old_currency == 'USD' and new_currency == 'BDT':
+        # USD -> BDT: multiply by rate
+        new_balance = round(old_balance * rate, 2)
+    else:
+        # Unknown currency pair — keep balance as-is
+        new_balance = old_balance
+
+    await db.users.update_one(
+        {"telegram_id": telegram_id},
+        {"$set": {"currency": new_currency, "balance": new_balance}}
+    )
+
+    currency_symbol = '$' if new_currency == 'USD' else '৳'
+    old_symbol = '$' if old_currency == 'USD' else '৳'
+    await query.answer(f"Currency changed to {new_currency}!", show_alert=True)
+
+    if old_currency != new_currency:
+        msg = (
+            f"✅ *Currency changed to {new_currency}*\n\n"
+            f"💱 Exchange rate: *1 USD = {rate:.2f} BDT*\n"
+            f"💰 Balance converted: {old_symbol}{old_balance:.2f} → "
+            f"*{currency_symbol}{new_balance:.2f}*"
+        )
+    else:
+        msg = f"✅ Currency is already {new_currency}!"
+
+    await query.message.reply_text(msg, reply_markup=get_main_keyboard(), parse_mode='Markdown')
 
 async def show_stock_status(update):
     """Show available stock"""
