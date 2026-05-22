@@ -92,17 +92,17 @@ Full-stack e-commerce platform with:
 - `seller_products` - Seller products (includes `reseller_price` field)
 - `reseller_applications` - Reseller applications
 
-## Current Status (2026-05-19)
+## Current Status (2026-05-22)
 
 ### Completed Today
-- [x] **Freepik → Magnific.com domain migration** — Freepik rebranded to magnific.com on a new auth system (Firebase JWT cookies `GR_TOKEN`/`GR_REFRESH`). Updated:
-  - All `https://www.freepik.com/api/*` and `https://www.freepik.com/user/api/*` URLs → `magnific.com`
-  - `freepik_downloader.py` Origin/Referer → magnific.com
-  - All HTTP validation calls switched from `requests` (blocked by Akamai BotManager) → `curl_cffi` with `impersonate='chrome120'` via new `magnific_get()` helper
-  - Session endpoint made tolerant of bot-challenge HTML responses; falls back to `/user/api/my-subscriptions` which is the source of truth
-  - Verified live: real user cookie returns `valid=true, plan=Premium+, status=active, credits=519545`
-- [x] **Freepik featured-products endpoint stock_count fix** — `/api/store/featured-products` now correctly reports 19 in-stock for Freepik (was returning 0 because Freepik mapping was missing on this endpoint)
-- [x] **Real-time balance updates across UI** — AuthContext polls every 20s + window focus/visibility refresh + cross-tab `storage` sync
+- [x] **Storefront redesign — WooCommerce/Laravel commercial style** — removed "AI-slop" violet/pink gradients, switched to sharp 1px-bordered product cards, blue (#0f4c81) primary + orange (#ea580c) CTA, IBM Plex Sans body + Manrope headings, 4-column trust-strip footer, commercial "IN STOCK"/"FEATURED"/"RESELLER" badges, solid bottom "VIEW DETAILS" / "ADD TO CART" buttons. Design blueprint stored in `/app/design_guidelines.json`.
+- [x] **Bot fixes (2026-05-22)**:
+  - New bot token `8724185668:...` (@Freepik_ShopBot) + admin ID `8268547077` read from `.env` (was hardcoded to old values in 2 places)
+  - Currency switch in bot now properly converts balance using exchange rate (BDT ↔ USD)
+  - Hardcoded `ADMIN_TELEGRAM_ID = 1517013110` override inside `confirm_deposit` removed → deposit notifications now route to env-configured admin
+- [x] **Freepik → Magnific.com domain migration** — Freepik rebranded to magnific.com with Firebase JWT cookies (`GR_TOKEN`/`GR_REFRESH`). Updated all `https://www.freepik.com/api/*` and `/user/api/*` URLs → `magnific.com`. Switched HTTP calls from `requests` (blocked by Akamai) → `curl_cffi` with `impersonate='chrome120'` via new `magnific_get()` helper. Session endpoint tolerant of bot-challenge HTML; falls back to `/user/api/my-subscriptions`. Verified live: real cookie returns `valid=true, plan=Premium+`.
+- [x] **Freepik featured-products endpoint** — `/api/store/featured-products` correctly reports 19 in-stock for Freepik now
+- [x] **Real-time balance updates across UI** — AuthContext polls every 20s + window focus/visibility + cross-tab sync
 
 ### Completed Earlier (2026-02-28)
 - [x] Renamed admin panel to "Ai Bazaar Admin Panel"

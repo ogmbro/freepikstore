@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import ProductCard from '../../components/store/ProductCard';
+import StoreFooter from '../../components/store/StoreFooter';
 import FloatingSupport from '../../components/FloatingSupport';
 import { 
   Search, ShoppingCart, User, Sun, Moon, Menu, X,
@@ -98,8 +99,8 @@ const HomePage = () => {
         description: 'AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 support.',
         button_text: 'Shop Now',
         button_link: '/store/shop',
-        gradient_from: '#7c3aed',
-        gradient_to: '#4f46e5'
+        gradient_from: '#0f4c81',
+        gradient_to: '#0c3b64'
       }]);
       
       setFeaturedProducts(productsRes.data.products || []);
@@ -115,8 +116,8 @@ const HomePage = () => {
         description: 'AI Tools, Streaming, Gaming, VPN & more.',
         button_text: 'Shop Now',
         button_link: '/store/shop',
-        gradient_from: '#7c3aed',
-        gradient_to: '#4f46e5'
+        gradient_from: '#0f4c81',
+        gradient_to: '#0c3b64'
       }]);
     } finally {
       setLoading(false);
@@ -137,8 +138,8 @@ const HomePage = () => {
         description: 'AI Tools, Streaming, Gaming, VPN & more. Instant delivery with 24/7 support.',
         button_text: 'Shop Now',
         button_link: '/store/shop',
-        gradient_from: '#7c3aed',
-        gradient_to: '#4f46e5'
+        gradient_from: '#0f4c81',
+        gradient_to: '#0c3b64'
       }]);
     }
   };
@@ -173,17 +174,17 @@ const HomePage = () => {
   const currentSlider = sliders[currentSlide] || {};
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+    <div className={`min-h-screen ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
       {/* Navbar */}
       <header className={`sticky top-0 z-50 backdrop-blur-xl ${
-        isDark ? 'bg-[#0a0a0f]/80 border-white/5' : 'bg-white/80 border-slate-200/50'
+        isDark ? 'bg-slate-950/80 border-white/5' : 'bg-white/80 border-slate-200/50'
       } border-b`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link to="/store" className="flex items-center gap-3" data-testid="logo-link">
               <div className="relative">
-                <img src="/images/logo.jpg" alt="AI Bazaar" className="h-9 w-9 rounded-xl object-cover ring-2 ring-violet-500/20" />
+                <img src="/images/logo.jpg" alt="AI Bazaar" className="h-9 w-9 rounded-sm object-cover ring-2 ring-blue-600/10" />
               </div>
               <span className={`text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 AI Bazaar
@@ -219,12 +220,12 @@ const HomePage = () => {
               <div className="relative">
                 <button
                   onClick={() => setShowCategories(!showCategories)}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
+                  className={`px-4 py-2.5 rounded-sm text-sm font-semibold transition-all duration-200 flex items-center gap-2 ${
                     showCategories
-                      ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/25'
+                      ? 'bg-violet-600 text-white shadow-lg shadow-blue-600/20'
                       : isDark 
-                        ? 'bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20' 
-                        : 'bg-violet-100 text-violet-700 hover:bg-violet-200 border border-violet-200'
+                        ? 'bg-[#0f4c81]/10 text-[#3b82f6] hover:bg-blue-600/10 border border-blue-600/10' 
+                        : 'bg-blue-50 text-[#0c3b64] hover:bg-violet-200 border border-violet-200'
                   }`}
                   data-testid="categories-button"
                 >
@@ -240,7 +241,7 @@ const HomePage = () => {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.95 }}
                       transition={{ duration: 0.2 }}
-                      className={`absolute top-full left-0 mt-2 w-64 rounded-2xl shadow-2xl overflow-hidden z-50 ${
+                      className={`absolute top-full left-0 mt-2 w-64 rounded-sm shadow-2xl overflow-hidden z-50 ${
                         isDark ? 'bg-[#12121a] border border-white/10' : 'bg-white border border-slate-200'
                       }`}
                     >
@@ -253,11 +254,11 @@ const HomePage = () => {
                               key={cat.id}
                               to={`/store/shop?category=${cat.slug}`}
                               onClick={() => setShowCategories(false)}
-                              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                              className={`flex items-center gap-3 px-4 py-3 rounded-sm transition-all ${
                                 isDark ? 'hover:bg-white/5' : 'hover:bg-slate-50'
                               }`}
                             >
-                              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+                              <div className={`w-10 h-10 rounded-sm bg-gradient-to-br ${gradient} flex items-center justify-center`}>
                                 <IconComponent className="h-5 w-5 text-white" />
                               </div>
                               <span className={`font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -292,7 +293,7 @@ const HomePage = () => {
             <div className="flex items-center gap-1">
               <button
                 onClick={toggleTheme}
-                className={`p-2.5 rounded-xl transition-all duration-200 ${
+                className={`p-2.5 rounded-sm transition-all duration-200 ${
                   isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
                 data-testid="theme-toggle"
@@ -302,14 +303,14 @@ const HomePage = () => {
 
               <Link
                 to="/store/cart"
-                className={`relative p-2.5 rounded-xl transition-all duration-200 ${
+                className={`relative p-2.5 rounded-sm transition-all duration-200 ${
                   isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
                 data-testid="cart-link"
               >
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-violet-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-[#0f4c81] text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {cartCount}
                   </span>
                 )}
@@ -317,7 +318,7 @@ const HomePage = () => {
 
               <Link
                 to={isLoggedIn ? '/store/account' : '/store/login'}
-                className={`p-2.5 rounded-xl transition-all duration-200 ${
+                className={`p-2.5 rounded-sm transition-all duration-200 ${
                   isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
                 data-testid="account-link"
@@ -327,7 +328,7 @@ const HomePage = () => {
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`md:hidden p-2.5 rounded-xl transition-all duration-200 ${
+                className={`md:hidden p-2.5 rounded-sm transition-all duration-200 ${
                   isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
                 data-testid="mobile-menu-toggle"
@@ -345,13 +346,13 @@ const HomePage = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className={`md:hidden border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}
+              className={`md:hidden border-t ${isDark ? 'border-white/5 bg-slate-950' : 'border-slate-200 bg-white'}`}
             >
               <div className="px-4 py-3 space-y-1">
                 <Link
                   to="/store/freepik-downloader"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                  className={`block px-4 py-3 rounded-sm text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                   data-testid="freepik-mobile-link"
@@ -362,7 +363,7 @@ const HomePage = () => {
                 <Link
                   to="/store/shop"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                  className={`block px-4 py-3 rounded-sm text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -370,7 +371,7 @@ const HomePage = () => {
                 </Link>
                 <button
                   onClick={() => setShowCategories(!showCategories)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium ${
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-sm text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -390,7 +391,7 @@ const HomePage = () => {
                           key={cat.id}
                           to={`/store/shop?category=${cat.slug}`}
                           onClick={() => { setShowCategories(false); setMobileMenuOpen(false); }}
-                          className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm ${
+                          className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm ${
                             isDark ? 'text-slate-400 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-100'
                           }`}
                         >
@@ -407,7 +408,7 @@ const HomePage = () => {
                 <Link
                   to="/store/shop"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                  className={`block px-4 py-3 rounded-sm text-sm font-medium ${
                     isDark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -447,7 +448,7 @@ const HomePage = () => {
                   style={{
                     background: currentSlider.image_url 
                       ? `linear-gradient(to right, rgba(0,0,0,0.8), rgba(0,0,0,0.4)), url(${currentSlider.image_url.startsWith('/api') ? API_URL + currentSlider.image_url : currentSlider.image_url})`
-                      : `linear-gradient(135deg, ${currentSlider.gradient_from || '#7c3aed'}, ${currentSlider.gradient_to || '#4f46e5'})`,
+                      : `linear-gradient(135deg, ${currentSlider.gradient_from || '#0f4c81'}, ${currentSlider.gradient_to || '#0c3b64'})`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center'
                   }}
@@ -480,7 +481,7 @@ const HomePage = () => {
                           {currentSlider.button_text && (
                             <Link
                               to={currentSlider.button_link || '/store/shop'}
-                              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-900 font-semibold rounded-xl hover:bg-white/90 transition-all shadow-lg shadow-black/20"
+                              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-900 font-semibold rounded-sm hover:bg-white/90 transition-all shadow-sm"
                               data-testid="slider-cta"
                             >
                               {currentSlider.button_text}
@@ -497,7 +498,7 @@ const HomePage = () => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search products..."
-                                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 text-sm"
+                                className="w-full pl-10 pr-4 py-3 rounded-sm bg-white/10 backdrop-blur-sm border border-white/20 text-white placeholder-white/50 focus:outline-none focus:bg-white/20 text-sm"
                                 data-testid="search-input"
                               />
                             </div>
@@ -548,7 +549,7 @@ const HomePage = () => {
           </div>
 
           {/* Trust Badges - Below Slider */}
-          <div className={`py-6 ${isDark ? 'bg-[#0a0a0f]' : 'bg-white'} border-b ${isDark ? 'border-white/5' : 'border-slate-200'}`}>
+          <div className={`py-6 ${isDark ? 'bg-slate-950' : 'bg-white'} border-b ${isDark ? 'border-white/5' : 'border-slate-200'}`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="flex flex-wrap justify-center gap-8 sm:gap-16">
                 {[
@@ -569,7 +570,7 @@ const HomePage = () => {
         </section>
 
         {/* Featured Products */}
-        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+        <section className={`py-12 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -588,7 +589,7 @@ const HomePage = () => {
               <Link
                 to="/store/shop"
                 className={`text-sm font-medium flex items-center gap-1 transition-colors ${
-                  isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-600 hover:text-violet-700'
+                  isDark ? 'text-[#3b82f6] hover:text-[#60a5fa]' : 'text-[#0f4c81] hover:text-[#0c3b64]'
                 }`}
               >
                 View All <ChevronRight className="h-4 w-4" />
@@ -600,7 +601,7 @@ const HomePage = () => {
                 {[...Array(4)].map((_, i) => (
                   <div
                     key={i}
-                    className={`h-64 sm:h-52 rounded-2xl animate-pulse ${
+                    className={`h-64 sm:h-52 rounded-sm animate-pulse ${
                       isDark ? 'bg-white/5' : 'bg-slate-200'
                     }`}
                   />
@@ -621,7 +622,7 @@ const HomePage = () => {
                 ))}
               </div>
             ) : (
-              <div className={`text-center py-16 rounded-2xl ${
+              <div className={`text-center py-16 rounded-sm ${
                 isDark ? 'bg-white/[0.02] border border-white/5' : 'bg-white border border-slate-200'
               }`}>
                 <Package className={`h-12 w-12 mx-auto mb-4 ${isDark ? 'text-slate-600' : 'text-slate-300'}`} />
@@ -638,7 +639,7 @@ const HomePage = () => {
 
         {/* Featured Seller Products */}
         {featuredSellerProducts.length > 0 && (
-          <section className={`py-12 ${isDark ? 'bg-[#0d0d12]' : 'bg-white'}`}>
+          <section className={`py-12 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -647,7 +648,7 @@ const HomePage = () => {
                 className="flex items-center justify-between mb-6"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500">
+                  <div className="p-2 rounded-sm bg-gradient-to-br from-emerald-500 to-teal-500">
                     <Store className="w-5 h-5 text-white" />
                   </div>
                   <div>
@@ -671,7 +672,7 @@ const HomePage = () => {
                     transition={{ delay: i * 0.05 }}
                   >
                     <Link to={`/s/${product.seller?.shop_slug}/${product.id}`}>
-                      <div className={`group relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                      <div className={`group relative rounded-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
                         isDark 
                           ? 'bg-white/[0.02] border border-white/5 hover:border-emerald-500/30' 
                           : 'bg-white border border-slate-200 hover:border-emerald-500/50 hover:shadow-lg'
@@ -752,7 +753,7 @@ const HomePage = () => {
               viewport={{ once: true }}
               className={`relative overflow-hidden rounded-3xl ${
                 isDark 
-                  ? 'bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/20' 
+                  ? 'bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-blue-600/10' 
                   : 'bg-gradient-to-br from-violet-500 to-indigo-600'
               }`}
             >
@@ -771,10 +772,10 @@ const HomePage = () => {
                       </p>
                       <Link
                         to="/store/become-seller"
-                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-sm font-medium transition-all ${
                           isDark 
                             ? 'bg-white text-slate-900 hover:bg-slate-100' 
-                            : 'bg-white text-violet-600 hover:bg-slate-100'
+                            : 'bg-white text-[#0f4c81] hover:bg-slate-100'
                         }`}
                         data-testid="become-seller-cta"
                       >
@@ -793,10 +794,10 @@ const HomePage = () => {
                       </p>
                       <Link
                         to="/store/reseller"
-                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-sm font-medium transition-all ${
                           isDark 
                             ? 'bg-white text-slate-900 hover:bg-slate-100' 
-                            : 'bg-white text-violet-600 hover:bg-slate-100'
+                            : 'bg-white text-[#0f4c81] hover:bg-slate-100'
                         }`}
                         data-testid="reseller-cta"
                       >
@@ -815,7 +816,7 @@ const HomePage = () => {
         </section>
 
         {/* Why Choose Us */}
-        <section className={`py-12 ${isDark ? 'bg-[#0a0a0f]' : 'bg-slate-50'}`}>
+        <section className={`py-12 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -844,16 +845,16 @@ const HomePage = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
-                  className={`p-6 rounded-2xl ${
+                  className={`p-6 rounded-sm ${
                     isDark 
                       ? 'bg-white/[0.03] border border-white/5' 
                       : 'bg-white border border-slate-200/50'
                   }`}
                 >
-                  <div className={`w-12 h-12 rounded-xl mb-4 flex items-center justify-center ${
-                    isDark ? 'bg-violet-500/10' : 'bg-violet-100'
+                  <div className={`w-12 h-12 rounded-sm mb-4 flex items-center justify-center ${
+                    isDark ? 'bg-[#0f4c81]/10' : 'bg-blue-50'
                   }`}>
-                    <item.icon className={`h-6 w-6 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                    <item.icon className={`h-6 w-6 ${isDark ? 'text-[#3b82f6]' : 'text-[#0f4c81]'}`} />
                   </div>
                   <h3 className={`font-semibold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                     {item.title}
@@ -868,73 +869,8 @@ const HomePage = () => {
         </section>
       </main>
 
-      {/* Footer - Redesigned with Social Buttons */}
-      <footer className={`border-t ${isDark ? 'border-white/5 bg-[#0a0a0f]' : 'border-slate-200 bg-white'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-          {/* Main Footer Row - Logo Left, Social Buttons Right */}
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 mb-8">
-            {/* Left - Logo & Shop Name */}
-            <div className="flex items-center gap-3">
-              <img src="/images/logo.jpg" alt="AI Bazaar" className="h-10 w-10 rounded-lg" />
-              <span className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                AI Bazaar
-              </span>
-            </div>
-            
-            {/* Right - Social Join Buttons */}
-            <div className="flex items-center gap-3">
-              <a
-                href={socialGroups.facebook_group || "#"}
-                target={socialGroups.facebook_group ? "_blank" : "_self"}
-                rel="noopener noreferrer"
-                onClick={(e) => !socialGroups.facebook_group && e.preventDefault()}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm text-white bg-[#1877F2] hover:bg-[#166FE5] transition-all hover:scale-105"
-                data-testid="footer-facebook-btn"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                </svg>
-                Join Facebook
-              </a>
-
-              <a
-                href={socialGroups.telegram_group || "#"}
-                target={socialGroups.telegram_group ? "_blank" : "_self"}
-                rel="noopener noreferrer"
-                onClick={(e) => !socialGroups.telegram_group && e.preventDefault()}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm text-white bg-[#29B6F6] hover:bg-[#03A9F4] transition-all hover:scale-105"
-                data-testid="footer-telegram-btn"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                </svg>
-                Join Telegram
-              </a>
-            </div>
-          </div>
-          
-          {/* Bottom Row - Copyright & Links */}
-          <div className={`border-t pt-6 flex flex-col md:flex-row items-center justify-between gap-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-            <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-              © 2025 AI Bazaar. All rights reserved.
-            </p>
-            
-            <div className="flex items-center gap-6">
-              {['Terms', 'Privacy', 'Contact'].map((item) => (
-                <Link
-                  key={item}
-                  to="/store"
-                  className={`text-sm transition-colors ${
-                    isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {item}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* Footer - Commercial 4-column layout */}
+      <StoreFooter />
 
       {/* Floating Support Buttons */}
       <FloatingSupport />

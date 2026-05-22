@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,7 +6,7 @@
 
 body {
     margin: 0;
-    font-family: 'Inter', sans-serif;
+    font-family: 'IBM Plex Sans', 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -16,7 +16,35 @@ code, .font-mono {
 }
 
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: -0.01em;
+}
+
+/* Commercial e-commerce storefront tokens (WooCommerce/Laravel feel) */
+.storefront {
+    --sf-bg: #f8fafc;
+    --sf-surface: #ffffff;
+    --sf-primary: #0f4c81;
+    --sf-primary-hover: #0c3b64;
+    --sf-secondary: #ea580c;
+    --sf-secondary-hover: #c2410c;
+    --sf-success: #10b981;
+    --sf-text: #0f172a;
+    --sf-muted: #64748b;
+    --sf-border: #e2e8f0;
+}
+
+.storefront-dark {
+    --sf-bg: #0f172a;
+    --sf-surface: #1e293b;
+    --sf-primary: #3b82f6;
+    --sf-primary-hover: #60a5fa;
+    --sf-secondary: #f97316;
+    --sf-secondary-hover: #fb923c;
+    --sf-success: #34d399;
+    --sf-text: #f8fafc;
+    --sf-muted: #94a3b8;
+    --sf-border: #334155;
 }
 
 @layer base {
