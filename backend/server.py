@@ -134,6 +134,40 @@ def is_rejected_status(status: str) -> bool:
         return False
     return str(status).strip().lower().replace('-', '_') in {s.replace('-', '_') for s in REJECTED_PURCHASE_STATUSES}
 
+
+# ============================================================
+# Freepik stock collection helpers
+# The bot writes new Freepik accounts to `db.stock` (canonical).
+# Historic accounts live in `db.freepik_stock`.
+# The storefront folder `freepik-main` must show items from BOTH.
+# ============================================================
+async def freepik_stock_count():
+    """Return the combined unsold-stock count across both Freepik collections."""
+    a = await db.stock.count_documents({"sold": {"$ne": True}})
+    b = await db.freepik_stock.count_documents({"sold": {"$ne": True}})
+    return a + b
+
+
+async def freepik_stock_find(query=None, projection=None, limit=None):
+    """Return concatenated items from both Freepik collections (db.stock + db.freepik_stock)."""
+    q = query or {}
+    proj = projection or {"_id": 0}
+    a_cursor = db.stock.find(q, proj)
+    b_cursor = db.freepik_stock.find(q, proj)
+    if limit:
+        a_cursor = a_cursor.limit(limit)
+        b_cursor = b_cursor.limit(limit)
+    a_items = await a_cursor.to_list(limit or 10000)
+    b_items = await b_cursor.to_list(limit or 10000)
+    return a_items + b_items
+
+
+async def freepik_stock_aggregate(pipeline):
+    """Aggregate across both Freepik collections and combine. Best for simple group-by-plan stats."""
+    a = await db.stock.aggregate(pipeline).to_list(1000)
+    b = await db.freepik_stock.aggregate(pipeline).to_list(1000)
+    return a + b
+
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -14525,15 +14559,15 @@ async def get_store_products(category: str = None, sort: str = "newest", user_id
     for folder in folders:
         # Check stock based on folder type
         if folder.get("id") == "freepik-main":
-            # Freepik folder uses freepik_stock collection
-            stock_count = await db.freepik_stock.count_documents({"sold": {"$ne": True}})
+            # Freepik folder: combine new bot-added stock (db.stock) + legacy (db.freepik_stock)
+            stock_count = await freepik_stock_count()
             pipeline = [
                 {"$match": {"sold": {"$ne": True}, "plan": {"$ne": None}}},
                 {"$group": {"_id": None, "plans": {"$addToSet": "$plan"}}}
             ]
-            stats = await db.freepik_stock.aggregate(pipeline).to_list(1)
+            stats = await freepik_stock_aggregate(pipeline)
             if stats:
-                plans = stats[0].get("plans", [])
+                plans = list({p for s in stats for p in s.get("plans", [])})
                 prices = [freepik_prices.get(p, 300) for p in plans if p]
                 folder_price = min(prices) if prices else folder.get("price", folder.get("base_price", 300))
             else:
@@ -16375,9 +16409,9 @@ async def get_admin_product_folders():
     
     # Get stock count for each folder
     for folder in folders:
-        # For Freepik folder, use freepik_stock collection
+        # For Freepik folder, combine new bot-added stock + legacy
         if folder["id"] == "freepik-main":
-            stock_count = await db.freepik_stock.count_documents({"sold": False})
+            stock_count = await freepik_stock_count()
         else:
             stock_count = await db.product_stock.count_documents({"folder_id": folder["id"], "is_sold": {"$ne": True}})
         folder["stock_count"] = stock_count
@@ -16794,11 +16828,12 @@ async def get_store_product_folder_detail(folder_id: str):
                 "price_per_100k_essential": 300
             }
         
-        # Get ALL stock items from freepik_stock with credits >= 15000
-        all_items = await db.freepik_stock.find(
+        # Get ALL stock items from BOTH collections (bot writes to db.stock, legacy in db.freepik_stock)
+        all_items = await freepik_stock_find(
             {"sold": {"$ne": True}, "credits": {"$gte": 15000}},
-            {"_id": 0, "file_content": 0}
-        ).to_list(1000)
+            {"_id": 0, "file_content": 0},
+            limit=1000,
+        )
         
         # Calculate dynamic price for each item (same as bot)
         for item in all_items:
@@ -16839,6 +16874,8 @@ async def get_store_product_folder_detail(folder_id: str):
             for plan, data in plan_counts.items()
         ]
         folder["plans"].sort(key=lambda x: x["count"], reverse=True)
+        # Override cached stock_count so frontend sees combined live count
+        folder["stock_count"] = await freepik_stock_count()
     # Check if this is a legacy sync folder
     elif folder.get("is_legacy_sync") and folder.get("legacy_collection") == "stock":
         # Get product pricing settings (same as bot)
@@ -16947,9 +16984,9 @@ async def get_featured_products_new():
     products = []
     
     for folder in folders:
-        # Freepik folder always uses freepik_stock collection (Telegram-ingested)
+        # Freepik folder: combine new bot-added stock (db.stock) + legacy (db.freepik_stock)
         if folder.get("id") == "freepik-main":
-            stock_count = await db.freepik_stock.count_documents({"sold": {"$ne": True}})
+            stock_count = await freepik_stock_count()
             folder["stock_count"] = stock_count
 
             pipeline = [
@@ -16960,13 +16997,14 @@ async def get_featured_products_new():
                     "plans": {"$addToSet": "$plan"}
                 }}
             ]
-            stats = await db.freepik_stock.aggregate(pipeline).to_list(1)
+            stats = await freepik_stock_aggregate(pipeline)
             if stats:
-                plans = stats[0].get("plans", [])
+                plans = list({p for s in stats for p in s.get("plans", [])})
                 prices = [freepik_prices.get(p, 300) for p in plans if p]
                 folder["min_price"] = min(prices) if prices else 300
                 folder["max_price"] = max(prices) if prices else 500
-                folder["credits"] = int(stats[0].get("avg_credits", 0)) if stats[0].get("avg_credits") else None
+                avg_credits_vals = [s.get("avg_credits") for s in stats if s.get("avg_credits")]
+                folder["credits"] = int(sum(avg_credits_vals) / len(avg_credits_vals)) if avg_credits_vals else None
             else:
                 folder["min_price"] = folder.get("base_price", 300)
                 folder["max_price"] = folder.get("base_price", 500)
