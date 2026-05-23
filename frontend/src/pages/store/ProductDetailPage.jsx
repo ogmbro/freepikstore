@@ -252,7 +252,7 @@ const ProductDetailPage = () => {
             </div>
 
             {/* ========== FREEPIK TYPE PRODUCTS (with plans/credits) ========== */}
-            {product.is_freepik_type && product.plans && product.plans.length > 0 && (
+            {(product.is_freepik_type || (product.plans && product.plans.length > 0)) && product.plans && product.plans.length > 0 && (
               <div className="space-y-3">
                 <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Select Plan:
@@ -497,7 +497,7 @@ const ProductDetailPage = () => {
             )}
 
             {/* ========== FREEPIK TYPE: Stock Items Selection ========== */}
-            {product.is_freepik_type && filteredItems.length > 0 && (
+            {(product.is_freepik_type || (product.plans && product.plans.length > 0)) && filteredItems.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className={`font-semibold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
