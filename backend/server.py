@@ -118,6 +118,22 @@ _token_suffix = TELEGRAM_BOT_TOKEN[-10:] if TELEGRAM_BOT_TOKEN else "NOT_SET"
 print(f"[STARTUP] Bot Token: {_token_prefix}...{_token_suffix}")
 ADMIN_PASSWORD_HASH = None
 
+# Magnific (Freepik) purchase statuses that must be REJECTED — account is not active/usable.
+# Covers: payment problems, cancellations, paused/on-hold, expired and non-renewing subs.
+REJECTED_PURCHASE_STATUSES = {
+    'unpaid', 'payment_failed', 'payment failed', 'failed', 'past_due',
+    'cancelled', 'canceled', 'suspended', 'inactive',
+    'non_renewed', 'non-renewed', 'non_renewing', 'non-renewing',
+    'on_hold', 'on hold', 'paused', 'hold',
+    'expired', 'ended', 'trial_expired', 'pending_payment', 'pending payment',
+}
+
+def is_rejected_status(status: str) -> bool:
+    """Return True if the given purchase status indicates a non-deliverable account."""
+    if not status:
+        return False
+    return str(status).strip().lower().replace('-', '_') in {s.replace('-', '_') for s in REJECTED_PURCHASE_STATUSES}
+
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -876,12 +892,11 @@ Free accounts are rejected.
             )
             return
         
-        # REJECT UNPAID/Payment Failed accounts
-        status_lower = status.lower() if status else ''
-        if status_lower in ['unpaid', 'payment_failed', 'cancelled', 'suspended', 'inactive', 'past_due']:
+        # REJECT UNPAID / Payment Failed / Non-renewed / On-hold / Expired accounts
+        if is_rejected_status(status):
             await processing_msg.edit_text(
                 f"""
-❌ *Cannot Add - Unpaid Account!*
+❌ *Cannot Add - Inactive Account!*
 
 ━━━━━━━━━━━━━━━━━━━━
 📧 Email: `{email}`
@@ -889,8 +904,9 @@ Free accounts are rejected.
 💳 Status: *{status}*
 ━━━━━━━━━━━━━━━━━━━━
 
-⚠️ Accounts with unpaid or failed payment status cannot be added to stock!
-Only active/paid accounts are accepted.
+⚠️ This account is not active (status: *{status}*).
+Only accounts with *active* subscription status are accepted.
+Rejected: unpaid, payment failed, non-renewed, on hold, paused, expired, cancelled, suspended.
 """,
                 parse_mode='Markdown'
             )
@@ -1230,11 +1246,10 @@ async def add_archive_with_validation(update, context, replied_msg, filename, li
                 downloads_limit = validation.get('downloads_limit', 0)
                 downloads_used = validation.get('downloads_used', 0)
                 
-                # REJECT UNPAID/Payment Failed accounts
-                status_lower = status.lower() if status else ''
-                if status_lower in ['unpaid', 'payment_failed', 'cancelled', 'suspended', 'inactive', 'past_due']:
+                # REJECT UNPAID / Payment Failed / Non-renewed / On-hold / Expired accounts
+                if is_rejected_status(status):
                     invalid_count += 1
-                    logger.info(f"[/madd] Rejecting unpaid account: {email} - status: {status}")
+                    logger.info(f"[/madd] Rejecting inactive account: {email} - status: {status}")
                     continue
                 
                 # Auto-set price for 18k-20k credits
@@ -4898,16 +4913,21 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             result['error'] = 'Account is not premium (Free account)'
             return result
         
-        # Check for payment failed status
-        status_lower = result.get('status', '').lower() if result.get('status') else ''
-        if status_lower in ['payment_failed', 'payment failed', 'failed', 'cancelled', 'canceled', 'suspended', 'inactive']:
-            result['error'] = f'Payment failed ({result.get("status")})'
+        # Reject any non-deliverable status (unpaid / payment_failed / non_renewed / on_hold / paused / expired etc.)
+        if is_rejected_status(result.get('status', '')):
+            result['error'] = f"Account inactive ({result.get('status')})"
+            result['valid'] = False
             return result
         
-        # Check if status is active
+        status_lower = (result.get('status') or '').lower()
         if status_lower and status_lower not in ['active', 'n/a', '']:
-            # Log but don't reject unknown statuses
             logger.warning(f"[Validation] Unknown status: {result.get('status')}")
+        
+        # Reject if Magnific marks payment as failed or there are pending payments
+        if result.get('payment_failed') or result.get('has_pending_payments'):
+            result['error'] = 'Payment on hold / pending payment'
+            result['valid'] = False
+            return result
         
         # Check if expired based on next_billing date
         if result['next_billing'] and result['next_billing'] != 'N/A':
