@@ -385,8 +385,16 @@ const ProductDetailPage = () => {
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex-1">
                             <p className={`font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {product.name}
+                              {item.plan ? `${product.name} · ${item.plan}` : product.name}
                             </p>
+                            {item.credits > 0 && (
+                              <div className="flex items-center gap-1.5 mt-1">
+                                <Star className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                                <span className={`text-sm font-medium ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                                  {formatCredits(item.credits)} AI Credits
+                                </span>
+                              </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-2 mt-1">
                               {/* Credential Type Badge */}
                               {(item.credential_type || product.credential_type) && (
