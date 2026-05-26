@@ -4305,9 +4305,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         
         # Check for GR_TOKEN
         cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
-        if 'GR_TOKEN' not in cookie_str:
+        if 'GR_TOKEN' not in cookie_str and 'GR_REFRESH' not in cookie_str:
             await checking_msg.edit_text(
-                "❌ *Invalid Freepik Cookie\\!*\n\nMissing GR\\_TOKEN\\.",
+                "❌ *Invalid Magnific Cookie\\!*\n\nMissing GR\\_TOKEN and GR\\_REFRESH\\.",
                 parse_mode='MarkdownV2'
             )
             return
@@ -4339,12 +4339,9 @@ async def process_cookie_check(checking_msg, cookie_content: str):
         
         logger.info(f"Session API status: {session_resp.status_code}")
         
-        if session_resp.status_code in [401, 500, 204]:
-            await checking_msg.edit_text(
-                f"❌ *Cookie Invalid\\!*\n\nStatus: {session_resp.status_code}\nThe cookie is expired or invalid\\.",
-                parse_mode='MarkdownV2'
-            )
-            return
+        # NOTE: Don't reject on session 401/500 — Magnific session endpoint requires a
+        # live GR_TOKEN. Many valid exports only contain GR_REFRESH (which auto-refreshes
+        # via /user/api/my-subscriptions). Let subscription endpoint be the source of truth.
         
         # Try to parse session response, but if it's a bot challenge (HTML with bm-verify),
         # gracefully fall back to subscription endpoint which is more reliable.
@@ -4669,8 +4666,8 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         
         # Check for GR_TOKEN
         cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
-        if 'GR_TOKEN' not in cookie_str:
-            result['error'] = 'Missing GR_TOKEN'
+        if 'GR_TOKEN' not in cookie_str and 'GR_REFRESH' not in cookie_str:
+            result['error'] = 'Missing GR_TOKEN and GR_REFRESH'
             return result
         
         headers = {
@@ -4711,11 +4708,11 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
         
         logger.info(f"[Validation] Session API status: {session_resp.status_code}")
         
-        if session_resp.status_code in [401, 500, 204]:
-            result['error'] = f'Cookie expired ({session_resp.status_code})'
-            return result
-        
-        # Session endpoint is protected by Akamai BotManager which sometimes returns
+        # NOTE: Don't reject on session 401/500 — Magnific session endpoint requires a
+        # live GR_TOKEN. Many valid exports only contain GR_REFRESH, which the
+        # /user/api/my-subscriptions endpoint accepts and auto-refreshes. Let
+        # subscription endpoint be the source of truth.
+        # Session endpoint is also protected by Akamai BotManager which sometimes returns
         # HTML challenge (bm-verify) on status 200. We must gracefully skip session
         # parsing and rely on the subscription endpoint when this happens.
         response_text = session_resp.text.strip() if session_resp.status_code == 200 else ''
@@ -4726,7 +4723,7 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             except Exception:
                 logger.warning("[Validation] Session JSON parse failed — falling back to subscription endpoint")
         else:
-            logger.info(f"[Validation] Session unavailable (status={session_resp.status_code}, html={response_text[:20]!r}) — using subscription endpoint as source of truth")
+            logger.info(f"[Validation] Session unavailable (status={session_resp.status_code}) — using subscription endpoint as source of truth")
         
         # Extract from nested 'data' structure if present
         data = session_data.get('data', session_data)
@@ -4759,6 +4756,11 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             )
         
         sub_resp = await asyncio.to_thread(get_subscription)
+        
+        if sub_resp.status_code in (401, 403):
+            # Both session and subscription failed auth — cookie is truly expired/revoked
+            result['error'] = f'Cookie expired or revoked ({sub_resp.status_code})'
+            return result
         
         if sub_resp.status_code == 200:
             try:
@@ -12224,8 +12226,8 @@ async def validate_cookie_fast(cookie_content: str) -> dict:
         
         # Check for GR_TOKEN
         cookie_str = '; '.join([f"{k}={v}" for k, v in cookies.items()])
-        if 'GR_TOKEN' not in cookie_str:
-            result['error'] = 'Missing GR_TOKEN'
+        if 'GR_TOKEN' not in cookie_str and 'GR_REFRESH' not in cookie_str:
+            result['error'] = 'Missing GR_TOKEN and GR_REFRESH'
             logger.info(f"Validation failed: {result['error']}, cookies: {list(cookies.keys())}")
             return result
         
