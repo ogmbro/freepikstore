@@ -119,14 +119,19 @@ print(f"[STARTUP] Bot Token: {_token_prefix}...{_token_suffix}")
 ADMIN_PASSWORD_HASH = None
 
 # Magnific (Freepik) purchase statuses that must be REJECTED — account is not active/usable.
-# Covers: payment problems, cancellations, paused/on-hold, expired and non-renewing subs.
+# Covers: payment problems, cancellations, paused/on-hold, expired.
+# NOTE: `non_renewed` is NOT in this set because it just means "won't auto-renew".
+# Such accounts can still be active until `purchaseNextBillingDate` — handled separately.
 REJECTED_PURCHASE_STATUSES = {
     'unpaid', 'payment_failed', 'payment failed', 'failed', 'past_due',
     'cancelled', 'canceled', 'suspended', 'inactive',
-    'non_renewed', 'non-renewed', 'non_renewing', 'non-renewing',
-    'on_hold', 'on hold', 'paused', 'hold',
+    'on_hold', 'on hold', 'hold',
     'expired', 'ended', 'trial_expired', 'pending_payment', 'pending payment',
 }
+
+# Statuses where the subscription is wind-down but may still be VALID until next billing.
+# We accept these IF the next billing date is in the future.
+WINDDOWN_STATUSES = {'non_renewed', 'non-renewed', 'non_renewing', 'non-renewing', 'paused'}
 
 def is_rejected_status(status: str) -> bool:
     """Return True if the given purchase status indicates a non-deliverable account."""
@@ -4809,12 +4814,30 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
                     plan_lower = result['plan'].lower() if result['plan'] else ''
                     is_free_plan = 'free' in plan_lower
                     
-                    if result['status'] == 'active' and result['plan'] != 'N/A' and not is_free_plan:
-                        is_premium = True
-                    
                     next_billing = purchase.get('purchaseNextBillingDate', '')
                     if next_billing:
                         result['next_billing'] = next_billing.split(' ')[0] if ' ' in next_billing else next_billing.split('T')[0]
+                    
+                    # Determine if the subscription period is still in effect.
+                    next_billing_in_future = False
+                    if next_billing:
+                        from datetime import datetime, timezone
+                        try:
+                            # Magnific returns "YYYY-MM-DD HH:MM:SS" or ISO
+                            nb = next_billing.replace('T', ' ').split('+')[0].split('.')[0].strip()
+                            nb_dt = datetime.strptime(nb[:19], '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+                            next_billing_in_future = nb_dt > datetime.now(timezone.utc)
+                        except Exception:
+                            pass
+                    result['next_billing_in_future'] = next_billing_in_future
+                    
+                    status_lc = (result['status'] or '').lower().replace('-', '_')
+                    # `active` is always premium (unless free plan)
+                    if status_lc == 'active' and result['plan'] != 'N/A' and not is_free_plan:
+                        is_premium = True
+                    # `non_renewed`/`paused` are wind-down — still premium until next billing date passes
+                    elif status_lc in WINDDOWN_STATUSES and not is_free_plan and next_billing_in_future:
+                        is_premium = True
                 
                 # Check permissions - isFree flag is definitive
                 permissions = sub_data.get('permissions', {})
@@ -4949,14 +4972,22 @@ async def validate_cookie_for_purchase(cookie_content: str, retry_count: int = 2
             result['error'] = 'Account is not premium (Free account)'
             return result
         
-        # Reject any non-deliverable status (unpaid / payment_failed / non_renewed / on_hold / paused / expired etc.)
+        # Reject any non-deliverable status (unpaid / payment_failed / on_hold / expired etc.)
         if is_rejected_status(result.get('status', '')):
             result['error'] = f"Account inactive ({result.get('status')})"
             result['valid'] = False
             return result
         
-        status_lower = (result.get('status') or '').lower()
-        if status_lower and status_lower not in ['active', 'n/a', '']:
+        # For wind-down statuses (non_renewed / paused): reject only if billing date has passed
+        status_lower = (result.get('status') or '').lower().replace('-', '_')
+        if status_lower in WINDDOWN_STATUSES:
+            if not result.get('next_billing_in_future'):
+                result['error'] = f"Subscription ended ({result.get('status')}, expired {result.get('next_billing','N/A')})"
+                result['valid'] = False
+                return result
+            # Else: still valid until next_billing date — fall through as premium
+            logger.info(f"[Validation] Accepting {status_lower} account — still valid until {result.get('next_billing')}")
+        elif status_lower and status_lower not in ['active', 'n/a', '']:
             logger.warning(f"[Validation] Unknown status: {result.get('status')}")
         
         # Reject if Magnific marks payment as failed or there are pending payments
