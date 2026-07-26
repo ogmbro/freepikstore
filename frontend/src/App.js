@@ -54,14 +54,11 @@ const LenisWrapper = ({ children }) => {
 };
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
-    const auth = localStorage.getItem("admin_auth");
-    if (auth === "true") {
-      setIsAuthenticated(true);
-    }
-  }, []);
+  // Lazy-initialize from localStorage to avoid first-render redirect race
+  // that breaks admin deep-links (e.g. /admin/store-products reload).
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => typeof window !== 'undefined' && localStorage.getItem("admin_auth") === "true"
+  );
 
   const handleLogin = () => {
     localStorage.setItem("admin_auth", "true");
