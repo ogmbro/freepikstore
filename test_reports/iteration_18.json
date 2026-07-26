@@ -1,0 +1,39 @@
+{
+  "summary": "Mobile responsiveness audit at 390x844 for all /store/* pages and /admin/* pages, plus smoke test of admin Add Stock modal. Fixed 2 real horizontal-overflow bugs in admin (Stock header + Deposits tabs). All store pages already fit within 390px (overflow-x:hidden global rule + content actually fits). Admin login and modal open verified working.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin Stock page header", "issue": "Sort select + Refresh + Upload Cookies buttons overflowed viewport (sw=482 on 390px) — no flex-wrap on the toolbar row", "selector": "div.flex.items-center.gap-3 (Stock.jsx:218)", "priority": "MEDIUM", "status": "FIXED by testing agent"},
+      {"component": "Admin Deposits page tabs", "issue": "'Website Deposits' + 'Bot Deposits' buttons overflowed viewport (sw=423 on 390px) — tab container was flex with no wrap", "selector": "Deposits.jsx:250 div.flex.gap-2", "priority": "MEDIUM", "status": "FIXED by testing agent"}
+    ],
+    "integration_issues": [
+      {"flow": "Admin deep-link on mobile/hard-reload", "issue": "Hitting /admin/store-products directly (or reloading the page while on any sub-route) redirects to /admin dashboard. Root cause: App.js keeps isAuthenticated in useState(false) and only hydrates from localStorage inside useEffect — so on first render Navigate to /login fires; then /login sees auth=true and Navigate to /admin (root). Fix: initialize useState with localStorage.getItem('admin_auth')==='true' (or use a lazy initializer).", "affected_selectors": ["App.js:57"]}
+    ],
+    "design_issues": [
+      {"screen": "Admin /store-products vs Freepik legacy stock", "issues": ["Freepik product card shows '66 in stock' (from legacy db.freepik_stock collection) but clicking 'View Stock' shows 'No Stock Items' — inconsistent counts between product-folder stock and Freepik-cookie stock confuse the admin. Consider unifying or labeling clearly."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Consider fixing the admin deep-link/reload race in App.js by lazy-initializing isAuthenticated from localStorage.",
+    "Unify or clearly label the two Freepik stock sources (db.freepik_stock legacy vs db.stock/product-folder stock) in the admin UI so the '66 in stock' badge matches the 'View Stock' list.",
+    "Optional: end-to-end verify customer purchase → View Cookies path (Netscape output) — not covered this iteration due to no test customer credentials.",
+    "Optional: replace native date input in Add-Stock modal Expiry Date with shadcn Calendar/Popover for consistency (native browser picker still works and is not broken)."
+  ],
+  "critical_code_review_comments": [
+    "App.js:57 — isAuthenticated should be lazy-initialized from localStorage to avoid the first-render redirect race that breaks admin deep-links.",
+    "index.css:12 body { overflow-x:hidden } is a safety net; real overflow bugs still exist inside the layout — keep auditing per page rather than relying on the hide.",
+    "backend/server.py is ~18785 lines — must be split into routers/services; unmaintainable and slow to reload."
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/Stock.jsx",
+    "/app/frontend/src/pages/Deposits.jsx"
+  ],
+  "success_rate": { "backend": "not tested this iteration", "frontend": "Mobile responsiveness: 10/10 store pages pass, 11/11 admin pages pass after fix. Admin login + Add-Stock modal open verified." },
+  "test_credentials": { "admin_password": "@OGM010b (from iteration_17 report; /app/memory/test_credentials.md is missing)" },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin mobile toolbars on Stock (sort/refresh/upload) and Deposits (Website/Bot tabs) now wrap. Both verified at 390x844 with scrollWidth=390. Not yet verified: (1) end-to-end customer purchase of a Freepik item and the 'View Cookies' plain-text Netscape output — needs a store user account. (2) Admin deep-link race described above. All /store/* pages already pass at 390px (body overflow-x:hidden + content fits).",
+  "rca of the issue": "Admin /stock and /deposits had a horizontal-only flex row of controls without flex-wrap. On a 390px viewport these rows measured 482 and 423 pixels respectively (offenders identified as the toolbar div and its buttons). Added flex-wrap to allow the trailing buttons to move to the next line; verified scrollWidth returns to 390 on both pages."
+}

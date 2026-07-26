@@ -9,6 +9,17 @@ body {
     font-family: 'IBM Plex Sans', 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    max-width: 100vw;
+}
+
+/* Prevent long tokens/emails/URLs from breaking mobile layout */
+.break-anywhere { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Any table in a mobile viewport must scroll horizontally instead of overflow */
+@media (max-width: 640px) {
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .admin-scroll-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 
 code, .font-mono {

@@ -247,7 +247,7 @@ export default function Deposits() {
       </div>
 
       {/* Source Tabs (Bot vs Store) */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         <Button
           variant={activeSource === "store" ? "default" : "outline"}
           onClick={() => setActiveSource("store")}

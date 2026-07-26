@@ -215,9 +215,9 @@ export default function Stock() {
           <p className="text-zinc-500 mt-1">Upload and manage cookie files with pricing</p>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-[180px] bg-zinc-900 border-zinc-800">
+            <SelectTrigger className="w-full sm:w-[180px] bg-zinc-900 border-zinc-800">
               <ArrowUpDown className="w-4 h-4 mr-2" />
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
