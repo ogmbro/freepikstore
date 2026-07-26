@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/logo.jpg" alt="AI Bazaar">
+      <span>AI Bazaar</span>
+    </div>
+    <button id="settings-btn" class="icon-btn" title="Settings">⚙</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="shop">Shop</button>
+    <button class="tab" data-tab="purchases">My Purchases</button>
+    <button class="tab" data-tab="account">Account</button>
+  </nav>
+
+  <main>
+    <!-- Shop tab -->
+    <section id="tab-shop" class="tab-content active">
+      <input type="search" id="search" placeholder="Search products...">
+      <div id="product-list" class="grid">
+        <div class="empty">Loading products...</div>
+      </div>
+    </section>
+
+    <!-- Purchases tab -->
+    <section id="tab-purchases" class="tab-content">
+      <div id="not-logged-in" class="empty hidden">
+        <p>Log in to see your purchases and inject cookies.</p>
+        <button id="show-login-btn" class="btn-primary">Log in</button>
+      </div>
+      <div id="purchase-list" class="list"></div>
+    </section>
+
+    <!-- Account tab -->
+    <section id="tab-account" class="tab-content">
+      <div id="logged-out-view">
+        <h3>Log in to AI Bazaar</h3>
+        <input type="email" id="login-email" placeholder="Email">
+        <input type="password" id="login-password" placeholder="Password">
+        <button id="login-btn" class="btn-primary">Log in</button>
+        <p class="hint">Use the same account you use on the store website.</p>
+      </div>
+      <div id="logged-in-view" class="hidden">
+        <div class="user-card">
+          <div id="user-avatar">?</div>
+          <div>
+            <div id="user-email"></div>
+            <div class="muted">Balance: <span id="user-balance">৳0</span></div>
+          </div>
+        </div>
+        <button id="open-store-btn" class="btn-primary">Open Store</button>
+        <button id="logout-btn" class="btn-secondary">Log out</button>
+        <div class="config-row">
+          <label>Store URL</label>
+          <input type="text" id="api-url" placeholder="https://credential-delivery.emergent.host">
+          <button id="save-url-btn" class="btn-secondary small">Save</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

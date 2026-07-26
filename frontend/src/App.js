@@ -44,6 +44,7 @@ import StoreSettingsPage from "./pages/store/SettingsPage";
 import DepositPage from "./pages/store/DepositPage";
 import SellerManagement from "./pages/SellerManagement";
 import FreepikDownloaderPage from "./pages/store/FreepikDownloaderPage";
+import ExtensionPage from "./pages/store/ExtensionPage";
 import ResellerPage from "./pages/store/ResellerPage";
 
 // Lenis smooth scroll wrapper
@@ -96,6 +97,7 @@ function App() {
                 <Route path="/store/deposit" element={<DepositPage />} />
                 <Route path="/store/freepik-downloader" element={<FreepikDownloaderPage />} />
                 <Route path="/store/freepik" element={<FreepikDownloaderPage />} /> {/* Redirect old URL */}
+                <Route path="/store/extension" element={<ExtensionPage />} />
                 <Route path="/store/reseller" element={<ResellerPage />} />
                 
                 {/* Seller Routes */}

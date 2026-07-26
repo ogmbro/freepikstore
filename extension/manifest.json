@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "AI Bazaar Companion",
+  "short_name": "AI Bazaar",
+  "version": "1.0.0",
+  "description": "Browse the AI Bazaar store and inject purchased cookie credentials into your browser with one click.",
+  "icons": {
+    "16": "icons/logo.jpg",
+    "48": "icons/logo.jpg",
+    "128": "icons/logo.jpg"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI Bazaar",
+    "default_icon": {
+      "16": "icons/logo.jpg",
+      "48": "icons/logo.jpg"
+    }
+  },
+  "permissions": ["storage", "cookies", "tabs"],
+  "host_permissions": [
+    "https://credential-delivery.emergent.host/*",
+    "https://credential-delivery.preview.emergentagent.com/*",
+    "https://*.magnific.com/*",
+    "https://*.freepik.com/*",
+    "https://*.netflix.com/*",
+    "https://*.spotify.com/*",
+    "https://*.canva.com/*",
+    "https://*.chatgpt.com/*",
+    "https://*.openai.com/*",
+    "https://*.grammarly.com/*",
+    "https://*.linkedin.com/*",
+    "https://*.crunchyroll.com/*",
+    "https://*.disneyplus.com/*",
+    "https://*.primevideo.com/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "aibazaar@extension",
+      "strict_min_version": "109.0"
+    }
+  }
+}

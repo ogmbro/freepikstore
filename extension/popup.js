@@ -1,0 +1,284 @@
+// Cross-browser API abstraction (Chrome / Edge / Firefox)
+const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
+
+const DEFAULT_API = 'https://credential-delivery.emergent.host';
+
+// State
+let state = {
+  apiUrl: DEFAULT_API,
+  user: null,
+  products: [],
+  purchases: [],
+};
+
+// ---------- Storage helpers ----------
+function storageGet(keys) {
+  return new Promise(resolve => browserAPI.storage.local.get(keys, resolve));
+}
+function storageSet(obj) {
+  return new Promise(resolve => browserAPI.storage.local.set(obj, resolve));
+}
+function storageRemove(keys) {
+  return new Promise(resolve => browserAPI.storage.local.remove(keys, resolve));
+}
+
+// ---------- Toast ----------
+function toast(message, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = `toast ${type}`;
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+// ---------- Init ----------
+document.addEventListener('DOMContentLoaded', async () => {
+  const stored = await storageGet(['apiUrl', 'user']);
+  state.apiUrl = stored.apiUrl || DEFAULT_API;
+  state.user = stored.user || null;
+  document.getElementById('api-url').value = state.apiUrl;
+
+  setupTabs();
+  setupHandlers();
+  renderAccountView();
+  await loadProducts();
+  if (state.user) await loadPurchases();
+});
+
+// ---------- Tab switching ----------
+function setupTabs() {
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'purchases' && state.user) loadPurchases();
+    });
+  });
+}
+
+// ---------- Event handlers ----------
+function setupHandlers() {
+  document.getElementById('search').addEventListener('input', renderProducts);
+  document.getElementById('login-btn').addEventListener('click', handleLogin);
+  document.getElementById('logout-btn').addEventListener('click', handleLogout);
+  document.getElementById('show-login-btn').addEventListener('click', () => {
+    document.querySelector('[data-tab="account"]').click();
+  });
+  document.getElementById('open-store-btn').addEventListener('click', () => {
+    browserAPI.tabs.create({ url: state.apiUrl });
+  });
+  document.getElementById('save-url-btn').addEventListener('click', async () => {
+    let url = document.getElementById('api-url').value.trim().replace(/\/+$/, '');
+    if (!url) url = DEFAULT_API;
+    state.apiUrl = url;
+    await storageSet({ apiUrl: url });
+    toast('Store URL saved. Reloading...', 'success');
+    setTimeout(() => location.reload(), 500);
+  });
+}
+
+// ---------- API ----------
+async function api(path, options = {}) {
+  const url = `${state.apiUrl}${path}`;
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ---------- Products ----------
+async function loadProducts() {
+  try {
+    const data = await api('/api/store/products');
+    state.products = data.products || [];
+    renderProducts();
+  } catch (err) {
+    document.getElementById('product-list').innerHTML =
+      `<div class="empty">Could not load products.<br>Check Store URL in Account tab.</div>`;
+  }
+}
+
+function renderProducts() {
+  const query = document.getElementById('search').value.toLowerCase();
+  const list = state.products.filter(p =>
+    !query || (p.name || '').toLowerCase().includes(query) || (p.category || '').toLowerCase().includes(query)
+  );
+  const el = document.getElementById('product-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">No products found.</div>';
+    return;
+  }
+  el.innerHTML = list.map(p => {
+    const img = p.image_url || p.image || '';
+    const src = img.startsWith('/api') ? `${state.apiUrl}${img}` : img;
+    const price = p.min_price || p.price || p.base_price || 0;
+    const inStock = p.stock_count === undefined || p.stock_count > 0;
+    return `
+      <div class="product-card" data-id="${p.id}">
+        <div class="img">${src ? `<img src="${src}" alt="">` : '📦'}</div>
+        <div class="body">
+          <div class="name">${escapeHtml(p.name || 'Product')}</div>
+          <div class="price">৳${Math.round(price)}</div>
+          ${inStock ? `<div class="stock">In stock</div>` : `<div class="oos">Sold out</div>`}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('.product-card').forEach(card => {
+    card.addEventListener('click', () => {
+      browserAPI.tabs.create({ url: `${state.apiUrl}/store/product/${card.dataset.id}` });
+    });
+  });
+}
+
+// ---------- Auth ----------
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) return toast('Enter email + password', 'error');
+
+  try {
+    const data = await api('/api/store/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    if (!data.user) throw new Error('Login failed');
+    state.user = data.user;
+    await storageSet({ user: data.user });
+    toast('Logged in!', 'success');
+    renderAccountView();
+    await loadPurchases();
+    document.querySelector('[data-tab="purchases"]').click();
+  } catch (err) {
+    toast('Login failed. Check your credentials.', 'error');
+  }
+}
+
+async function handleLogout() {
+  state.user = null;
+  state.purchases = [];
+  await storageRemove(['user']);
+  renderAccountView();
+  toast('Logged out', 'success');
+}
+
+function renderAccountView() {
+  const loggedIn = !!state.user;
+  document.getElementById('logged-in-view').classList.toggle('hidden', !loggedIn);
+  document.getElementById('logged-out-view').classList.toggle('hidden', loggedIn);
+  document.getElementById('not-logged-in').classList.toggle('hidden', loggedIn);
+
+  if (loggedIn) {
+    document.getElementById('user-email').textContent = state.user.email || 'Unknown';
+    document.getElementById('user-balance').textContent = `৳${Math.round(state.user.balance || 0)}`;
+    document.getElementById('user-avatar').textContent = (state.user.email || 'U').charAt(0).toUpperCase();
+  }
+}
+
+// ---------- Purchases ----------
+async function loadPurchases() {
+  if (!state.user) return;
+  try {
+    const data = await api(`/api/store/user/${state.user.id}/purchases`);
+    state.purchases = data.purchases || [];
+    renderPurchases();
+  } catch (err) {
+    document.getElementById('purchase-list').innerHTML =
+      `<div class="empty">Could not load purchases.</div>`;
+  }
+}
+
+function renderPurchases() {
+  const el = document.getElementById('purchase-list');
+  if (!state.purchases.length) {
+    el.innerHTML = '<div class="empty">No purchases yet.<br>Buy something from the Shop tab!</div>';
+    return;
+  }
+  el.innerHTML = state.purchases.map(p => {
+    const name = escapeHtml(p.product_name || p.name || 'Purchase');
+    const date = p.purchased_at ? new Date(p.purchased_at).toLocaleDateString() : '';
+    const hasCookie = p.has_credentials && (p.credential_type === 'cookie' || (p.product_type || '').toLowerCase().includes('freepik'));
+    return `
+      <div class="purchase-card">
+        <h4>${name}</h4>
+        <div class="meta">Purchased ${date} · ৳${Math.round(p.amount || 0)}</div>
+        <div class="actions">
+          ${hasCookie ? `<button class="btn-primary" data-action="inject" data-id="${p.id}">🍪 Inject Cookies</button>` : ''}
+          <button class="btn-secondary" data-action="view" data-id="${p.id}">View</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('button[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.action === 'inject') injectCookies(btn.dataset.id);
+      else if (btn.dataset.action === 'view')
+        browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
+    });
+  });
+}
+
+// ---------- Cookie injection ----------
+async function injectCookies(purchaseId) {
+  if (!state.user) return toast('Please log in first', 'error');
+  try {
+    toast('Fetching credentials...');
+    const data = await api(`/api/store/user/${state.user.id}/purchases/${purchaseId}`);
+    const purchase = data.purchase || data;
+    const creds = purchase.credentials || purchase.cookie || '';
+    if (!creds) return toast('No cookie found for this purchase', 'error');
+
+    const cookies = parseNetscapeCookies(creds);
+    if (!cookies.length) return toast('Could not parse cookies (bad format)', 'error');
+
+    // Send to background service worker for injection (needs cookies permission)
+    const result = await browserAPI.runtime.sendMessage({
+      action: 'injectCookies',
+      cookies,
+    });
+
+    if (result && result.ok) {
+      toast(`✅ Injected ${result.set}/${cookies.length} cookies. Open the site to log in.`, 'success');
+      // Auto-open the site the cookies belong to
+      const firstDomain = cookies[0].domain.replace(/^\./, '');
+      browserAPI.tabs.create({ url: `https://${firstDomain}` });
+    } else {
+      toast(`Injection failed: ${result?.error || 'unknown'}`, 'error');
+    }
+  } catch (err) {
+    toast('Failed to inject cookies: ' + err.message, 'error');
+  }
+}
+
+// ---------- Netscape cookie parser ----------
+function parseNetscapeCookies(text) {
+  const out = [];
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const parts = trimmed.split('\t');
+    if (parts.length < 7) continue;
+    const [domain, includeSub, path, secure, expires, name, value] = parts;
+    out.push({
+      domain: domain.trim(),
+      path: path.trim() || '/',
+      secure: secure.trim().toUpperCase() === 'TRUE',
+      expirationDate: expires && expires !== '0' ? parseInt(expires, 10) : undefined,
+      name: name.trim(),
+      value: value.trim(),
+    });
+  }
+  return out;
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[s]);
+}

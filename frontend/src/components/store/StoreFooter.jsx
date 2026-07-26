@@ -58,6 +58,7 @@ const StoreFooter = () => {
             <li><Link to="/store/category/streaming" className="hover:text-white transition-colors">Streaming</Link></li>
             <li><Link to="/store/category/gaming" className="hover:text-white transition-colors">Gaming</Link></li>
             <li><Link to="/store/freepik-downloader" className="hover:text-white transition-colors">Freepik Downloader</Link></li>
+            <li><Link to="/store/extension" className="hover:text-white transition-colors">🧩 Browser Extension</Link></li>
           </ul>
         </div>
 
