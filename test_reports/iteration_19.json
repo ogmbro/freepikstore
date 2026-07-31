@@ -1,0 +1,29 @@
+{
+  "summary": "Pre-flight backend verification for AI Bazaar extension cookie-injection flow. All 5 critical endpoints tested against empty-DB preview backend — everything green. Bot polling confirmed running with the new token 8912568727 (@Test0100vsgs10bot).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_extension_preflight.py",
+    "/app/test_reports/pytest/preflight.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is >15k lines — should be split into routers (store, bot, admin, extension). Not blocking but severe maintainability issue.",
+    "Resend email domain gmail.com is not verified — email delivery to test@aibazaar.com fails silently in logs. May affect delivery-notification flow but not extension cookie injection."
+  ],
+  "updated_files": ["/app/backend/tests/test_extension_preflight.py"],
+  "success_rate": {"backend": "100%", "frontend": "N/A"},
+  "test_credentials": "test@aibazaar.com / Test@1234 (user_id 7ce5d35a160609d8126032b8, balance 5000)",
+  "seed_data_creation": "None — DB intentionally empty per request.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Preflight passed: /api/store/auth/login returns user w/ balance 5000 & correct id; /api/store/products returns empty list (200, not 500); /api/store/user/{id}/purchases returns {purchases: []}; unknown purchase_id returns 404 (not 500); extension zip is 200 application/zip. Bot polling confirmed at 18:13:03. Individual purchase endpoint code path (server.py L15006-15018) returns 'credentials' as raw string so extension can parse Netscape cookies directly.",
+  "verification_details": {
+    "login": "200 OK, user.id=7ce5d35a160609d8126032b8, balance=5000",
+    "products_empty": "200 OK, [] returned",
+    "purchases_empty": "200 OK, {purchases: []}",
+    "fake_purchase_id": "404 Not Found (not 500)",
+    "extension_zip": "200 OK, content-type application/zip, >30KB",
+    "bot_polling": "Confirmed in backend.err.log: '[BOT] Polling started successfully on attempt 1' at 2026-07-31 18:13:03"
+  }
+}

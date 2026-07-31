@@ -1,7 +1,7 @@
 // Cross-browser API abstraction (Chrome / Edge / Firefox)
 const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
 
-const DEFAULT_API = 'https://credential-delivery.emergent.host';
+const DEFAULT_API = 'https://credential-delivery.preview.emergentagent.com';
 
 // State
 let state = {
