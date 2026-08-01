@@ -15136,8 +15136,21 @@ async def get_purchase_details(user_id: str, purchase_id: str):
     if not purchase:
         raise HTTPException(status_code=404, detail="Purchase not found")
     
-    # Return credentials as plain text (no decoding needed)
-    cookie_text = purchase.get("credentials", "")
+    # Return credentials as plain text. Legacy Freepik purchases store the cookie
+    # file as base64 (bot ingestion path in db.stock keeps `file_content` as b64).
+    # Non-legacy purchases store plain text already. Detect by absence of tabs/newlines
+    # (all real Netscape cookie files have both).
+    raw = purchase.get("credentials", "") or ""
+    cookie_text = raw
+    if raw and '\t' not in raw and '\n' not in raw:
+        try:
+            import base64 as _b64
+            decoded = _b64.b64decode(raw).decode('utf-8', errors='replace')
+            # Only replace if the decoded value looks like a real cookie file
+            if '\t' in decoded or '\n' in decoded:
+                cookie_text = decoded
+        except Exception:
+            pass
     
     # Check warranty status
     warranty_active = False
