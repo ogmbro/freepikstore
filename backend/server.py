@@ -16864,7 +16864,7 @@ async def get_store_product_folder_detail(folder_id: str):
         # Get ALL stock items from BOTH collections (bot writes to db.stock, legacy in db.freepik_stock)
         all_items = await freepik_stock_find(
             {"sold": {"$ne": True}, "credits": {"$gte": 15000}},
-            {"_id": 0, "file_content": 0},
+            {"file_content": 0},
             limit=1000,
         )
         
@@ -16877,8 +16877,12 @@ async def get_store_product_folder_detail(folder_id: str):
             # Calculate price based on credits (same formula as bot)
             price = calculate_price(credits, plan, product)
             
+            # Bot-added stock items in db.stock may not have an "id" field;
+            # fall back to stringified _id so the response is stable.
+            item_id = item.get("id") or (str(item.get("_id")) if item.get("_id") else None)
+            
             stock_items.append({
-                "id": item["id"],
+                "id": item_id,
                 "credits": credits,
                 "price": round(price),
                 "plan": plan,
