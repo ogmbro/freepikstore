@@ -201,14 +201,16 @@ function renderPurchases() {
   el.innerHTML = state.purchases.map(p => {
     const name = escapeHtml(p.product_name || p.name || 'Purchase');
     const date = p.purchased_at ? new Date(p.purchased_at).toLocaleDateString() : '';
-    const hasCookie = p.has_credentials && (p.credential_type === 'cookie' || (p.product_type || '').toLowerCase().includes('freepik'));
+    const hasCredentials = !!(p.has_credentials || p.credentials || p.cookie);
+    const isDelivered = (p.status || '').toLowerCase() === 'delivered';
     return `
       <div class="purchase-card">
         <h4>${name}</h4>
-        <div class="meta">Purchased ${date} · ৳${Math.round(p.amount || 0)}</div>
+        <div class="meta">Purchased ${date} · ৳${Math.round(p.price || p.amount || 0)} · ${p.status || 'delivered'}</div>
         <div class="actions">
-          ${hasCookie ? `<button class="btn-primary" data-action="inject" data-id="${p.id}">🍪 Inject Cookies</button>` : ''}
-          <button class="btn-secondary" data-action="view" data-id="${p.id}">View</button>
+          ${hasCredentials ? `<button class="btn-primary" data-action="open" data-id="${p.id}">🚀 Open Account</button>` : ''}
+          ${!hasCredentials && !isDelivered ? `<button class="btn-secondary" data-action="view" data-id="${p.id}">Awaiting delivery — view on store</button>` : ''}
+          <button class="btn-secondary" data-action="view" data-id="${p.id}">Details</button>
         </div>
       </div>
     `;
@@ -216,42 +218,67 @@ function renderPurchases() {
 
   el.querySelectorAll('button[data-action]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.action === 'inject') injectCookies(btn.dataset.id);
+      if (btn.dataset.action === 'open') openAccount(btn.dataset.id);
       else if (btn.dataset.action === 'view')
         browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
     });
   });
 }
 
-// ---------- Cookie injection ----------
-async function injectCookies(purchaseId) {
+// ---------- Open Account: inject cookies + open target site ----------
+async function openAccount(purchaseId) {
   if (!state.user) return toast('Please log in first', 'error');
+  const targetBtn = document.querySelector(`button[data-action="open"][data-id="${purchaseId}"]`);
+  const originalText = targetBtn ? targetBtn.textContent : '';
   try {
+    if (targetBtn) { targetBtn.disabled = true; targetBtn.textContent = 'Opening...'; }
     toast('Fetching credentials...');
     const data = await api(`/api/store/user/${state.user.id}/purchases/${purchaseId}`);
-    const purchase = data.purchase || data;
-    const creds = purchase.credentials || purchase.cookie || '';
-    if (!creds) return toast('No cookie found for this purchase', 'error');
 
-    const cookies = parseNetscapeCookies(creds);
-    if (!cookies.length) return toast('Could not parse cookies (bad format)', 'error');
+    // API returns cookie_content at TOP level, purchase details nested
+    const cookieText = data.cookie_content || data.credentials
+      || (data.purchase && (data.purchase.credentials || data.purchase.cookie))
+      || '';
 
-    // Send to background service worker for injection (needs cookies permission)
-    const result = await browserAPI.runtime.sendMessage({
-      action: 'injectCookies',
-      cookies,
-    });
-
-    if (result && result.ok) {
-      toast(`✅ Injected ${result.set}/${cookies.length} cookies. Open the site to log in.`, 'success');
-      // Auto-open the site the cookies belong to
-      const firstDomain = cookies[0].domain.replace(/^\./, '');
-      browserAPI.tabs.create({ url: `https://${firstDomain}` });
-    } else {
-      toast(`Injection failed: ${result?.error || 'unknown'}`, 'error');
+    if (!cookieText || !cookieText.trim()) {
+      toast('No cookies found for this purchase.', 'error');
+      return;
     }
+
+    const cookies = parseNetscapeCookies(cookieText);
+    if (!cookies.length) {
+      // Non-Netscape credentials — maybe email/password. Just open the store's purchase page.
+      toast('Credentials are not in cookie format. Opening store...');
+      browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
+      return;
+    }
+
+    // Send to background service worker for injection
+    const result = await browserAPI.runtime.sendMessage({ action: 'injectCookies', cookies });
+    if (!result || !result.ok) {
+      toast(`Injection failed: ${result?.error || result?.errors?.[0] || 'unknown'}`, 'error');
+      return;
+    }
+
+    toast(`✅ ${result.set}/${cookies.length} cookies injected. Opening site...`, 'success');
+
+    // Pick the "main" domain: prefer magnific.com for freepik, otherwise the most-common domain
+    const domainCounts = {};
+    cookies.forEach(c => {
+      const d = c.domain.replace(/^\./, '');
+      domainCounts[d] = (domainCounts[d] || 0) + 1;
+    });
+    let targetDomain = Object.keys(domainCounts).sort((a, b) => domainCounts[b] - domainCounts[a])[0];
+    if (Object.keys(domainCounts).some(d => d.includes('magnific.com'))) {
+      targetDomain = 'www.magnific.com';
+    } else if (Object.keys(domainCounts).some(d => d.includes('freepik.com'))) {
+      targetDomain = 'www.freepik.com';
+    }
+    setTimeout(() => browserAPI.tabs.create({ url: `https://${targetDomain}` }), 400);
   } catch (err) {
-    toast('Failed to inject cookies: ' + err.message, 'error');
+    toast('Failed: ' + err.message, 'error');
+  } finally {
+    if (targetBtn) { targetBtn.disabled = false; targetBtn.textContent = originalText; }
   }
 }
 

@@ -1,0 +1,37 @@
+{
+  "summary": "Backend contract testing for browser extension Auto-Injection flow. Wrote pytest suite that (1) hits list purchases, (2) downloads and inspects extension ZIP + manifest, (3) simulates full Freepik purchase via db.stock insert -> POST /api/store/checkout -> GET purchases -> GET purchase details. CRITICAL BUG CONFIRMED: For legacy Freepik purchases, /api/store/user/{id}/purchases/{purchase_id} returns cookie_content as a BASE64 STRING, not the raw Netscape TSV the extension expects. The extension's Netscape parser will fail and no cookies will be injected. Extension ZIP + manifest are fine. has_credentials flag on list endpoint is correct. 2 of 3 tests pass; the e2e test fails specifically on the base64 assertion.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "GET /api/store/user/{user_id}/purchases/{purchase_id}",
+        "issue": "cookie_content is returned as a BASE64-encoded string for legacy Freepik purchases (source: db.stock). Extension expects raw Netscape TSV with tabs+newlines. Observed value starts with 'IyBOZXRzY2FwZSBI...' which decodes to '# Netscape HTTP Cookie File\\n.magnific.com\\tTRUE\\t/\\tTRUE\\t...'. This means Auto-Injection is still broken for the exact flow described (Freepik -> Open Account).",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_extension_credentials.py",
+    "/app/test_reports/pytest/extension_credentials.xml"
+  ],
+  "action_items": [
+    "Fix server.py get_purchase_details (~line 15140): for legacy purchases the stored `credentials` field is a base64 blob (comes straight from stock_item['file_content']). Either (a) base64-decode when building cookie_content in get_purchase_details (mirror validate_purchased_account which already decodes at line 15174), OR (b) decode once in store_checkout before writing to purchased_items['credentials'] so it is stored plain-text. Option (a) is safer because existing DB rows are base64.",
+    "Recommended patch in get_purchase_details:\n    raw = purchase.get('credentials', '') or ''\n    cookie_text = raw\n    try:\n        # Legacy Freepik purchases store base64. Non-legacy store plain text already.\n        if raw and '\\t' not in raw and '\\n' not in raw:\n            import base64 as _b64\n            cookie_text = _b64.b64decode(raw).decode('utf-8', errors='replace')\n    except Exception:\n        cookie_text = raw",
+    "After fix, re-run /app/backend/tests/test_extension_credentials.py — the base64 assertion should pass."
+  ],
+  "critical_code_review_comments": [
+    "server.py L14896: For legacy items, credentials are stored as `stock_item.get('file_content', '')` which is base64 (see L981, L1303 where bot encodes). Comment at L15139 ('Return credentials as plain text (no decoding needed)') is factually wrong for legacy purchases.",
+    "server.py L15170-15196 (validate_purchased_account) correctly base64-decodes the same field, proving that credentials-for-legacy is base64. This inconsistency is the root cause of the extension bug.",
+    "server.py file is 18789 lines — well over the 700-line guideline. Should be modularized into routers (store, extension, admin, bot).",
+    "get_purchase_details has no auth guard — it only checks user_id in the query path; anyone with a valid purchase_id + user_id combo can pull credentials. Consider requiring the caller to be authenticated as that user."
+  ],
+  "updated_files": ["/app/backend/tests/test_extension_credentials.py"],
+  "success_rate": {"backend": "67% (2/3 tests pass; the failing test is the exact bug reported by user)", "frontend": "not_tested"},
+  "test_credentials": "test@aibazaar.com / Test@1234, user_id=7ce5d35a160609d8126032b8",
+  "seed_data_creation": "Test inserts a doc into db.stock (id starts with TEST_STOCK_) with base64 file_content of a Netscape cookie targeting .magnific.com. Cleanup at fixture teardown removes it and any resulting store_purchases doc. Also toggles settings.skip_cookie_validation true during the test then reverts. Verified DB was clean after run (0 leftover TEST_STOCK docs; skip_cookie_validation reverted to false).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Re-run `pytest /app/backend/tests/test_extension_credentials.py -v` after main agent patches get_purchase_details. The extension ZIP endpoint and manifest (cookies permission + magnific/freepik host_permissions) are already verified correct. has_credentials flag on the list endpoint is correct. The only remaining assertion is that cookie_content in the detail endpoint must contain tabs+newlines and the string 'magnific.com'.",
+  "rca of the issue": "Root cause: In /api/store/checkout, legacy Freepik items copy `stock_item.file_content` (base64-encoded Netscape cookie, as written by the ingestion bot) directly into `purchased_items[i].credentials` without decoding. Later, /api/store/user/{uid}/purchases/{pid} returns `cookie_content = purchase.credentials` verbatim, expecting it to already be plain text. Extension popup.js's Netscape parser only handles tab-delimited lines and finds none, so `chrome.cookies.set` is never called and the target site opens un-authenticated. Reproduction: (1) insert stock with file_content=b64(netscape) into db.stock, (2) POST /api/store/checkout with product_id=that stock id and folder_id=freepik-main, (3) GET /api/store/user/{uid}/purchases/{new_purchase_id} — cookie_content will match ^[A-Za-z0-9+/=]+$ (base64 only, no tabs/newlines). Mitigation: base64-decode in get_purchase_details when the stored value has no tabs/newlines (see action_items patch)."
+}
