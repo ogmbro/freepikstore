@@ -1,0 +1,40 @@
+{
+  "summary": "Backend-only tests for the extension purchases contract (display_name/folder_name, validate endpoint, checkout). Wrote pytest suite covering 7 cases across list, validate (plain + base64 + empty), and full E2E checkout. All 7 pass at HTTP-contract level. However, the E2E test surfaced a real behavioural bug: for purchases actually produced by /api/store/checkout, display_name does NOT become 'Freepik Premium+'; it falls back to just the plan ('Premium+') because the purchase document persists product_id=<stock_item_id> (not folder_id) and never stores a `plan` field.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "POST /api/store/checkout + GET /api/store/user/{uid}/purchases",
+        "issue": "display_name feature broken for real checkouts. store_checkout() inserts purchase docs with product_id = stock_item['id'] and no `plan` field. get_user_purchases builds folder_map by joining product_id -> product_folders.id, which never matches a stock-item id -> folder_name is None and display_name falls back to product_name ('Premium+'). Extension will therefore show 'Premium+' instead of 'Freepik Premium+' for freshly bought items. Fix: at checkout time also persist `folder_id` (from StoreCheckout.folder_id or looked up via stock -> folder) and `plan` on the purchase doc; OR change get_user_purchases folder lookup to resolve via stock/folder chain."
+      },
+      {
+        "endpoint": "get_user_purchases (server.py ~L15100)",
+        "issue": "Legacy purchases have `credentials` set (base64) but the loop only sets has_credentials=True and deletes credentials when truthy — for '' credentials neither key is present, so extension can't distinguish 'no cred' vs 'has cred'. Consider always setting has_credentials = bool(cred)."
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_extension_purchases_validate.py",
+    "/app/test_reports/pytest/iter23_extension.xml"
+  ],
+  "action_items": [
+    "Fix display_name for real checkouts: in store_checkout(), when inserting into store_purchases, also store `folder_id` (from checkout_data.folder_id) and `plan` (stock_item.get('plan')). Then update get_user_purchases to build folder_map keyed off `folder_id` (fallback to product_id for legacy rows).",
+    "Consider persisting `plan` on purchase document so future display_name / grouping works even without folder join."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 18k+ lines — should be split into modules (store, admin, extension, telegram, validation).",
+    "get_user_purchases limits to 100 docs .to_list(100) — no pagination; will silently truncate for heavy users.",
+    "validate_purchased_account swallows all errors as generic {'valid': False, 'error': str(e)} — extension can't distinguish network vs credential issues; consider structured error codes.",
+    "Cookie base64-vs-plaintext detection is duplicated in get_purchase_details, validate_purchased_account, request_refund. Extract into helper `decode_credentials(raw)`.",
+    "request_refund still calls base64.b64decode unconditionally (server.py ~L15281) — will crash on plain-text cookies. Same normalization fix needed there."
+  ],
+  "updated_files": ["/app/backend/tests/test_extension_purchases_validate.py"],
+  "success_rate": {"backend": "100% (7/7 pytest) — but E2E flow exposes a display_name behavioural gap noted in issues", "frontend": "N/A"},
+  "test_credentials": "test@aibazaar.com / Test@1234, user_id=7ce5d35a160609d8126032b8. Reset balance to 5000 after tests.",
+  "seed_data_creation": "Seeded ephemeral purchases (product_id=freepik-main, plan=Premium+) and a legacy stock item; all cleaned up via pytest fixture teardown. Verified purchase count returns to baseline (2) and stock has no TEST_ leftovers.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The 7 pytest tests in /app/backend/tests/test_extension_purchases_validate.py are the regression suite for the extension purchases contract. Re-run after fixing the checkout-side persistence of folder_id/plan. Consider adding an assertion in TestCheckoutE2E that new_purchase.display_name == 'Freepik Premium+' (currently only prints the values).",
+  "rca of the issue": "In store_checkout() around server.py:15011-15029, the purchase document is created with product_id = stock_item['id'] (the individual account id) and no `plan` key. Then get_user_purchases (~L15082) tries to look up folder_name by matching purchase.product_id against product_folders.id — this can NEVER match for legacy Freepik flow because stock ids are UUIDs, not 'freepik-main'. Additionally, `p.get('plan')` returns None for legacy purchases (only product_name exists). Combined, display_name falls to `product_name` ('Premium+'), losing the 'Freepik' prefix. Reproduction: run TestCheckoutE2E; captured output shows product_id=<hex>, folder_name=None, display_name='Premium+'. Mitigation: persist folder_id+plan on purchase; update folder_map lookup accordingly."
+}

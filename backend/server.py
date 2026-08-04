@@ -15085,11 +15085,32 @@ async def get_user_purchases(user_id: str):
         {"_id": 0}
     ).sort("purchased_at", -1).to_list(100)
     
+    # Build a folder-id -> folder-name map so we can prefix product_name
+    folder_ids = {p.get("product_id") for p in purchases if p.get("product_id")}
+    folder_ids.discard(None)
+    folder_map = {}
+    if folder_ids:
+        async for f in db.product_folders.find(
+            {"id": {"$in": list(folder_ids)}},
+            {"_id": 0, "id": 1, "name": 1}
+        ):
+            folder_map[f["id"]] = f.get("name")
+
     # Don't send raw credentials in list view for security
     for p in purchases:
         if p.get("credentials"):
             p["has_credentials"] = True
             del p["credentials"]
+        # Set display_name: "{folder} {plan}" (e.g. "Freepik Premium+") when both known
+        folder_name = folder_map.get(p.get("product_id"))
+        plan = p.get("plan")
+        if folder_name and plan and plan != folder_name:
+            p["display_name"] = f"{folder_name} {plan}"
+        elif folder_name:
+            p["display_name"] = folder_name
+        else:
+            p["display_name"] = p.get("product_name", "Purchase")
+        p["folder_name"] = folder_name
     
     return {"purchases": purchases}
 
@@ -15184,7 +15205,16 @@ async def validate_purchased_account(user_id: str, purchase_id: str):
         return {"valid": False, "error": "No credentials found"}
     
     try:
-        cookie_text = base64.b64decode(purchase["credentials"]).decode('utf-8', errors='replace')
+        # Cookie may be stored plain-text or base64 (legacy). Detect by tab/newline chars.
+        raw = purchase.get("credentials", "")
+        cookie_text = raw
+        if raw and '\t' not in raw and '\n' not in raw:
+            try:
+                decoded = base64.b64decode(raw).decode('utf-8', errors='replace')
+                if '\t' in decoded or '\n' in decoded:
+                    cookie_text = decoded
+            except Exception:
+                pass
         result = await validate_cookie_for_purchase(cookie_text)
         
         # Update purchase with last check result
@@ -15193,6 +15223,7 @@ async def validate_purchased_account(user_id: str, purchase_id: str):
             {"$set": {
                 "last_check": datetime.now(timezone.utc).isoformat(),
                 "last_check_valid": result.get("valid", False),
+                "last_check_status": result.get("status"),
                 "last_check_credits": result.get("credits", 0)
             }}
         )
@@ -15201,6 +15232,9 @@ async def validate_purchased_account(user_id: str, purchase_id: str):
             "valid": result.get("valid", False),
             "credits": result.get("credits", 0),
             "plan": result.get("plan", "N/A"),
+            "status": result.get("status"),
+            "next_billing": result.get("next_billing"),
+            "email": result.get("email"),
             "error": result.get("error"),
             "checked_at": datetime.now(timezone.utc).isoformat()
         }

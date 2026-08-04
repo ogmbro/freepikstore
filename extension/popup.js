@@ -139,9 +139,99 @@ function renderProducts() {
 
   el.querySelectorAll('.product-card').forEach(card => {
     card.addEventListener('click', () => {
-      browserAPI.tabs.create({ url: `${state.apiUrl}/store/product/${card.dataset.id}` });
+      openProductBuyView(card.dataset.id);
     });
   });
+}
+
+// ---------- Buy-inside-extension flow ----------
+async function openProductBuyView(productId) {
+  if (!state.user) {
+    toast('Please log in first', 'error');
+    document.querySelector('[data-tab="account"]').click();
+    return;
+  }
+  const el = document.getElementById('product-list');
+  el.innerHTML = '<div class="empty">Loading product…</div>';
+  try {
+    const data = await api(`/api/store/product-folders/${productId}`);
+    const folder = data.folder || {};
+    const items = (data.items || []).filter(it => !it.sold);
+    if (!items.length) {
+      el.innerHTML = `
+        <div class="empty">
+          <p><strong>${escapeHtml(folder.name || 'Product')}</strong> is out of stock.</p>
+          <button id="back-to-shop" class="btn-secondary" style="width:auto;margin-top:8px;">← Back</button>
+        </div>`;
+      document.getElementById('back-to-shop').onclick = renderProducts;
+      return;
+    }
+
+    // Sort by cheapest first
+    items.sort((a, b) => (a.price || 0) - (b.price || 0));
+
+    el.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <button id="back-to-shop" class="btn-secondary" style="width:auto;margin-bottom:8px;">← Back</button>
+        <h3 style="margin-bottom:8px;">${escapeHtml(folder.name || 'Product')}</h3>
+        <div class="list" style="max-height: 380px;">
+          ${items.slice(0, 20).map(it => `
+            <div class="purchase-card">
+              <h4>${escapeHtml((folder.name || '') + ' ' + (it.plan || ''))}</h4>
+              <div class="meta">
+                ${it.credits ? `⭐ ${Number(it.credits).toLocaleString()} credits · ` : ''}
+                ${it.warranty_days || folder.warranty_days || 30}-day warranty
+              </div>
+              <div class="row">
+                <span class="pill pill-ok">৳${Math.round(it.price || 0)}</span>
+                <button class="btn-primary" style="width:auto;padding:6px 12px;" data-buy="${it.id}" data-price="${it.price || 0}">Buy Now</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.getElementById('back-to-shop').onclick = renderProducts;
+    el.querySelectorAll('button[data-buy]').forEach(btn => {
+      btn.addEventListener('click', () => buyItem(productId, btn.dataset.buy, parseFloat(btn.dataset.price)));
+    });
+  } catch (err) {
+    el.innerHTML = `<div class="empty">Failed to load: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function buyItem(productId, itemId, price) {
+  if (!state.user) return toast('Please log in first', 'error');
+  const balance = Number(state.user.balance || 0);
+  if (balance < price) {
+    toast(`Insufficient balance (৳${Math.round(balance)}) for ৳${Math.round(price)} purchase.`, 'error');
+    return;
+  }
+  if (!confirm(`Buy this item for ৳${Math.round(price)}?\n\nBalance after: ৳${Math.round(balance - price)}`)) return;
+  try {
+    toast('Processing purchase…');
+    const data = await api('/api/store/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        user_id: state.user.id,
+        items: [{ product_id: itemId, price }],
+        total: price,
+        payment_method: 'balance',
+      }),
+    });
+    if (data.success) {
+      state.user.balance = (data.new_balance ?? balance - price);
+      await storageSet({ user: state.user });
+      renderAccountView();
+      toast(`✅ Purchased! Balance: ৳${Math.round(state.user.balance)}`, 'success');
+      await loadPurchases();
+      document.querySelector('[data-tab="purchases"]').click();
+    } else {
+      toast(`Purchase failed: ${data.detail || data.error || 'unknown'}`, 'error');
+    }
+  } catch (err) {
+    toast('Purchase failed: ' + err.message, 'error');
+  }
 }
 
 // ---------- Auth ----------
@@ -208,17 +298,31 @@ function renderPurchases() {
     return;
   }
   el.innerHTML = state.purchases.map(p => {
-    const name = escapeHtml(p.product_name || p.name || 'Purchase');
+    const name = escapeHtml(p.display_name || p.product_name || 'Purchase');
     const date = p.purchased_at ? new Date(p.purchased_at).toLocaleDateString() : '';
     const hasCredentials = !!(p.has_credentials || p.credentials || p.cookie);
-    const isDelivered = (p.status || '').toLowerCase() === 'delivered';
+    const status = (p.status || 'delivered').toString();
+
+    // Live status pill from last cookie check
+    let statusPill = '';
+    if (p.last_check_valid === true) {
+      statusPill = '<span class="pill pill-ok">✓ Active</span>';
+    } else if (p.last_check_valid === false) {
+      statusPill = `<span class="pill pill-bad">✗ Invalid${p.last_check_status ? ' · ' + escapeHtml(p.last_check_status) : ''}</span>`;
+    } else {
+      statusPill = '<span class="pill pill-unknown">? Not checked</span>';
+    }
+
     return `
-      <div class="purchase-card">
-        <h4>${name}</h4>
-        <div class="meta">Purchased ${date} · ৳${Math.round(p.price || p.amount || 0)} · ${p.status || 'delivered'}</div>
+      <div class="purchase-card" data-id="${p.id}">
+        <div class="row">
+          <h4>${name}</h4>
+          ${statusPill}
+        </div>
+        <div class="meta">Purchased ${date} · ৳${Math.round(p.price || p.amount || 0)} · ${escapeHtml(status)}</div>
         <div class="actions">
           ${hasCredentials ? `<button class="btn-primary" data-action="open" data-id="${p.id}">🚀 Open Account</button>` : ''}
-          ${!hasCredentials && !isDelivered ? `<button class="btn-secondary" data-action="view" data-id="${p.id}">Awaiting delivery — view on store</button>` : ''}
+          ${hasCredentials ? `<button class="btn-secondary" data-action="refresh" data-id="${p.id}" title="Re-check account status">🔄</button>` : ''}
           <button class="btn-secondary" data-action="view" data-id="${p.id}">Details</button>
         </div>
       </div>
@@ -227,11 +331,40 @@ function renderPurchases() {
 
   el.querySelectorAll('button[data-action]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.action === 'open') openAccount(btn.dataset.id);
-      else if (btn.dataset.action === 'view')
-        browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'open') openAccount(id);
+      else if (btn.dataset.action === 'refresh') refreshStatus(id, btn);
+      else if (btn.dataset.action === 'view') browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
     });
   });
+}
+
+// ---------- Refresh live account status ----------
+async function refreshStatus(purchaseId, btn) {
+  if (!state.user) return toast('Please log in first', 'error');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳';
+  try {
+    toast('Checking account...');
+    const data = await api(`/api/store/user/${state.user.id}/purchases/${purchaseId}/validate`, {
+      method: 'POST',
+    });
+    // Update local purchase and re-render
+    const p = state.purchases.find(x => x.id === purchaseId);
+    if (p) {
+      p.last_check_valid = data.valid;
+      p.last_check_status = data.status;
+      p.last_check_credits = data.credits;
+    }
+    renderPurchases();
+    if (data.valid) toast(`✅ Account active · ${data.plan || ''} · ${data.credits || 0} credits`, 'success');
+    else toast(`✗ ${data.error || 'Account invalid'}`, 'error');
+  } catch (err) {
+    toast('Check failed: ' + err.message, 'error');
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
 }
 
 // ---------- Open Account: inject cookies + open target site ----------
