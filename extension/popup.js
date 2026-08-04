@@ -81,11 +81,20 @@ function setupHandlers() {
 // ---------- API ----------
 async function api(path, options = {}) {
   const url = `${state.apiUrl}${path}`;
-  const res = await fetch(url, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    });
+  } catch (netErr) {
+    throw new Error(`Network error contacting ${state.apiUrl} — check Store URL in Account tab.`);
+  }
+  if (!res.ok) {
+    let detail = '';
+    try { detail = ((await res.json()).detail || '').toString().slice(0, 120); } catch (_e) { /* ignore parse err */ }
+    throw new Error(`HTTP ${res.status}${detail ? ' — ' + detail : ''}`);
+  }
   return res.json();
 }
 
@@ -113,7 +122,7 @@ function renderProducts() {
   }
   el.innerHTML = list.map(p => {
     const img = p.image_url || p.image || '';
-    const src = img.startsWith('/api') ? `${state.apiUrl}${img}` : img;
+    const src = img ? (/^https?:/i.test(img) ? img : `${state.apiUrl}${img.startsWith('/') ? '' : '/'}${img}`) : '';
     const price = p.min_price || p.price || p.base_price || 0;
     const inStock = p.stock_count === undefined || p.stock_count > 0;
     return `
@@ -146,7 +155,7 @@ async function handleLogin() {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
-    if (!data.user) throw new Error('Login failed');
+    if (!data.user) throw new Error(data.detail || 'Login failed');
     state.user = data.user;
     await storageSet({ user: data.user });
     toast('Logged in!', 'success');
@@ -154,7 +163,7 @@ async function handleLogin() {
     await loadPurchases();
     document.querySelector('[data-tab="purchases"]').click();
   } catch (err) {
-    toast('Login failed. Check your credentials.', 'error');
+    toast('Login failed: ' + err.message, 'error');
   }
 }
 

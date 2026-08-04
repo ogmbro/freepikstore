@@ -1,0 +1,20 @@
+{
+  "summary": "Verified all 6 items in the review request for the browser extension bug fixes. Created /app/backend/tests/test_extension_fixes.py with 8 pytest cases — all PASS. (1) Store login for test@aibazaar.com / Test@1234 returns success:true with user.balance=5000.0. (2) Wrong password returns non-2xx with 'detail' field (extension can surface it). (3) GET /images/freepik-logo.png returns 200 image/png (3018 bytes). (4) /api/store/products returns 'freepik-main' with field name 'image' == '/images/freepik-logo.png' (NOT 'image_url'). (5) Simulated extension resolver `${apiUrl}${img}` produces reachable image URL (200 image/png). (6) popup.js line ~125 contains the fixed resolver `/^https?:/i.test(img) ? img : ${state.apiUrl}${img.startsWith('/') ? '' : '/'}${img}`. (7) api() has network error catch + detail extraction. (8) Extension zip at /app/frontend/public/extension/ai-bazaar-extension.zip is 38148 bytes and manifest.json declares host_permissions for credential-delivery.preview.emergentagent.com.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_extension_fixes.py", "/app/test_reports/pytest/extension_fixes.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "popup.js line 124-125 image resolver is correct — handles absolute http(s), leading-slash and no-slash paths.",
+    "server.py get_store_products consistently maps folder.image_url -> response.image; extension correctly reads p.image_url || p.image for backward compat.",
+    "Note: extension zip lives at /app/frontend/public/extension/ai-bazaar-extension.zip (not /app/extension/) — the ZIP artifact and the source in /app/extension may drift. Consider a build step that re-zips on source change so users always get the latest popup.js fix in the downloaded zip."
+  ],
+  "updated_files": ["/app/backend/tests/test_extension_fixes.py"],
+  "success_rate": {"backend": "100%", "frontend": "n/a"},
+  "test_credentials": "test@aibazaar.com / Test@1234 (balance 5000)",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_extension_fixes.py covers store login, freepik logo asset, /api/store/products image field contract, and popup.js source-level assertions. Reuse for regression. Extension zip is served at /extension/ai-bazaar-extension.zip via frontend public dir; verify it is re-zipped from /app/extension after any popup.js change.",
+  "rca of the issue": "Fix confirmed in code and endpoint contract. Login was returning success — user's earlier failure was likely due to (a) balance drain (now reset) or (b) missing verbose error in popup (fixed via api() detail extraction). Freepik image was 404'ing in extension because '/images/freepik-logo.png' was resolved as chrome-extension-relative; fix prefixes any non-http path with state.apiUrl."
+}
