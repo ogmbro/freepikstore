@@ -2,6 +2,7 @@
 const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
 
 const DEFAULT_API = 'https://credential-delivery.preview.emergentagent.com';
+const TRASH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // State
 let state = {
@@ -9,6 +10,8 @@ let state = {
   user: null,
   products: [],
   purchases: [],
+  trashed: {},          // { [purchaseId]: trashedAtMs }
+  purchaseView: 'active', // 'active' | 'trash'
 };
 
 // ---------- Storage helpers ----------
@@ -30,12 +33,63 @@ function toast(message, type = 'info') {
   setTimeout(() => el.classList.add('hidden'), 3000);
 }
 
+// ---------- Trash helpers (local, per-device) ----------
+async function loadTrash() {
+  const stored = await storageGet(['trashedPurchases']);
+  const raw = stored.trashedPurchases || {};
+  const now = Date.now();
+  const cleaned = {};
+  // Auto-purge anything older than 7 days
+  Object.keys(raw).forEach(id => {
+    const ts = Number(raw[id]) || 0;
+    if (ts && (now - ts) < TRASH_TTL_MS) cleaned[id] = ts;
+  });
+  // Persist cleaned map back if we removed anything
+  if (Object.keys(cleaned).length !== Object.keys(raw).length) {
+    await storageSet({ trashedPurchases: cleaned });
+  }
+  state.trashed = cleaned;
+  return cleaned;
+}
+async function trashPurchase(id) {
+  state.trashed[id] = Date.now();
+  await storageSet({ trashedPurchases: state.trashed });
+}
+async function restorePurchase(id) {
+  delete state.trashed[id];
+  await storageSet({ trashedPurchases: state.trashed });
+}
+async function permanentlyDelete(id) {
+  delete state.trashed[id];
+  await storageSet({ trashedPurchases: state.trashed });
+  // Also hide from any future list even if it re-arrives from API — we mark a "hiddenForever" set
+  const stored = await storageGet(['hiddenPurchases']);
+  const hidden = stored.hiddenPurchases || {};
+  hidden[id] = Date.now();
+  await storageSet({ hiddenPurchases: hidden });
+  state.hidden = hidden;
+}
+async function loadHidden() {
+  const stored = await storageGet(['hiddenPurchases']);
+  state.hidden = stored.hiddenPurchases || {};
+  return state.hidden;
+}
+function daysRemaining(trashedAtMs) {
+  const remaining = TRASH_TTL_MS - (Date.now() - trashedAtMs);
+  if (remaining <= 0) return 'expiring';
+  const days = Math.ceil(remaining / (24 * 60 * 60 * 1000));
+  return days === 1 ? '1 day' : `${days} days`;
+}
+
 // ---------- Init ----------
 document.addEventListener('DOMContentLoaded', async () => {
   const stored = await storageGet(['apiUrl', 'user']);
   state.apiUrl = stored.apiUrl || DEFAULT_API;
   state.user = stored.user || null;
   document.getElementById('api-url').value = state.apiUrl;
+
+  await loadTrash();
+  await loadHidden();
 
   setupTabs();
   setupHandlers();
@@ -53,6 +107,17 @@ function setupTabs() {
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
       if (btn.dataset.tab === 'purchases' && state.user) loadPurchases();
+    });
+  });
+
+  // Purchases sub-tabs (Active / Trash)
+  document.querySelectorAll('.ptab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.purchaseView = btn.dataset.ptab;
+      document.getElementById('trash-hint').classList.toggle('hidden', state.purchaseView !== 'trash');
+      renderPurchases();
     });
   });
 }
@@ -73,7 +138,7 @@ function setupHandlers() {
     if (!url) url = DEFAULT_API;
     state.apiUrl = url;
     await storageSet({ apiUrl: url });
-    toast('Store URL saved. Reloading...', 'success');
+    toast('Store URL saved. Reloading…', 'success');
     setTimeout(() => location.reload(), 500);
   });
 }
@@ -126,7 +191,7 @@ function renderProducts() {
     const price = p.min_price || p.price || p.base_price || 0;
     const inStock = p.stock_count === undefined || p.stock_count > 0;
     return `
-      <div class="product-card" data-id="${p.id}">
+      <div class="product-card" data-id="${p.id}" data-testid="product-card-${p.id}">
         <div class="img">${src ? `<img src="${src}" alt="">` : '📦'}</div>
         <div class="body">
           <div class="name">${escapeHtml(p.name || 'Product')}</div>
@@ -172,9 +237,9 @@ async function openProductBuyView(productId) {
 
     el.innerHTML = `
       <div style="grid-column: 1 / -1;">
-        <button id="back-to-shop" class="btn-secondary" style="width:auto;margin-bottom:8px;">← Back</button>
-        <h3 style="margin-bottom:8px;">${escapeHtml(folder.name || 'Product')}</h3>
-        <div class="list" style="max-height: 380px;">
+        <button id="back-to-shop" class="btn-secondary small" style="margin-bottom:10px;">← Back</button>
+        <h3 style="margin-bottom:10px;">${escapeHtml(folder.name || 'Product')}</h3>
+        <div class="list" style="max-height: 400px;">
           ${items.slice(0, 20).map(it => `
             <div class="purchase-card">
               <h4>${escapeHtml((folder.name || '') + ' ' + (it.plan || ''))}</h4>
@@ -184,7 +249,7 @@ async function openProductBuyView(productId) {
               </div>
               <div class="row">
                 <span class="pill pill-ok">৳${Math.round(it.price || 0)}</span>
-                <button class="btn-primary" style="width:auto;padding:6px 12px;" data-buy="${it.id}" data-price="${it.price || 0}">Buy Now</button>
+                <button class="btn-primary" style="width:auto;padding:7px 14px;margin:0;" data-buy="${it.id}" data-price="${it.price || 0}">Buy Now</button>
               </div>
             </div>
           `).join('')}
@@ -217,6 +282,7 @@ async function buyItem(productId, itemId, price) {
         items: [{ product_id: itemId, price }],
         total: price,
         payment_method: 'balance',
+        folder_id: productId,
       }),
     });
     if (data.success) {
@@ -270,6 +336,7 @@ function renderAccountView() {
   document.getElementById('logged-in-view').classList.toggle('hidden', !loggedIn);
   document.getElementById('logged-out-view').classList.toggle('hidden', loggedIn);
   document.getElementById('not-logged-in').classList.toggle('hidden', loggedIn);
+  document.getElementById('purchases-header').classList.toggle('hidden', !loggedIn);
 
   if (loggedIn) {
     document.getElementById('user-email').textContent = state.user.email || 'Unknown';
@@ -283,7 +350,9 @@ async function loadPurchases() {
   if (!state.user) return;
   try {
     const data = await api(`/api/store/user/${state.user.id}/purchases`);
-    state.purchases = data.purchases || [];
+    // Exclude items the user permanently deleted on this device
+    const hidden = state.hidden || {};
+    state.purchases = (data.purchases || []).filter(p => !hidden[p.id]);
     renderPurchases();
   } catch (err) {
     document.getElementById('purchase-list').innerHTML =
@@ -293,11 +362,38 @@ async function loadPurchases() {
 
 function renderPurchases() {
   const el = document.getElementById('purchase-list');
-  if (!state.purchases.length) {
-    el.innerHTML = '<div class="empty">No purchases yet.<br>Buy something from the Shop tab!</div>';
+
+  // Split into active vs trashed based on local trashed map
+  const active = state.purchases.filter(p => !state.trashed[p.id]);
+  const trashed = state.purchases
+    .filter(p => state.trashed[p.id])
+    .map(p => ({ ...p, __trashedAt: state.trashed[p.id] }))
+    .sort((a, b) => b.__trashedAt - a.__trashedAt);
+
+  // Update counts + badge
+  document.getElementById('active-count').textContent = active.length;
+  document.getElementById('trash-count').textContent = trashed.length;
+  const badge = document.getElementById('purchases-badge');
+  if (active.length > 0) {
+    badge.textContent = active.length;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  const view = state.purchaseView === 'trash' ? trashed : active;
+
+  if (!view.length) {
+    if (state.purchaseView === 'trash') {
+      el.innerHTML = '<div class="empty">Trash is empty.<br>Items you delete will appear here for 7 days.</div>';
+    } else {
+      el.innerHTML = '<div class="empty">No active purchases.<br>Buy something from the Shop tab!</div>';
+    }
     return;
   }
-  el.innerHTML = state.purchases.map(p => {
+
+  el.innerHTML = view.map(p => {
+    const isTrashed = state.purchaseView === 'trash';
     const name = escapeHtml(p.display_name || p.product_name || 'Purchase');
     const date = p.purchased_at ? new Date(p.purchased_at).toLocaleDateString() : '';
     const hasCredentials = !!(p.has_credentials || p.credentials || p.cookie);
@@ -313,17 +409,37 @@ function renderPurchases() {
       statusPill = '<span class="pill pill-unknown">? Not checked</span>';
     }
 
+    // Trash icon SVG
+    const trashSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>`;
+    const restoreSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 10 9 10"/></svg>`;
+
+    const activeActions = `
+      ${hasCredentials ? `<button class="btn-primary" data-action="open" data-id="${p.id}" data-testid="open-account-${p.id}">🚀 Open Account</button>` : ''}
+      ${hasCredentials ? `<button class="btn-secondary" data-action="refresh" data-id="${p.id}" title="Re-check account status" data-testid="refresh-status-${p.id}">🔄</button>` : ''}
+      <button class="btn-icon" data-action="trash" data-id="${p.id}" title="Move to trash" data-testid="trash-purchase-${p.id}">${trashSvg}</button>
+    `;
+
+    const trashedActions = `
+      <button class="btn-icon restore" data-action="restore" data-id="${p.id}" title="Restore" data-testid="restore-purchase-${p.id}">${restoreSvg} Restore</button>
+      <button class="btn-icon" data-action="delete-now" data-id="${p.id}" title="Delete forever" data-testid="delete-forever-${p.id}">${trashSvg} Delete forever</button>
+    `;
+
+    const expiryLine = isTrashed
+      ? `<div class="expiry">🗑 Deletes in ${daysRemaining(p.__trashedAt)}</div>`
+      : '';
+
     return `
-      <div class="purchase-card" data-id="${p.id}">
-        <div class="row">
-          <h4>${name}</h4>
+      <div class="purchase-card ${isTrashed ? 'trashed' : ''}" data-id="${p.id}" data-testid="purchase-card-${p.id}">
+        <div class="row head">
+          <div class="title-block">
+            <h4>${name}</h4>
+            <div class="meta">Purchased ${date} · ৳${Math.round(p.price || p.amount || 0)} · ${escapeHtml(status)}</div>
+          </div>
           ${statusPill}
         </div>
-        <div class="meta">Purchased ${date} · ৳${Math.round(p.price || p.amount || 0)} · ${escapeHtml(status)}</div>
+        ${expiryLine}
         <div class="actions">
-          ${hasCredentials ? `<button class="btn-primary" data-action="open" data-id="${p.id}">🚀 Open Account</button>` : ''}
-          ${hasCredentials ? `<button class="btn-secondary" data-action="refresh" data-id="${p.id}" title="Re-check account status">🔄</button>` : ''}
-          <button class="btn-secondary" data-action="view" data-id="${p.id}">Details</button>
+          ${isTrashed ? trashedActions : activeActions}
         </div>
       </div>
     `;
@@ -332,11 +448,34 @@ function renderPurchases() {
   el.querySelectorAll('button[data-action]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
-      if (btn.dataset.action === 'open') openAccount(id);
-      else if (btn.dataset.action === 'refresh') refreshStatus(id, btn);
-      else if (btn.dataset.action === 'view') browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
+      const action = btn.dataset.action;
+      if (action === 'open') openAccount(id);
+      else if (action === 'refresh') refreshStatus(id, btn);
+      else if (action === 'trash') handleTrash(id);
+      else if (action === 'restore') handleRestore(id);
+      else if (action === 'delete-now') handleDeleteForever(id);
     });
   });
+}
+
+// ---------- Trash actions ----------
+async function handleTrash(id) {
+  await trashPurchase(id);
+  toast('Moved to trash. Kept for 7 days.', 'success');
+  renderPurchases();
+}
+async function handleRestore(id) {
+  await restorePurchase(id);
+  toast('Restored to active.', 'success');
+  renderPurchases();
+}
+async function handleDeleteForever(id) {
+  if (!confirm('Delete this purchase forever?\n\nIt will disappear from this extension permanently. Your store account is not affected.')) return;
+  await permanentlyDelete(id);
+  // Also remove from in-memory list so it disappears immediately
+  state.purchases = state.purchases.filter(p => p.id !== id);
+  toast('Deleted forever.', 'success');
+  renderPurchases();
 }
 
 // ---------- Refresh live account status ----------
@@ -346,7 +485,7 @@ async function refreshStatus(purchaseId, btn) {
   btn.disabled = true;
   btn.textContent = '⏳';
   try {
-    toast('Checking account...');
+    toast('Checking account…');
     const data = await api(`/api/store/user/${state.user.id}/purchases/${purchaseId}/validate`, {
       method: 'POST',
     });
@@ -373,8 +512,8 @@ async function openAccount(purchaseId) {
   const targetBtn = document.querySelector(`button[data-action="open"][data-id="${purchaseId}"]`);
   const originalText = targetBtn ? targetBtn.textContent : '';
   try {
-    if (targetBtn) { targetBtn.disabled = true; targetBtn.textContent = 'Opening...'; }
-    toast('Fetching credentials...');
+    if (targetBtn) { targetBtn.disabled = true; targetBtn.textContent = 'Opening…'; }
+    toast('Fetching credentials…');
     const data = await api(`/api/store/user/${state.user.id}/purchases/${purchaseId}`);
 
     // API returns cookie_content at TOP level, purchase details nested
@@ -390,7 +529,7 @@ async function openAccount(purchaseId) {
     const cookies = parseNetscapeCookies(cookieText);
     if (!cookies.length) {
       // Non-Netscape credentials — maybe email/password. Just open the store's purchase page.
-      toast('Credentials are not in cookie format. Opening store...');
+      toast('Credentials are not in cookie format. Opening store…');
       browserAPI.tabs.create({ url: `${state.apiUrl}/store/purchases` });
       return;
     }
@@ -402,7 +541,7 @@ async function openAccount(purchaseId) {
       return;
     }
 
-    toast(`✅ ${result.set}/${cookies.length} cookies injected. Opening site...`, 'success');
+    toast(`✅ ${result.set}/${cookies.length} cookies injected. Opening site…`, 'success');
 
     // Pick the "main" domain: prefer magnific.com for freepik, otherwise the most-common domain
     const domainCounts = {};

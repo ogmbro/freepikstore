@@ -7,24 +7,34 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="icons/logo.jpg" alt="AI Bazaar">
-      <span>AI Bazaar</span>
+      <div class="brand-logo">
+        <img src="icons/logo.jpg" alt="AI Bazaar">
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">AI Bazaar</span>
+        <span class="brand-tagline">Premium account marketplace</span>
+      </div>
     </div>
-    <button id="settings-btn" class="icon-btn" title="Settings">⚙</button>
+    <button id="settings-btn" class="icon-btn" title="Settings" data-testid="settings-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="shop">Shop</button>
-    <button class="tab" data-tab="purchases">My Purchases</button>
-    <button class="tab" data-tab="account">Account</button>
+    <button class="tab active" data-tab="shop" data-testid="tab-shop">Shop</button>
+    <button class="tab" data-tab="purchases" data-testid="tab-purchases">
+      My Purchases
+      <span id="purchases-badge" class="badge hidden">0</span>
+    </button>
+    <button class="tab" data-tab="account" data-testid="tab-account">Account</button>
   </nav>
 
   <main>
     <!-- Shop tab -->
     <section id="tab-shop" class="tab-content active">
-      <input type="search" id="search" placeholder="Search products...">
+      <input type="search" id="search" placeholder="Search products..." data-testid="search-input">
       <div id="product-list" class="grid">
-        <div class="empty">Loading products...</div>
+        <div class="empty">Loading products…</div>
       </div>
     </section>
 
@@ -32,7 +42,19 @@
     <section id="tab-purchases" class="tab-content">
       <div id="not-logged-in" class="empty hidden">
         <p>Log in to see your purchases and inject cookies.</p>
-        <button id="show-login-btn" class="btn-primary">Log in</button>
+        <button id="show-login-btn" class="btn-primary" data-testid="show-login-btn">Log in</button>
+      </div>
+      <div id="purchases-header" class="purchases-header hidden">
+        <div class="purchases-tabs">
+          <button class="ptab active" data-ptab="active" data-testid="ptab-active">
+            Active <span id="active-count" class="count">0</span>
+          </button>
+          <button class="ptab" data-ptab="trash" data-testid="ptab-trash">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+            Trash <span id="trash-count" class="count">0</span>
+          </button>
+        </div>
+        <div id="trash-hint" class="trash-hint hidden">Trashed items are kept for 7 days, then deleted forever.</div>
       </div>
       <div id="purchase-list" class="list"></div>
     </section>
@@ -40,22 +62,22 @@
     <!-- Account tab -->
     <section id="tab-account" class="tab-content">
       <div id="logged-out-view">
-        <h3>Log in to AI Bazaar</h3>
-        <input type="email" id="login-email" placeholder="Email">
-        <input type="password" id="login-password" placeholder="Password">
-        <button id="login-btn" class="btn-primary">Log in</button>
-        <p class="hint">Use the same account you use on the store website.</p>
+        <h3>Welcome back</h3>
+        <p class="hint" style="margin-top:2px;margin-bottom:10px;">Log in with your AI Bazaar store account.</p>
+        <input type="email" id="login-email" placeholder="Email" data-testid="login-email">
+        <input type="password" id="login-password" placeholder="Password" data-testid="login-password">
+        <button id="login-btn" class="btn-primary" data-testid="login-btn">Log in</button>
       </div>
       <div id="logged-in-view" class="hidden">
         <div class="user-card">
           <div id="user-avatar">?</div>
-          <div>
+          <div class="user-info">
             <div id="user-email"></div>
             <div class="muted">Balance: <span id="user-balance">৳0</span></div>
           </div>
         </div>
-        <button id="open-store-btn" class="btn-primary">Open Store</button>
-        <button id="logout-btn" class="btn-secondary">Log out</button>
+        <button id="open-store-btn" class="btn-primary" data-testid="open-store-btn">Open Store</button>
+        <button id="logout-btn" class="btn-secondary" data-testid="logout-btn">Log out</button>
         <div class="config-row">
           <label>Store URL</label>
           <input type="text" id="api-url" placeholder="https://credential-delivery.emergent.host">
