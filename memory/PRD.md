@@ -104,6 +104,9 @@ Full-stack e-commerce platform with:
 - [x] **Freepik featured-products endpoint** — `/api/store/featured-products` correctly reports 19 in-stock for Freepik now
 - [x] **Real-time balance updates across UI** — AuthContext polls every 20s + window focus/visibility + cross-tab sync
 
+### Completed 2026-03-01
+- [x] **Extension `display_name` prefix fix (P0)** — `store_checkout` now persists `folder_id` and `plan` on each `store_purchases` document. `get_user_purchases` builds the folder-name lookup from `folder_id` (with legacy `product_id` fallback), so freshly-purchased Freepik items correctly return `display_name = "Freepik Premium+"` to the browser extension instead of falling back to `"Premium+"`. Also fixed `has_credentials` to always reflect `bool(credentials)` (previously silently absent when credentials was empty string). Backend regression suite (`tests/test_extension_purchases_validate.py`) tightened with strict E2E assertion; all 7 tests pass.
+
 ### Completed Earlier (2026-02-28)
 - [x] Renamed admin panel to "Ai Bazaar Admin Panel"
 - [x] Added Reseller Price field to Admin Product Management

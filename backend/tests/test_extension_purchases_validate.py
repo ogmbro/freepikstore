@@ -253,10 +253,12 @@ class TestCheckoutE2E:
             print("E2E new_purchase.display_name =", new_purchase.get("display_name"))
             print("E2E new_purchase.folder_name =", new_purchase.get("folder_name"))
 
-            # NOTE: For checkout-created purchases, product_id is the stock item id,
-            # NOT the folder id -- so display_name currently falls back to product_name.
-            # We assert the display_name key exists but log the concern.
-            assert "display_name" in new_purchase
+            # With folder_id + plan now persisted on the purchase doc, the display_name
+            # MUST resolve to "Freepik Premium+" (folder name + plan) for legacy Freepik items.
+            assert new_purchase.get("folder_id") == FOLDER_ID, new_purchase
+            assert new_purchase.get("plan") == "Premium+", new_purchase
+            assert new_purchase.get("folder_name") == "Freepik", new_purchase
+            assert new_purchase.get("display_name") == "Freepik Premium+", new_purchase
         finally:
             # Restore setting
             mdb.settings.update_one(

@@ -14898,7 +14898,9 @@ async def store_checkout(checkout_data: StoreCheckout):
                 "credits": validation_result.get("credits", stock_item.get("credits", 0)) if validation_result else stock_item.get("credits", 0),
                 "plan_details": validation_result.get("plan", "N/A") if validation_result else "N/A",
                 "validation": validation_result,
-                "is_legacy": True
+                "is_legacy": True,
+                "folder_id": checkout_data.folder_id or "freepik-main",
+                "plan": stock_item.get("plan", "")
             })
         else:
             # Non-legacy product (CapCut, ChatGPT, etc.)
@@ -14946,7 +14948,9 @@ async def store_checkout(checkout_data: StoreCheckout):
                 "validation": None,
                 "is_legacy": False,
                 "warranty_days": stock_warranty,
-                "delivery_type": stock_item.get("delivery_type") or (folder_info.get("delivery_type", "instant") if folder_info else "instant")
+                "delivery_type": stock_item.get("delivery_type") or (folder_info.get("delivery_type", "instant") if folder_info else "instant"),
+                "folder_id": stock_item.get("folder_id") or checkout_data.folder_id,
+                "plan": stock_item.get("plan", "")
             })
         
         total_spent += item["price"]
@@ -15014,6 +15018,8 @@ async def store_checkout(checkout_data: StoreCheckout):
             "order_id": order_id,
             "product_id": item["product_id"],
             "product_name": item["product_name"],
+            "folder_id": item.get("folder_id"),
+            "plan": item.get("plan", ""),
             "account_email": item.get("account_email", ""),
             "credentials": credentials,
             "price": item["price"],
@@ -15085,8 +15091,14 @@ async def get_user_purchases(user_id: str):
         {"_id": 0}
     ).sort("purchased_at", -1).to_list(100)
     
-    # Build a folder-id -> folder-name map so we can prefix product_name
-    folder_ids = {p.get("product_id") for p in purchases if p.get("product_id")}
+    # Build a folder-id -> folder-name map so we can prefix product_name.
+    # Prefer purchase.folder_id (new schema); fall back to product_id for legacy rows.
+    folder_ids = set()
+    for p in purchases:
+        if p.get("folder_id"):
+            folder_ids.add(p["folder_id"])
+        elif p.get("product_id"):
+            folder_ids.add(p["product_id"])
     folder_ids.discard(None)
     folder_map = {}
     if folder_ids:
@@ -15098,11 +15110,13 @@ async def get_user_purchases(user_id: str):
 
     # Don't send raw credentials in list view for security
     for p in purchases:
-        if p.get("credentials"):
-            p["has_credentials"] = True
+        cred = p.get("credentials")
+        p["has_credentials"] = bool(cred)
+        if "credentials" in p:
             del p["credentials"]
-        # Set display_name: "{folder} {plan}" (e.g. "Freepik Premium+") when both known
-        folder_name = folder_map.get(p.get("product_id"))
+        # Resolve folder_name via folder_id first, then legacy product_id lookup
+        folder_key = p.get("folder_id") or p.get("product_id")
+        folder_name = folder_map.get(folder_key)
         plan = p.get("plan")
         if folder_name and plan and plan != folder_name:
             p["display_name"] = f"{folder_name} {plan}"
