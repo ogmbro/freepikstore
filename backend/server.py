@@ -19,6 +19,7 @@ import re
 import base64
 import random
 import hashlib
+import hmac
 import secrets
 import tempfile
 import shutil
@@ -192,6 +193,18 @@ ZINIPAY_CREATE_URL = "https://api.zinipay.com/v1/payment/create"
 ZINIPAY_VERIFY_URL = "https://api.zinipay.com/v1/payment/verify"
 if ZINIPAY_API_KEY:
     logger.info("ZiniPay initialized successfully")
+
+# ============================================================================
+# NOWPayments Configuration (Crypto payments — sole active gateway)
+# ============================================================================
+NOWPAYMENTS_API_KEY = os.environ.get('NOWPAYMENTS_API_KEY', '')
+NOWPAYMENTS_IPN_SECRET = os.environ.get('NOWPAYMENTS_IPN_SECRET', '')
+NOWPAYMENTS_PUBLIC_KEY = os.environ.get('NOWPAYMENTS_PUBLIC_KEY', '')
+NOWPAYMENTS_BASE_URL = os.environ.get('NOWPAYMENTS_BASE_URL', 'https://api.nowpayments.io/v1').rstrip('/')
+if NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET:
+    logger.info("NOWPayments initialized successfully")
+else:
+    logger.warning("NOWPayments not fully configured — deposits disabled")
 
 # Email Configuration - Pre-configured (no env variables needed)
 # Brevo API for fast email delivery
@@ -5621,7 +5634,16 @@ Please select your preferred contact method:
     
     elif data == "deposit_via_agent":
         await handle_deposit_via_agent(query, telegram_id, context)
-    
+
+    elif data == "deposit_nowpayments":
+        await handle_nowpayments_deposit(query, telegram_id, context)
+
+    elif data.startswith("nowpay_coin_"):
+        await create_nowpayments_bot_payment(query, telegram_id, data, context)
+
+    elif data.startswith("nowpay_check_"):
+        await check_nowpayments_bot_payment(query, telegram_id, data, context)
+
     elif data == "deposit_cryptopay":
         await handle_cryptopay_deposit(query, telegram_id, context)
     
@@ -8101,40 +8123,14 @@ async def handle_deposit_text(update, context, text, telegram_id):
             active_methods = [pm for pm in payment_methods if pm.get('active', True)]
             
             keyboard = []
-            for pm in active_methods:
-                # Add emoji based on payment type
-                name = pm['name']
-                if 'bkash' in name.lower():
-                    emoji = "📱"
-                elif 'nagad' in name.lower():
-                    emoji = "💳"
-                elif 'crypto' in name.lower() or 'usdt' in name.lower() or 'btc' in name.lower():
-                    emoji = "🪙"
-                elif 'bank' in name.lower():
-                    emoji = "🏦"
-                else:
-                    emoji = "💵"
-                
+            # Only NOWPayments (crypto) is active going forward.
+            if NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET:
                 keyboard.append([InlineKeyboardButton(
-                    f"{emoji} {name}",
-                    callback_data=f"deposit_method_{pm['name'].lower().replace(' ', '_')}"
+                    "🪙 Pay with Crypto (Auto)",
+                    callback_data="deposit_nowpayments"
                 )])
-            
-            # Add CryptoPay option (auto payment)
-            if crypto_pay:
-                keyboard.insert(0, [InlineKeyboardButton(
-                    "⚡ CryptoPay (Auto - USDT)",
-                    callback_data="deposit_cryptopay"
-                )])
-            
-            # Add ZiniPay option (bKash, Nagad, Rocket - auto payment)
-            if ZINIPAY_API_KEY:
-                keyboard.insert(0, [InlineKeyboardButton(
-                    "📱 bKash / Nagad / Rocket (Auto)",
-                    callback_data="deposit_zinipay"
-                )])
-            
-            # Add "Deposit via Agent" option
+
+            # Add "Deposit via Agent" option (kept as manual fallback)
             agent_username = settings.get('deposit_agent_username', 'OGM010')
             if agent_username:
                 keyboard.append([InlineKeyboardButton(
@@ -8394,6 +8390,238 @@ Select your preferred cryptocurrency:
         [InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")]
     ]
     
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def handle_nowpayments_deposit(query, telegram_id, context):
+    """Show a coin picker for the NOWPayments crypto flow (bot side)."""
+    if not (NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET):
+        await query.message.reply_text(
+            "❌ Crypto payments are not configured. Please contact support.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount = deposit_data.get('amount', 0)
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+    settings = await get_settings()
+
+    # Convert to USD if user's balance currency is BDT
+    if user.get('currency') == 'BDT':
+        amount_usd = amount / (settings.get('exchange_rate') or 120)
+    else:
+        amount_usd = amount
+    if amount_usd < 1:
+        await query.message.reply_text(
+            "❌ Minimum crypto deposit is $1 USD equivalent.",
+            reply_markup=get_main_keyboard()
+        )
+        return
+    context.user_data['deposit_data']['amount_usd'] = amount_usd
+
+    # Present the 10 most-common coins so the picker fits into Telegram.
+    # For niche coins, users can top-up on the website which lists all supported coins.
+    common_coins = [
+        ("💵 USDT (TRC-20)", "usdttrc20"),
+        ("💵 USDT (BEP-20)", "usdtbsc"),
+        ("💵 USDT (ERC-20)", "usdterc20"),
+        ("₿ Bitcoin (BTC)", "btc"),
+        ("Ł Litecoin (LTC)", "ltc"),
+        ("🔺 Tron (TRX)", "trx"),
+        ("Ξ Ethereum (ETH)", "eth"),
+        ("💎 TON", "ton"),
+        ("◎ Solana (SOL)", "sol"),
+        ("🐕 Dogecoin (DOGE)", "doge"),
+        ("💵 USDC (TRC-20)", "usdctrc20"),
+        ("💰 BNB", "bnbbsc"),
+    ]
+    keyboard = []
+    for i in range(0, len(common_coins), 2):
+        row = [
+            InlineKeyboardButton(common_coins[i][0], callback_data=f"nowpay_coin_{common_coins[i][1]}")
+        ]
+        if i + 1 < len(common_coins):
+            row.append(InlineKeyboardButton(
+                common_coins[i + 1][0], callback_data=f"nowpay_coin_{common_coins[i + 1][1]}"
+            ))
+        keyboard.append(row)
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="back_to_deposit_methods")])
+
+    text = (
+        f"🪙 *Pay with Crypto (NOWPayments)*\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 Amount: *{amount:.2f} {user.get('currency', 'USD')}*\n"
+        f"💵 ≈ *${amount_usd:.2f} USD*\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"Pick the coin/network you want to pay with.\n"
+        f"Balance is credited *automatically* once the payment confirms on-chain."
+    )
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def create_nowpayments_bot_payment(query, telegram_id, data, context):
+    """Create a NOWPayments payment for the bot user and show address + amount."""
+    if not (NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET):
+        await query.message.reply_text("❌ Crypto payments are not configured.", reply_markup=get_main_keyboard())
+        return
+
+    pay_currency = data.replace("nowpay_coin_", "").lower()
+    deposit_data = context.user_data.get('deposit_data', {})
+    amount_usd = round(float(deposit_data.get('amount_usd') or 0), 2)
+    original_amount = deposit_data.get('amount', 0)
+    user = await db.users.find_one({"telegram_id": telegram_id}, {"_id": 0})
+
+    if amount_usd < 1:
+        await query.message.reply_text("❌ Minimum crypto deposit is $1 USD.", reply_markup=get_main_keyboard())
+        return
+
+    order_id = f"bottopup_{secrets.token_hex(8)}"
+    ipn_url = f"{os.environ.get('PUBLIC_BACKEND_URL', '')}/api/nowpayments/ipn"
+    if not ipn_url.startswith("http"):
+        # Fall back to REACT_APP_BACKEND_URL if set
+        ipn_url = f"{os.environ.get('REACT_APP_BACKEND_URL', 'https://credential-delivery.preview.emergentagent.com')}/api/nowpayments/ipn"
+
+    payload = {
+        "price_amount": amount_usd,
+        "price_currency": "usd",
+        "pay_currency": pay_currency,
+        "ipn_callback_url": ipn_url,
+        "order_id": order_id,
+        "order_description": f"Bot wallet top-up for @{user.get('username', telegram_id)}",
+        "is_fixed_rate": False,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.post(
+                f"{NOWPAYMENTS_BASE_URL}/payment",
+                headers={"x-api-key": NOWPAYMENTS_API_KEY, "Content-Type": "application/json"},
+                json=payload,
+            )
+        if r.status_code >= 400:
+            logger.error(f"[NOWPayments Bot] Create failed: {r.status_code} {r.text[:200]}")
+            await query.message.reply_text(
+                f"❌ Could not create payment. NOWPayments error: {r.text[:120]}",
+                reply_markup=get_main_keyboard()
+            )
+            return
+        result = r.json()
+    except Exception as e:
+        logger.error(f"[NOWPayments Bot] Network error: {e}")
+        await query.message.reply_text("❌ Network error contacting NOWPayments.", reply_markup=get_main_keyboard())
+        return
+
+    payment_id = str(result.get("payment_id") or "")
+    pay_amount = result.get("pay_amount")
+    pay_address = result.get("pay_address")
+    payin_extra_id = result.get("payin_extra_id")
+
+    # Persist so IPN can credit the bot user
+    await db.store_deposits.insert_one({
+        "id": order_id,
+        "user_id": None,  # bot deposit — credit goes to bot user by telegram_id
+        "telegram_id": str(telegram_id),
+        "user_name": user.get('username') or user.get('first_name', 'Bot user'),
+        "amount": original_amount,
+        "amount_usd": amount_usd,
+        "currency": user.get('currency', 'USD'),
+        "payment_method": "nowpayments_bot",
+        "pay_currency": pay_currency,
+        "pay_amount": pay_amount,
+        "pay_address": pay_address,
+        "payin_extra_id": payin_extra_id,
+        "nowpayments_payment_id": payment_id,
+        "status": "pending",
+        "nowpayments_status": result.get("payment_status", "waiting"),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    context.user_data['deposit_data']['nowpayments_payment_id'] = payment_id
+
+    extra_line = f"\n🏷 *Memo/Tag:* `{payin_extra_id}`\n" if payin_extra_id else ""
+    text = (
+        f"🪙 *Send Crypto Payment*\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 Send exactly: *{pay_amount} {(result.get('pay_currency') or pay_currency).upper()}*\n"
+        f"📥 To address:\n`{pay_address}`\n"
+        f"{extra_line}"
+        f"━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"⚠️ *Important:*\n"
+        f"• Send ONLY {(result.get('pay_currency') or pay_currency).upper()} on the correct network.\n"
+        f"• Send the exact amount shown above.\n"
+        f"• Balance auto-credits after ~1-2 confirmations.\n\n"
+        f"Tap *Check Status* after you've sent the payment."
+    )
+    keyboard = [
+        [InlineKeyboardButton("🔄 Check Status", callback_data=f"nowpay_check_{payment_id}")],
+        [InlineKeyboardButton("🏠 Back to Menu", callback_data="back_to_menu")],
+    ]
+    await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
+
+
+async def check_nowpayments_bot_payment(query, telegram_id, data, context):
+    """Poll NOWPayments and, if finished, credit the bot user's balance."""
+    payment_id = data.replace("nowpay_check_", "")
+    if not payment_id:
+        await query.message.reply_text("❌ Missing payment id.", reply_markup=get_main_keyboard())
+        return
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            r = await client.get(
+                f"{NOWPAYMENTS_BASE_URL}/payment/{payment_id}",
+                headers={"x-api-key": NOWPAYMENTS_API_KEY, "Content-Type": "application/json"},
+            )
+        if r.status_code >= 400:
+            await query.message.reply_text(f"❌ Status check failed: {r.text[:120]}")
+            return
+        result = r.json()
+    except Exception as e:
+        await query.message.reply_text(f"❌ Network error: {e}")
+        return
+
+    status = (result.get("payment_status") or "").lower()
+    deposit = await db.store_deposits.find_one({"nowpayments_payment_id": payment_id})
+
+    if status == "finished" and deposit and deposit.get("status") != "approved":
+        # Credit the bot user
+        upd = await db.store_deposits.update_one(
+            {"id": deposit["id"], "status": {"$ne": "approved"}},
+            {"$set": {
+                "status": "approved",
+                "processed_at": datetime.now(timezone.utc).isoformat(),
+                "nowpayments_status": status,
+            }},
+        )
+        if upd.modified_count == 1 and deposit.get("telegram_id"):
+            await db.users.update_one(
+                {"telegram_id": deposit["telegram_id"]},
+                {"$inc": {"balance": float(deposit.get("amount") or 0)}}
+            )
+
+    status_emoji = {
+        "finished": "✅ Confirmed & credited",
+        "confirmed": "🔗 Confirmed on chain (waiting settlement)",
+        "confirming": "⏳ Detected — awaiting confirmations",
+        "waiting": "🕒 Awaiting your payment",
+        "sending": "🚚 Settlement in progress",
+        "partially_paid": "⚠️ Partial payment — contact support",
+        "failed": "❌ Payment failed",
+        "expired": "❌ Payment window expired",
+    }.get(status, f"ℹ️ {status}")
+
+    text = (
+        f"🪙 *Payment Status*\n\n"
+        f"Status: *{status_emoji}*\n"
+        f"Pay ID: `{payment_id}`\n"
+        f"Amount: {result.get('pay_amount')} {(result.get('pay_currency') or '').upper()}\n"
+        f"Received: {result.get('actually_paid') or 0}\n"
+    )
+    keyboard = [
+        [InlineKeyboardButton("🔄 Refresh", callback_data=f"nowpay_check_{payment_id}")],
+        [InlineKeyboardButton("🏠 Back to Menu", callback_data="back_to_menu")],
+    ]
     await query.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode='Markdown')
 
 
@@ -15949,126 +16177,343 @@ async def get_current_user_transactions(user_id: str = None):
 # Payment Methods for Deposit (Web only - separate from bot)
 @api_router.get("/store/payment-methods")
 async def get_payment_methods():
-    """Get available payment methods for website deposit - uses web_payment_methods settings"""
-    settings = await get_settings()
-    
+    """Get available payment methods for website deposit.
+
+    All legacy manual methods (bKash / Nagad / Rocket / manual crypto / agent) have been
+    retired. NOWPayments is now the sole gateway; users pick any supported crypto and
+    the balance is credited automatically via IPN.
+    """
     methods = []
-    
-    # Check if web_payment_methods is configured (new system)
-    web_payment_methods = settings.get('web_payment_methods')
-    
-    if web_payment_methods:
-        # Use new web-specific payment methods
-        
-        # bKash
-        bkash = web_payment_methods.get('bkash', {})
-        if bkash.get('enabled', True) and bkash.get('number'):
-            methods.append({
-                "id": "bkash",
-                "name": "bKash",
-                "type": "mobile",
-                "number": bkash.get('number', ''),
-                "instructions": bkash.get('instructions', ''),
-                "icon": "📱",
-                "color": "pink",
-                "active": True
-            })
-        
-        # Nagad
-        nagad = web_payment_methods.get('nagad', {})
-        if nagad.get('enabled', True) and nagad.get('number'):
-            methods.append({
-                "id": "nagad",
-                "name": "Nagad",
-                "type": "mobile",
-                "number": nagad.get('number', ''),
-                "instructions": nagad.get('instructions', ''),
-                "icon": "💳",
-                "color": "orange",
-                "active": True
-            })
-        
-        # Additional payment methods
-        for pm in web_payment_methods.get('additional', []):
-            if pm.get('enabled', True) and pm.get('name'):
-                pm_type = pm.get('type', 'other')
-                method_data = {
-                    "id": pm.get('name', '').lower().replace(' ', '_'),
-                    "name": pm.get('name', ''),
-                    "type": pm_type,
-                    "number": pm.get('number', ''),
-                    "instructions": pm.get('instructions', ''),
-                    "active": True
-                }
-                
-                # Set icon based on type
-                if pm_type == 'crypto':
-                    method_data['icon'] = '🪙'
-                    method_data['color'] = 'yellow'
-                elif pm_type == 'bank':
-                    method_data['icon'] = '🏦'
-                    method_data['color'] = 'blue'
-                elif pm_type == 'mobile':
-                    method_data['icon'] = '📱'
-                    method_data['color'] = 'green'
-                else:
-                    method_data['icon'] = '💵'
-                    method_data['color'] = 'green'
-                
-                methods.append(method_data)
-    else:
-        # Fallback to bot payment methods (old system)
-        payment_methods = settings.get('payment_methods', [])
-        active_methods = [pm for pm in payment_methods if pm.get('active', True)]
-        
-        for pm in active_methods:
-            name = pm.get('name', '')
-            method_data = {
-                "id": name.lower().replace(' ', '_'),
-                "name": name,
-                "type": "mobile" if any(x in name.lower() for x in ['bkash', 'nagad', 'rocket']) else "crypto" if any(x in name.lower() for x in ['btc', 'ltc', 'trx', 'usdt', 'bep', 'crypto', 'binance']) else "other",
-                "active": pm.get('active', True),
-                "instructions": ""
-            }
-            
-            if pm.get('number'):
-                method_data['number'] = pm['number']
-            if pm.get('address'):
-                method_data['number'] = pm['address']
-            if pm.get('id'):
-                method_data['number'] = pm['id']
-            
-            name_lower = name.lower()
-            if 'bkash' in name_lower:
-                method_data['icon'] = '📱'
-                method_data['color'] = 'pink'
-            elif 'nagad' in name_lower:
-                method_data['icon'] = '💳'
-                method_data['color'] = 'orange'
-            elif 'rocket' in name_lower:
-                method_data['icon'] = '🚀'
-                method_data['color'] = 'purple'
-            elif any(x in name_lower for x in ['ltc', 'btc', 'trx', 'usdt', 'bep', 'crypto', 'binance']):
-                method_data['icon'] = '🪙'
-                method_data['color'] = 'yellow'
-            elif 'bank' in name_lower:
-                method_data['icon'] = '🏦'
-                method_data['color'] = 'blue'
-            else:
-                method_data['icon'] = '💵'
-                method_data['color'] = 'green'
-            
-            methods.append(method_data)
-    
-    # Add deposit agent info
-    agent_username = settings.get('deposit_agent_username', 'OGM010')
-    
+    if NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET:
+        methods.append({
+            "id": "nowpayments",
+            "name": "Crypto (NOWPayments)",
+            "type": "crypto_auto",
+            "icon": "🪙",
+            "color": "yellow",
+            "active": True,
+            "description": "Pay with USDT, BTC, LTC, TRX, ETH, TON, SOL, DOGE, USDC, BNB and more. Balance auto-credited on confirmation.",
+        })
     return {
         "methods": methods,
-        "agent_username": agent_username,
-        "has_zinipay": bool(ZINIPAY_API_KEY),
-        "has_cryptopay": bool(crypto_pay)
+        "agent_username": None,
+        "has_nowpayments": bool(NOWPAYMENTS_API_KEY and NOWPAYMENTS_IPN_SECRET),
+        "has_zinipay": False,
+        "has_cryptopay": False,
     }
+
+# ============================================================================
+# NOWPayments — Crypto Deposit Flow
+# ============================================================================
+
+async def _nowpayments_request(method: str, path: str, params: dict = None, json_body: dict = None):
+    """Low-level NOWPayments API caller. Raises HTTPException on failure."""
+    if not NOWPAYMENTS_API_KEY:
+        raise HTTPException(status_code=503, detail="NOWPayments is not configured")
+    url = f"{NOWPAYMENTS_BASE_URL}{path}"
+    headers = {"x-api-key": NOWPAYMENTS_API_KEY, "Content-Type": "application/json"}
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.request(method, url, headers=headers, params=params, json=json_body)
+        if r.status_code >= 400:
+            logger.error(f"[NOWPayments] {method} {path} → {r.status_code} {r.text[:300]}")
+            # Try to extract clean error
+            try:
+                data = r.json()
+                detail = data.get("message") or data.get("error") or r.text[:200]
+            except Exception:
+                detail = r.text[:200]
+            raise HTTPException(status_code=502, detail=f"NOWPayments: {detail}")
+        return r.json()
+    except httpx.RequestError as e:
+        logger.error(f"[NOWPayments] Network error: {e}")
+        raise HTTPException(status_code=502, detail="NOWPayments network error")
+
+
+@api_router.get("/nowpayments/currencies")
+async def nowpayments_currencies():
+    """Return all crypto currencies that are currently active and available for payment.
+
+    Falls back to /currencies if /merchant/coins is not enabled on this account.
+    Response shape: {currencies: [{code, name, network, min_amount?}]}.
+    """
+    try:
+        data = await _nowpayments_request("GET", "/merchant/coins")
+        raw_list = data.get("selectedCurrencies") or data.get("currencies") or []
+    except HTTPException:
+        # Fallback: full currency list
+        data = await _nowpayments_request("GET", "/full-currencies")
+        raw_list = [c for c in (data.get("currencies") or []) if c.get("enable") is not False]
+
+    currencies = []
+    for c in raw_list:
+        if isinstance(c, str):
+            code = c
+            currencies.append({"code": code.lower(), "name": code.upper(), "network": ""})
+        else:
+            code = (c.get("code") or c.get("currency") or c.get("symbol") or "").lower()
+            if not code:
+                continue
+            currencies.append({
+                "code": code,
+                "name": c.get("name") or code.upper(),
+                "network": c.get("network") or "",
+                "logo": c.get("logo_url") or c.get("logo") or "",
+            })
+    # De-duplicate by code
+    seen = set()
+    dedup = []
+    for c in currencies:
+        if c["code"] in seen:
+            continue
+        seen.add(c["code"])
+        dedup.append(c)
+    dedup.sort(key=lambda x: x["code"])
+    return {"currencies": dedup}
+
+
+@api_router.get("/nowpayments/min-amount")
+async def nowpayments_min_amount(currency_from: str = "usd", currency_to: str = "usdttrc20"):
+    """Get the minimum crypto amount NOWPayments will accept for a given pair."""
+    data = await _nowpayments_request(
+        "GET",
+        "/min-amount",
+        params={"currency_from": currency_from.lower(), "currency_to": currency_to.lower()},
+    )
+    return data
+
+
+class NOWPaymentsCreate(BaseModel):
+    user_id: str
+    amount_bdt: float  # user-facing amount in BDT (their wallet currency)
+    pay_currency: str  # e.g. "usdttrc20", "btc", "ltc"
+
+
+@api_router.post("/store/nowpayments/create")
+async def create_nowpayments_deposit(body: NOWPaymentsCreate, request: Request):
+    """Create a NOWPayments crypto deposit for topping up the store wallet.
+
+    Flow:
+      1. Convert BDT → USD (rate from settings, fallback 120 BDT ≈ 1 USD).
+      2. Call NOWPayments POST /payment (direct payment, not hosted invoice).
+      3. Persist a pending row in `store_deposits` with the NOWPayments payment_id.
+      4. Return address + expected pay_amount + expiry so the frontend can render.
+    """
+    if not NOWPAYMENTS_API_KEY or not NOWPAYMENTS_IPN_SECRET:
+        raise HTTPException(status_code=503, detail="NOWPayments is not configured")
+
+    user = await db.store_users.find_one({"id": body.user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if body.amount_bdt < 50:
+        raise HTTPException(status_code=400, detail="Minimum deposit is ৳50")
+
+    # BDT → USD conversion
+    settings = await get_settings()
+    exchange = settings.get("exchange_rates", {}) or {}
+    usd_rate = float(exchange.get("BDT_USD") or exchange.get("USD_BDT") or 120)
+    if usd_rate < 1:
+        usd_rate = 120.0
+    amount_usd = round(body.amount_bdt / usd_rate, 2)
+    if amount_usd < 1:
+        amount_usd = 1.0  # NOWPayments minimum invoice
+
+    order_id = f"topup_{secrets.token_hex(8)}"
+    ipn_url = f"{NOWPAYMENTS_BASE_URL}"  # placeholder; overridden below
+    # Build the public IPN URL from the request host (falls back to REACT_APP_BACKEND_URL)
+    frontend_backend = os.environ.get("PUBLIC_BACKEND_URL") or ""
+    if not frontend_backend:
+        # derive from incoming request
+        try:
+            frontend_backend = str(request.base_url).rstrip("/")
+        except Exception:
+            frontend_backend = ""
+    ipn_url = f"{frontend_backend}/api/nowpayments/ipn"
+
+    payload = {
+        "price_amount": amount_usd,
+        "price_currency": "usd",
+        "pay_currency": body.pay_currency.lower(),
+        "ipn_callback_url": ipn_url,
+        "order_id": order_id,
+        "order_description": f"Ai Bazaar wallet top-up ৳{body.amount_bdt:.2f}",
+        "is_fixed_rate": False,
+    }
+    result = await _nowpayments_request("POST", "/payment", json_body=payload)
+
+    payment_id = str(result.get("payment_id") or "")
+    if not payment_id:
+        raise HTTPException(status_code=502, detail="NOWPayments did not return a payment_id")
+
+    # Persist a pending deposit row
+    deposit_doc = {
+        "id": order_id,
+        "user_id": body.user_id,
+        "user_email": user.get("email"),
+        "user_name": user.get("name") or user.get("email"),
+        "amount": body.amount_bdt,
+        "amount_usd": amount_usd,
+        "currency": "BDT",
+        "payment_method": "nowpayments",
+        "pay_currency": body.pay_currency.lower(),
+        "pay_amount": result.get("pay_amount"),
+        "pay_address": result.get("pay_address"),
+        "payin_extra_id": result.get("payin_extra_id"),
+        "nowpayments_payment_id": payment_id,
+        "status": "pending",
+        "nowpayments_status": result.get("payment_status", "waiting"),
+        "expiration_estimate_date": result.get("expiration_estimate_date"),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.store_deposits.insert_one(deposit_doc)
+
+    return {
+        "success": True,
+        "order_id": order_id,
+        "payment_id": payment_id,
+        "pay_currency": result.get("pay_currency"),
+        "pay_amount": result.get("pay_amount"),
+        "pay_address": result.get("pay_address"),
+        "payin_extra_id": result.get("payin_extra_id"),
+        "expiration_estimate_date": result.get("expiration_estimate_date"),
+        "amount_bdt": body.amount_bdt,
+        "amount_usd": amount_usd,
+        "status": result.get("payment_status", "waiting"),
+    }
+
+
+@api_router.get("/store/nowpayments/status/{payment_id}")
+async def nowpayments_payment_status(payment_id: str):
+    """Poll NOWPayments for the live status of a payment."""
+    data = await _nowpayments_request("GET", f"/payment/{payment_id}")
+    # Also fold in our local deposit record for context
+    deposit = await db.store_deposits.find_one(
+        {"nowpayments_payment_id": payment_id}, {"_id": 0}
+    )
+    return {
+        "payment_id": payment_id,
+        "status": data.get("payment_status", "waiting"),
+        "pay_amount": data.get("pay_amount"),
+        "actually_paid": data.get("actually_paid"),
+        "pay_currency": data.get("pay_currency"),
+        "outcome_amount": data.get("outcome_amount"),
+        "outcome_currency": data.get("outcome_currency"),
+        "local_deposit": deposit,
+    }
+
+
+def _nowpayments_verify_signature(raw_body: bytes, signature: str) -> bool:
+    """HMAC-SHA512 with sorted-keys, compact JSON as documented by NOWPayments."""
+    if not signature or not NOWPAYMENTS_IPN_SECRET:
+        return False
+    try:
+        parsed = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        return False
+    canonical = json.dumps(parsed, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    expected = hmac.new(
+        NOWPAYMENTS_IPN_SECRET.strip().encode("utf-8"),
+        canonical.encode("utf-8"),
+        hashlib.sha512,
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature.strip().lower())
+
+
+@api_router.post("/nowpayments/ipn")
+async def nowpayments_ipn(request: Request):
+    """NOWPayments Instant Payment Notification webhook.
+
+    Verifies HMAC-SHA512 signature, then credits the user's wallet exactly once
+    when the payment terminates in `finished`.
+    """
+    signature = request.headers.get("x-nowpayments-sig", "")
+    raw_body = await request.body()
+    if not _nowpayments_verify_signature(raw_body, signature):
+        logger.warning(f"[NOWPayments IPN] Invalid signature. sig={signature[:20]}...")
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
+    try:
+        message = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+
+    payment_id = str(message.get("payment_id", ""))
+    order_id = str(message.get("order_id", ""))
+    status = (message.get("payment_status") or "").lower()
+    logger.info(f"[NOWPayments IPN] payment_id={payment_id} order_id={order_id} status={status}")
+
+    if not payment_id or not order_id:
+        raise HTTPException(status_code=400, detail="Missing identifiers")
+
+    deposit = await db.store_deposits.find_one({"id": order_id})
+    if not deposit:
+        # Might arrive before our create-payment returned; fall back to payment_id lookup
+        deposit = await db.store_deposits.find_one({"nowpayments_payment_id": payment_id})
+    if not deposit:
+        logger.error(f"[NOWPayments IPN] Deposit row not found for order_id={order_id}")
+        # Ack anyway so NOWPayments stops retrying — we can't credit unknown orders
+        return {"ok": True, "note": "unknown_order"}
+
+    # Idempotent status update
+    await db.store_deposits.update_one(
+        {"id": deposit["id"]},
+        {"$set": {
+            "nowpayments_status": status,
+            "nowpayments_ipn_last": message,
+            "nowpayments_ipn_at": datetime.now(timezone.utc).isoformat(),
+        }},
+    )
+
+    # Only credit on terminal `finished` status, and only once.
+    if status == "finished" and deposit.get("status") != "approved":
+        # Guard against concurrent IPN retries with a conditional update
+        upd = await db.store_deposits.update_one(
+            {"id": deposit["id"], "status": {"$ne": "approved"}},
+            {"$set": {
+                "status": "approved",
+                "processed_at": datetime.now(timezone.utc).isoformat(),
+            }},
+        )
+        if upd.modified_count == 1:
+            amount_bdt = float(deposit.get("amount") or 0)
+            await db.store_users.update_one(
+                {"id": deposit["user_id"]},
+                {"$inc": {"balance": amount_bdt}},
+            )
+            logger.info(
+                f"[NOWPayments IPN] Credited user={deposit['user_id']} amount=৳{amount_bdt}"
+            )
+            # Notify user by email (best-effort)
+            try:
+                user_email = deposit.get("user_email")
+                if user_email:
+                    settings = await get_settings()
+                    shop_name = settings.get("shop_name", "Ai Bazaar")
+                    email_html = get_transaction_email_template(
+                        title="Your crypto deposit has been credited!",
+                        user_name=deposit.get("user_name") or "Customer",
+                        amount=amount_bdt,
+                        transaction_type="deposit",
+                        details={
+                            "Payment Method": f"Crypto ({(deposit.get('pay_currency') or '').upper()})",
+                            "NOWPayments ID": payment_id,
+                            "Status": "✅ Confirmed",
+                            "Date": datetime.now(timezone.utc).strftime("%B %d, %Y at %I:%M %p"),
+                        },
+                        shop_name=shop_name,
+                        shop_logo=settings.get("shop_logo", ""),
+                    )
+                    send_email(user_email, f"✅ Deposit Confirmed - {shop_name}", email_html)
+            except Exception as e:
+                logger.error(f"[NOWPayments IPN] Email failure: {e}")
+    elif status in ("failed", "expired", "refunded"):
+        await db.store_deposits.update_one(
+            {"id": deposit["id"], "status": "pending"},
+            {"$set": {"status": status}},
+        )
+
+    return {"ok": True}
+
 
 # Store Deposit Request
 class DepositRequest(BaseModel):
